@@ -120,6 +120,99 @@ describe.skipIf(!connectionString)('replay jobs', () => {
     expect(claimed?.replayBytes[0]).toBe(0x78)
   })
 
+  // a stored match of the worker's own build, so its claims queue no re-parse of their own
+  async function queueReparse(options: { listedAt: string; patch?: string; uploader?: string }) {
+    const { listedAt, patch = '11.00', uploader } = options
+    const replay = fakeReplay()
+
+    await database.sql`INSERT INTO replays.replay_files (digest, byte_size, patch) VALUES (${replay.digest}, 64, ${patch})`
+    await deps.objectStore.put(`replays/${replay.hex}.replay`, replay.bytes, 'application/octet-stream')
+
+    await database.sql`
+      INSERT INTO replays.matches (digest, candidate_key, patch, format, build, map_id, map_name, mode_name, is_ranked,
+        is_custom, has_teams, has_team_damage, duration_ms, is_reliable, failed_checks, unchecked, timeline_key,
+        has_timeline, listed_at)
+      VALUES (${replay.digest}, 'key', ${patch}, 1, ${report.build}, 1, 'Map', 'Stock', true, false, false, false, 1000,
+        true, '[]', '[]', ${`lines/${replay.hex}`}, true, ${listedAt})
+    `
+
+    if (uploader) {
+      await database.sql`
+        WITH upload AS (
+          INSERT INTO replays.uploads (account_id, digest, byte_size, status)
+          VALUES (${uploader}, ${replay.digest}, 64, 'done') RETURNING id
+        )
+        INSERT INTO replays.match_uploads (match_id, upload_id)
+        SELECT match.id, upload.id FROM upload, replays.matches AS match WHERE match.digest = ${replay.digest}
+      `
+    }
+
+    await database.sql`INSERT INTO replays.jobs (digest, kind) VALUES (${replay.digest}, 'reparse')`
+
+    return replay.digest
+  }
+
+  async function claimedDigests(count: number, claimReport: typeof report & { busyPatches?: string[] } = report) {
+    const digests: Array<string | undefined> = []
+
+    for (let index = 0; index < count; index++) {
+      digests.push((await claimJob(deps, claimReport))?.digest)
+    }
+
+    return digests
+  }
+
+  test('an uploaded match is read again before a newer one nobody uploaded', async () => {
+    const newer = await queueReparse({ listedAt: '2026-12-20T12:00:00Z' })
+    const uploaded = await queueReparse({ listedAt: '2026-12-01T12:00:00Z', uploader: await playerAccount(1001) })
+
+    expect(await claimedDigests(2)).toEqual([uploaded, newer])
+  })
+
+  test('of the matches nobody uploaded, the newest is read again first', async () => {
+    const oldest = await queueReparse({ listedAt: '2026-12-01T12:00:00Z' })
+    const newest = await queueReparse({ listedAt: '2026-12-20T12:00:00Z' })
+    const between = await queueReparse({ listedAt: '2026-12-10T12:00:00Z' })
+
+    expect(await claimedDigests(3)).toEqual([newest, between, oldest])
+  })
+
+  test('an upload and a replay api parse go before any re-parse, also of an uploaded match', async () => {
+    const reparse = await queueReparse({ listedAt: '2026-12-20T12:00:00Z', uploader: await playerAccount(1001) })
+    const extract = fakeReplay()
+
+    await database.sql`INSERT INTO replays.replay_files (digest, byte_size) VALUES (${extract.digest}, 64)`
+    await database.sql`INSERT INTO replays.jobs (digest, kind) VALUES (${extract.digest}, 'extract')`
+    await deps.objectStore.put(`replays/${extract.hex}.replay`, extract.bytes, 'application/octet-stream')
+    await uploadAs(await playerAccount(1002))
+
+    const claimed = []
+
+    for (let index = 0; index < 3; index++) {
+      claimed.push(await claimJob(deps, report))
+    }
+
+    expect(claimed.map((job) => job?.kind)).toEqual(['parse', 'extract', 'reparse'])
+    expect(claimed[2]?.digest).toBe(reparse)
+  })
+
+  test('an older patch’s match is read again before newer ones of the newest patch', async () => {
+    const newest = await queueReparse({ listedAt: '2026-12-20T12:00:00Z' })
+    const older = await queueReparse({ listedAt: '2026-11-01T12:00:00Z', patch: '10.09' })
+
+    expect(await claimedDigests(2)).toEqual([older, newest])
+  })
+
+  test('a busy patch’s re-parse stays queued, also when its match was uploaded', async () => {
+    const busy = { ...report, busyPatches: ['10.09'] }
+    const uploader = await playerAccount(1001)
+    const uploaded = await queueReparse({ listedAt: '2026-11-01T12:00:00Z', patch: '10.09', uploader })
+    const newest = await queueReparse({ listedAt: '2026-12-20T12:00:00Z' })
+
+    expect(await claimedDigests(2, busy)).toEqual([newest, undefined])
+    expect(await claimedDigests(1)).toEqual([uploaded])
+  })
+
   test('a re-parse of a patch the worker has replays waiting for stays queued, and an upload doesn’t', async () => {
     const busy = { ...report, busyPatches: ['9.05'] }
     const old = fakeReplay()
