@@ -246,6 +246,17 @@ describe.skipIf(!connectionString)('replay jobs', () => {
     expect(claimed?.digest).toBe(next)
   })
 
+  test('a re-parse whose lease ran out is claimed again', async () => {
+    const digest = await queueReparse({ listedAt: '2026-12-20T12:00:00Z' })
+    const first = await claimJob(deps, report)
+
+    expect(await claimJob(deps, report)).toBeNull()
+
+    await expireLease(first?.jobId as string)
+
+    expect(await claimJob(deps, report)).toMatchObject({ jobId: first?.jobId, digest, kind: 'reparse' })
+  })
+
   test('a busy patch’s re-parse stays queued, also when its match was uploaded', async () => {
     const busy = { ...report, busyPatches: ['10.09'] }
     const uploader = await playerAccount(1001)
