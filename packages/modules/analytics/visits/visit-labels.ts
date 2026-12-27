@@ -15,10 +15,12 @@ const routesWithId: Record<RouteWithId, RegExp> = {
   '/match/[id]': /^\/match\/[\da-f-]{36}$/i,
 }
 
-function routeWithIdOf(path: string): RouteWithId | undefined {
-  const routes = Object.keys(routesWithId) as RouteWithId[]
+function hasId(route: AnalyticsRoute): route is RouteWithId {
+  return route.endsWith('[id]')
+}
 
-  return routes.find((route) => routesWithId[route].test(path))
+function routeWithIdOf(path: string): RouteWithId | undefined {
+  return analyticsRoutes.filter(hasId).find((route) => routesWithId[route].test(path))
 }
 
 function isAnalyticsRoute(path: string): path is AnalyticsRoute {
@@ -29,7 +31,7 @@ function isAnalyticsRoute(path: string): path is AnalyticsRoute {
 export function routeOf(path: string): AnalyticsRoute {
   const trimmed = path.length > 1 ? path.replace(/\/+$/, '') : path
 
-  if (isAnalyticsRoute(trimmed) && !trimmed.includes('[')) {
+  if (isAnalyticsRoute(trimmed) && !hasId(trimmed)) {
     return trimmed
   }
 
