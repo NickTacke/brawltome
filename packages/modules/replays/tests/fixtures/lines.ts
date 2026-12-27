@@ -184,6 +184,7 @@ export type ArtTimeline = Record<string, unknown> & {
 
 export type ArtLine = {
   patch: string
+  seconds: number
   match: { map: Record<string, unknown>; players: Array<Record<string, unknown>> }
   timeline?: ArtTimeline
   reliability: { unchecked: string[] }
