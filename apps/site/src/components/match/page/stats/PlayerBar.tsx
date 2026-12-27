@@ -1,22 +1,14 @@
+import type { RefObject } from 'react'
 import { useEffect, useRef } from 'react'
 import type { BarProps } from './bar/BarLead'
 import { BarLead } from './bar/BarLead'
 import { pageSides } from './page-sides'
 
-type PlayerBarProps = BarProps & {
-  // the bar came into view, so the visitor has seen who is picked
-  onSeen: () => void
-}
-
-// whose numbers the sections under it show. it stays at the top of the window while they pass, so the pick is made
-// once and can be changed anywhere. it is one line of one height in every match, as what sticks under it counts on that
-export function PlayerBar({ onSeen, ...props }: PlayerBarProps) {
-  const barRef = useRef<HTMLDivElement>(null)
-
+function useSeen(ref: RefObject<HTMLElement | null>, onSeen: () => void): void {
   useEffect(() => {
-    const bar = barRef.current
+    const element = ref.current
 
-    if (!bar) {
+    if (!element) {
       return
     }
 
@@ -26,10 +18,30 @@ export function PlayerBar({ onSeen, ...props }: PlayerBarProps) {
       }
     })
 
-    observer.observe(bar)
+    observer.observe(element)
 
     return () => observer.disconnect()
-  }, [onSeen])
+  }, [ref, onSeen])
+}
+
+type PlayerBarProps = BarProps & {
+  // the bar came into view, so the visitor has seen who is picked
+  onSeen: () => void
+}
+
+// whose numbers the sections under it show. it stays at the top of the window while they pass, so the pick is made
+// once and can be changed anywhere. it is one line of one height in every match, as what sticks under it counts on that
+export function PlayerBar({ onSeen, onPick, ...props }: PlayerBarProps) {
+  const barRef = useRef<HTMLDivElement>(null)
+  const playersRef = useRef<HTMLDivElement>(null)
+
+  useSeen(barRef, onSeen)
+
+  // the picked player goes to the front, which a pick at the far end of a full bar has scrolled away
+  const pickAndShow = (slot: number) => {
+    playersRef.current?.scrollTo({ left: 0 })
+    onPick(slot)
+  }
 
   return (
     <div
@@ -39,11 +51,12 @@ export function PlayerBar({ onSeen, ...props }: PlayerBarProps) {
     >
       {/* the first picture lines up with the titles below, not its button */}
       <div
+        ref={playersRef}
         role="group"
         aria-label="Player"
-        className="-mx-2 flex min-w-0 flex-1 items-center gap-1 overflow-hidden px-0.5 max-sm:gap-0"
+        className="-mx-2 flex min-w-0 flex-1 items-center gap-1 overflow-x-auto overflow-y-hidden px-0.5 [scrollbar-width:none] max-sm:gap-0"
       >
-        <BarLead {...props} />
+        <BarLead {...props} onPick={pickAndShow} />
       </div>
     </div>
   )

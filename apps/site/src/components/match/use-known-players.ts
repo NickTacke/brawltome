@@ -16,7 +16,7 @@ function readCameFromId(): number | null {
   return typeof id === 'number' ? id : null
 }
 
-// the entry a page is on doesn't change while it is shown
+// who the page was opened from is only asked for as it opens
 const neverChanges = () => () => {}
 const notKnown = () => null
 

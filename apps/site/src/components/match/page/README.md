@@ -161,19 +161,19 @@ lost (`../opening-player.ts`). The row of a player's page says where it came fro
 a link to a match is the same for everybody and a reload keeps it. The own player is known only once the rail has
 read the account, which every page does anyway; the server's html never knows it. Until that read is done the pick
 may still turn to the own player. After it, a player the visitor has seen, by the bar coming into view or the review
-being opened, stays, and what they pick themselves always stays.
+being opened, stays, and what they pick themselves always stays, as does the player whose review they watch.
 
 The bar over the sections (`stats/PlayerBar.tsx`) picks the player and stays at the top of the window while they
 pass. It is one line, 3.75rem high in every match and at every width, as what sticks under it counts on that; what
-doesn't fit is cut, never wrapped. Every player is a button with their picture in its frame and their name, the
+doesn't fit is never wrapped. Every player is a button with their picture in its frame and their name, the
 visitor's own with a quiet "you" where there is room. On a phone with more than two players the others only have their picture, 44px to
-touch, and with more than four the picked one too. The picked player leads as the title of all below, larger, followed
+touch, and with more than four the picked one too; what doesn't fit scrolls sideways, back to the picked one at a pick. The picked player leads as the title of all below, larger, followed
 by "with" their side and "vs" the others, and the keyboard goes with a player who is pressed to the front
 (`stats/bar/BarLead.tsx`). The review keeps its own small switch for the same pick.
 
 ## The stocks
 
-Under the scoreboard and the player switch every stock of the picked player is a bar as long as the damage it took, cut
+Under the player bar every stock of the picked player is a bar as long as the damage it took, cut
 into the openings that did it, with what the player dealt meanwhile under it (`stocks/StocksSection.tsx`, read in
 `player/lives.ts`). Damage no enemy's opening did, as a teammate's, is a grey piece at the end. Over the bars stand the
 same habits as in the review, and the enemy move that did the most: pointing at one lights its times up in the bars, a

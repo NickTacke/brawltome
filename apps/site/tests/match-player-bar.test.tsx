@@ -1,8 +1,9 @@
 import { describe, expect, mock, test } from 'bun:test'
-import { act } from 'react'
+import { act, useState } from 'react'
 import { matchPlayersOf } from '../src/components/match/match-players'
 import { BarLead } from '../src/components/match/page/stats/bar/BarLead'
 import { aroundOf } from '../src/components/match/page/stats/bar/sides'
+import { PlayerBar } from '../src/components/match/page/stats/PlayerBar'
 import { installDomRoot } from './dom'
 import { readTeamKoMatch } from './match-fixtures'
 
@@ -57,5 +58,51 @@ describe('the bar that picks a player', () => {
     const marked = buttons().filter((button) => button.textContent?.endsWith('you'))
 
     expect(marked.map(firstWords)).toEqual([own?.player.name])
+  })
+
+  test('takes the keyboard to the front with a player who is pressed', async () => {
+    function PickingBar() {
+      const [slot, setSlot] = useState(picked?.slot)
+      const shown = players.find((entry) => entry.slot === slot)
+
+      return shown ? <BarLead players={players} picked={shown} own={undefined} onPick={setSlot} /> : null
+    }
+
+    await act(async () => page.root.render(<PickingBar />))
+    expect(document.activeElement).toBe(document.body)
+
+    await act(async () => buttons().at(-1)?.click())
+    expect(pressedNames().map(firstWords)).toEqual([against.at(-1)?.player.name])
+    expect(document.activeElement).toBe(buttons()[0] ?? null)
+  })
+
+  test('tells once it has come into view', async () => {
+    let report = (_isIntersecting: boolean) => {}
+
+    Object.assign(globalThis, {
+      IntersectionObserver: class {
+        constructor(onChange: IntersectionObserverCallback) {
+          report = (isIntersecting) =>
+            onChange([{ isIntersecting } as IntersectionObserverEntry], this as unknown as IntersectionObserver)
+        }
+
+        observe() {}
+
+        disconnect() {}
+      },
+    })
+
+    const onSeen = mock()
+
+    await act(async () =>
+      page.root.render(<PlayerBar players={players} picked={picked} own={undefined} onPick={mock()} onSeen={onSeen} />),
+    )
+
+    report(false)
+    expect(onSeen).not.toHaveBeenCalled()
+
+    report(true)
+    expect(onSeen).toHaveBeenCalledTimes(1)
+    Reflect.deleteProperty(globalThis, 'IntersectionObserver')
   })
 })

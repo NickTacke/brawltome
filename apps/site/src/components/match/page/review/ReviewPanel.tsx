@@ -9,7 +9,7 @@ import { LessonTitle } from '../player/LessonTitle'
 import { isTelling } from '../player/lead-words'
 import type { MatchReplay } from '../replay/match-replay'
 import { ownScroll } from '../replay/use-near-view'
-import { PlayerSwitch } from '../stats/PlayerSwitch'
+import { PlayerSwitch } from './PlayerSwitch'
 import type { StopGroup } from './review-stops'
 
 type ReviewPanelProps = {

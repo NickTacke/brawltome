@@ -28,7 +28,9 @@ export function useReview({ insights, story, known, goTo, onLeave }: ReviewArgs)
   const playAt = (next: number) => {
     const moment = stops[next]
 
-    if (moment) {
+    if (moment && picked) {
+      // the player who is watched stays, also when the account is read after this
+      pick(picked.slot)
       setIndex(next)
       goTo(moment)
     }
