@@ -925,6 +925,47 @@ test('each picture shows what its overlay draws, whatever is on over the stage',
   expect(tileOf('Damage')?.querySelectorAll('.btv-hud-rows')).toHaveLength(1)
   expect(tileOf('Inputs')?.querySelectorAll('.btv-inputs')).toHaveLength(1)
   expect(tileOf('Trail')?.querySelectorAll('.btv-hud-rows, .btv-inputs')).toHaveLength(0)
+
+  const namesIn = (name: string) => {
+    const canvas = tileOf(name)?.querySelector('canvas')
+    const context = canvas ? contexts.get(canvas) : undefined
+
+    return context ? textsOf(context).length : undefined
+  }
+
+  expect(namesIn('Names')).toBeGreaterThan(0)
+  expect(namesIn('Trail')).toBe(0)
+})
+
+test('the camera pictures show the match each its own way', async () => {
+  const scales = new Map<HTMLCanvasElement, number>()
+
+  const art: ArtAdapter = {
+    drawPlayer: (ctx, { scale }) => {
+      scales.set(ctx.canvas, scale)
+
+      return true
+    },
+  }
+
+  // a stage much larger than what the game's camera shows of it
+  const stage = {
+    ...stageWithBlastZones,
+    cameraBounds: [-5000, -4000, 12_000, 8000] as [number, number, number, number],
+  }
+
+  render({ art, timeline: { ...timeline, stage }, defaultStep: 310 })
+  act(() => button('View').click())
+  await act(() => Bun.sleep(20))
+
+  const scaleIn = (name: string) => {
+    const canvas = button(name).closest('.btv-tile')?.querySelector('canvas')
+
+    return canvas ? scales.get(canvas) : undefined
+  }
+
+  expect(scaleIn('Whole stage')).toBeGreaterThan(0)
+  expect(scaleIn('Game')).toBeGreaterThan(scaleIn('Whole stage') ?? 0)
 })
 
 test('a picture is drawn again until the art is there', async () => {
@@ -2556,6 +2597,23 @@ describe('a stand-in for the art', () => {
 
   const noteText = () => container.querySelector('.btv-bar-note')?.textContent ?? null
   const noteFor = (state: string) => (state === 'ready' ? undefined : { copy: 'Drawing the legends' })
+
+  test("draws the menu's pictures again once the art takes over", async () => {
+    const real = lateArt()
+
+    render({ art: real.art, standIn: recordingArt().art })
+    act(() => button('View').click())
+    await act(() => Bun.sleep(20))
+    await real.arrive()
+    runFrames(1)
+
+    const { length: before } = real.players
+
+    await act(() => Bun.sleep(250))
+
+    // two cameras and the overlays, each with a player at least, though no frame of the stage was drawn
+    expect(real.players.length - before).toBeGreaterThan(container.querySelectorAll('.btv-tile').length)
+  })
 
   test('plays the match while there is no art, and the art takes over where the match is', async () => {
     const standIn = recordingArt()

@@ -17,6 +17,7 @@ import {
 } from '../src/hooks/sound-settings'
 import type { MatchPlayerProps } from '../src/player/MatchPlayer'
 import { MatchPlayer } from '../src/player/MatchPlayer'
+import { SoundBars } from '../src/ui/SoundMenu'
 
 const timeline = {
   ...viewerTimeline(),
@@ -184,12 +185,19 @@ test('stays closed under a mouse that passes while another menu is open', () => 
   expect(isOpen()).toBe(false)
 })
 
-test('opens with a key after a mouse muted it', () => {
+test('opens and closes with a key after a mouse muted it', () => {
+  // a key's click counts no presses
+  const pressKey = () =>
+    act(() => void soundButton()?.dispatchEvent(new MouseEvent('click', { detail: 0, bubbles: true })))
+
   render()
   pressWith('mouse')
-  // a key's click counts no presses
-  act(() => void soundButton()?.dispatchEvent(new MouseEvent('click', { detail: 0, bubbles: true })))
+  expect(isOpen()).toBe(true)
 
+  pressKey()
+  expect(isOpen()).toBe(false)
+
+  pressKey()
   expect(isOpen()).toBe(true)
   expect(kept()).toMatchObject({ isOn: false })
 })
@@ -218,6 +226,69 @@ test('keeps its volume under a finger that scrolls the menu', () => {
   pointer(soundBar(), 'pointerdown', { pointerType: 'touch', clientX: 64 })
   pointer(soundBar(), 'pointermove', { pointerType: 'touch', clientX: 128 })
   expect(kept()).toMatchObject({ volume: 0.2 })
+})
+
+test('keeps its volume under a finger that scrolls at a slant, or is taken to scroll after a drag', () => {
+  render()
+  press('.btv-sound .btv-menu-button')
+  pointer(soundBar(), 'pointerdown', { pointerType: 'touch', clientX: 64, clientY: 100 })
+  pointer(soundBar(), 'pointermove', { pointerType: 'touch', clientX: 84, clientY: 60 })
+  pointer(soundBar(), 'pointercancel', { pointerType: 'touch' })
+  expect(kept()).toBeNull()
+
+  pointer(soundBar(), 'pointerdown', { pointerType: 'touch', clientX: 64, clientY: 100 })
+  pointer(soundBar(), 'pointermove', { pointerType: 'touch', clientX: 128, clientY: 100 })
+  pointer(soundBar(), 'pointercancel', { pointerType: 'touch' })
+  expect(kept()).toMatchObject({ volume: defaultSound.volume })
+
+  pointer(soundBar(), 'pointermove', { pointerType: 'touch', clientX: 320, clientY: 100 })
+  expect(kept()).toMatchObject({ volume: defaultSound.volume })
+})
+
+test('holds on to the pointer, and gives the slider the keys', () => {
+  const captured: number[] = []
+
+  render()
+  press('.btv-sound .btv-menu-button')
+
+  const bar = soundBar() as HTMLElement
+
+  bar.setPointerCapture = (id) => captured.push(id)
+  pointer(bar, 'pointerdown', { pointerType: 'mouse', clientX: 320 })
+  act(() => void bar.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true })))
+
+  expect(captured).toEqual([1])
+  expect(document.activeElement?.getAttribute('aria-label')).toBe('Sound volume')
+})
+
+test('stays open for the keyboard when a mouse passes', async () => {
+  render()
+  press('.btv-sound .btv-menu-button')
+
+  const menu = container.querySelector('.btv-sound') as HTMLElement
+  const query = menu.querySelector.bind(menu)
+
+  // the page here can't tell how the focus came
+  menu.querySelector = (selector: string) => (selector.endsWith(':focus-visible') ? query('input') : query(selector))
+
+  pointer(soundButton(), 'pointerover', { pointerType: 'mouse' })
+  pointer(soundButton(), 'pointerout', { pointerType: 'mouse' })
+  await act(() => Bun.sleep(300))
+
+  expect(isOpen()).toBe(true)
+})
+
+test('shows in its bars how loud it is', async () => {
+  const sound = { settings: defaultSound, onChange: () => {}, levels: () => ({ sound: 0.5, music: 0.25 }) }
+
+  act(() => root.render(<SoundBars {...sound} />))
+  await act(() => Bun.sleep(50))
+
+  const levels = [...container.querySelectorAll<HTMLElement>('.btv-sound-bar')].map((bar) =>
+    bar.style.getPropertyValue('--btv-level'),
+  )
+
+  expect(levels).toEqual(['0.500', '0.250'])
 })
 
 test('takes a tap of a finger', () => {

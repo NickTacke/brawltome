@@ -1,10 +1,10 @@
-import type { PointerEvent } from 'react'
+import type { MouseEvent, PointerEvent } from 'react'
 import { useRef } from 'react'
 
 // a finger that moved this far sideways is dragging, not scrolling or tapping
 const DRAG_PX = 6
 
-type Press = { id: number; startX: number; isDragging: boolean }
+type Press = { id: number; startX: number; startY: number; startPercent: number; isDragging: boolean }
 
 function percentAt({ clientX, currentTarget }: PointerEvent<HTMLElement>): number {
   const { left, width } = currentTarget.getBoundingClientRect()
@@ -13,9 +13,15 @@ function percentAt({ clientX, currentTarget }: PointerEvent<HTMLElement>): numbe
   return Math.round(Math.min(Math.max(share, 0), 1) * 100)
 }
 
+// the range input under it takes the keys from there on, as it would when it is pressed itself
+const onMouseDown = (event: MouseEvent<HTMLElement>) => {
+  event.preventDefault()
+  event.currentTarget.querySelector('input')?.focus({ preventScroll: true })
+}
+
 // useSlide drags a bar from anywhere on it. a range input alone jumps to where a finger lands, also when that finger
 // goes on to scroll what the bar lies in
-export function useSlide(onPercent: (percent: number) => void) {
+export function useSlide(percent: number, onPercent: (percent: number) => void) {
   const pressRef = useRef<Press | undefined>(undefined)
 
   const onPointerDown = (event: PointerEvent<HTMLElement>) => {
@@ -25,7 +31,14 @@ export function useSlide(onPercent: (percent: number) => void) {
 
     const isMouse = event.pointerType === 'mouse'
 
-    pressRef.current = { id: event.pointerId, startX: event.clientX, isDragging: isMouse }
+    pressRef.current = {
+      id: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      startPercent: percent,
+      isDragging: isMouse,
+    }
+
     event.currentTarget.setPointerCapture(event.pointerId)
 
     if (isMouse) {
@@ -40,7 +53,9 @@ export function useSlide(onPercent: (percent: number) => void) {
       return
     }
 
-    press.isDragging ||= Math.abs(event.clientX - press.startX) >= DRAG_PX
+    const sideways = Math.abs(event.clientX - press.startX)
+
+    press.isDragging ||= sideways >= DRAG_PX && sideways > Math.abs(event.clientY - press.startY)
 
     if (press.isDragging) {
       onPercent(percentAt(event))
@@ -54,10 +69,14 @@ export function useSlide(onPercent: (percent: number) => void) {
     }
   }
 
-  // the browser took the finger to scroll
+  // the browser took the finger to scroll, so what it changed on its way is put back
   const onPointerCancel = () => {
+    if (pressRef.current?.isDragging) {
+      onPercent(pressRef.current.startPercent)
+    }
+
     pressRef.current = undefined
   }
 
-  return { onPointerDown, onPointerMove, onPointerUp, onPointerCancel }
+  return { onMouseDown, onPointerDown, onPointerMove, onPointerUp, onPointerCancel }
 }

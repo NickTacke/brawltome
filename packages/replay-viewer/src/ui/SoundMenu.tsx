@@ -49,7 +49,7 @@ function useLevel(levelOf: () => number) {
 // a volume to drag anywhere on, with the sound itself moving in it
 function SoundBar({ label, mute, percent, onPercent, levelOf }: SoundBarProps) {
   const barRef = useLevel(levelOf)
-  const slide = useSlide(onPercent)
+  const slide = useSlide(percent, onPercent)
   const style: FillStyle = { '--btv-fill': `${percent}%` }
 
   return (

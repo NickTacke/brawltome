@@ -720,7 +720,7 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
     stillRef.current(canvas, {
       step: playback.step,
       view: mode === 'stage' ? wholeStageView(match, false) : undefined,
-    })
+    }) && isFinalArt
 
   const bar = controls ? (
     <Controls

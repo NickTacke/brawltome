@@ -129,6 +129,8 @@ export function BarMenu({ name, value, face, className = '', onMousePress, child
 
     if (onMousePress && isMouse) {
       onMousePress()
+      // the press closed the menu that kept this one from opening
+      setOpen(true)
     } else {
       setOpen(!isOpen)
     }
