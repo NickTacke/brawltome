@@ -11,8 +11,12 @@ const afterKoMs = 1600
 
 export type FilmPlan = { fromMs: number; toMs: number }
 
-function firstHitOf({ startMs, hits }: Clip): number {
-  return startMs + (hits[0]?.offsetMs ?? 0)
+// what a film runs up to: the first hit, or what the clip halts on when that comes before it, as a dodge before its
+// punish
+function firstOf({ startMs, hits, haltMs }: Clip): number {
+  const firstHitMs = startMs + (hits[0]?.offsetMs ?? 0)
+
+  return Math.min(firstHitMs, haltMs ?? firstHitMs)
 }
 
 // the stretch of the match a film shows of a clip. past the match's own end there is only a picture that stands still
@@ -21,7 +25,7 @@ export function planOf(clip: Clip, matchEndMs = Infinity): FilmPlan {
   const seenMs = ko ? ko.timeMs + afterKoMs : endMs + afterHitMs
 
   return {
-    fromMs: Math.max(firstHitOf(clip) - runUpMs, 0),
+    fromMs: Math.max(firstOf(clip) - runUpMs, 0),
     toMs: Math.min(seenMs, matchEndMs),
   }
 }

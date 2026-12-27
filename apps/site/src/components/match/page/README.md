@@ -8,8 +8,8 @@ before it is still there at `/match/<id>?page=old`.
   set of moments over the picture (`steps/`), the pictures of single moments and what is drawn over the match as it
   plays (`replay/`), the search over the openings (`search/`), the KOs on the replay's seek line (`timeline/`), the clip
   a mark stands for and what pointing at or pressing a mark does (`clips/`), the film that plays a clip on the page
-  (`film/`), the scoreboard (`overview/`), the stocks of a player (`stocks/`), what is read about one player
-  (`player/`), and what the sections share (`stats/`).
+  (`film/`), the scoreboard (`overview/`), the stocks of a player (`stocks/`), a player's dodges (`below/`), what is
+  read about one player (`player/`), and what the sections share (`stats/`).
 - Exposes: `ReplayPage`.
 - Depends on: `@brawltome/replay-viewer`, which plays the match and draws every picture, and the match folder's viewer
   wiring (`viewer/`), art (`stage/use-match-art.ts`), names, colours and move notation.
@@ -161,3 +161,72 @@ same habits as in the review, and the enemy move that did the most: pointing at 
 press keeps them lit, and "Watch" plays them in the replay. In a timed match they are lives. A habit about one enemy
 move lights only that move's hits, each with its own damage. On a phone the bars take the whole width beside the most a
 stock took, and what the player dealt is only a figure.
+
+## Dodges
+
+Under the stocks stands why the picked player dodged and which way (`below/`). Every dodge has one reason, the first
+that fits (`below/dodges.ts`): cancelled into a ground move, right after the stun of a hit, a chase dodge, through an
+enemy's swing, off the stage, or none. What came of it is decided by what happened first: their own hit for a dodge made
+to hit, an enemy's hit within 75 steps (punished), or the stock for the last dodge of a fall. The frame numbers and
+where they come from are in `below/dodge-facts.ts`.
+
+The way of a dodge is told from the enemy it was about, not from the screen (`below/dodge-ways.ts`): in is towards
+them, out is away, and up, down and on the spot stay. That enemy is who punished it, whose swing it went through, who
+had just hit them, or else who was nearest. With less than a body (80 units) between the two sideways a dodge to
+either side counts as out, as it ends further from them. An enemy who is out or waits to come back is nobody to dodge.
+
+The list (`below/DodgeListRow.tsx`, read in `below/dodge-rows.ts`) holds all dodges and every reason there is, the one
+that cost most first. The dodges nothing explains are what is left over: their row is the last and steps back, whatever
+they cost. Each row says one thing. What it cost, punished or the stock, is in the colour the panel has for punished.
+Fine news is in the player's colour: what came of them when none cost anything, or that none were punished. The moves
+that punished them stand whole or not at all. One row is always chosen. Pointing at a row, pressing it or tapping it
+chooses it, and it stays chosen when the pointer leaves (`below/use-dodge-pick.ts`). A pointer that crosses rows on its
+way to the picture or the panel changes nothing: a row waits for a pointer that is headed there to stop
+(`below/aim.ts`, `below/use-rested.ts`).
+
+The picture (`below/DodgeScreen.tsx`) is about the chosen row and stands on its costliest dodge. It plays the row's
+dodges while the pointer rests on the row, the picture or a part of the panel, or after a tap until it leaves the
+screen, and never before that. Its camera is the one of the players' films, made to follow sooner and to go past the
+edge of what the game shows for a dodge made off the stage (`below/dodge-picture.ts`). The still is the first view of
+its film: where the camera has to travel to the dodge, the film begins at the first step of its run-up from which the
+picture holds where the two are in the still, so nothing jumps when it starts. The line under the picture
+(`below/DodgeLine.tsx`) tells the dodge that is showing: which of how many, why and which way, and what came of it. A
+press plays what the picture shows in the replay at the top, from the dodge it is at.
+
+The panel beside the picture (`below/WaysPanel.tsx`) shows which way the chosen row's dodges went and where they
+were punished, told from the enemy, who is always on the right. Round the player stand eight ways, each a piece as
+large as its count (`below/RingChart.tsx`, `below/ring-geometry.ts`). The three on the enemy's side went towards them
+and the three on the other side away: a side's pieces stand a hairline apart with a clear gap to up and down, so each
+side reads as one fan. The dodges on the spot are a ring round the middle that is always as thick, so many of them take
+no room from the ways. What was punished or cost the stock is white in every match: the root of a piece, and in the
+middle ring its share of the way round, from the top. The ring is nearly as tall as wide, its middle is the middle of
+the panel, and the title stands over its top left corner.
+
+Every figure of the panel stands at what it counts and says how many of those dodges were punished, as a row of the
+list does: white when some were, the player's colour, quieter, when none were, and a lost stock counts as punished.
+There are five: away from the enemy and towards them next to their three pieces, up over its piece, down under its
+piece, and on the spot in the middle under the player. Together they are the row's. The words of a side are always
+next to its pieces (`below/side-place.ts`): beside them, past their far end, when those are short, else right over
+or under them at the far end of the room, on the side of the shorter diagonal and never under the title. The sides are
+named in whole words, with the enemy's name or "the enemy" when the dodges were about several or the name is long
+(`below/dodge-parts.ts`). "Dodges punished" stands once. The line under the picture names a dodge in the same words.
+
+Everybody in the panel is the whole legend in their skin and colours, standing with nothing in hand, at one size: the
+player in the middle looking at the enemies at the far right, and those back (`below/PlayerArt.tsx`,
+`below/LegendPicture.tsx`). That pose is the one a match opens with, before anybody holds a weapon, so the art of
+every player of every match has it (`below/stance.ts`). A portrait holds each place until the match's art has drawn
+the legend and stays where it never does, so nothing moves or is empty while the art loads. A match in which one
+player can't be drawn standing shows portraits for all of them. Nothing covers a figure.
+
+Pointing at a way or at a side's figure plays those dodges of the chosen row, and a press keeps it until it is pressed
+again or another row is chosen. A side is its three ways together, which light up together. The six ways of the two
+sides have no figure of their own: while one is looked at, its words and figure stand after "Dodges punished". The
+places to point at are the parts of the drawing the ways point to, not only their pieces, and since a clipped button
+shows no outline the ring draws the keyboard's mark itself. The words in the drawing grow and shrink with it.
+They stop shrinking where they could no longer be read, so in a drawing under 410px wide, as on a phone, they take
+more of it: a side's words are placed a second time for that room and the drawing's own width shows the pair that
+fits, so they touch no legend and no piece and begin in line with the title, which has its own line there.
+
+All of it is read from the timeline, which comes after the page. Until then the section stands there with empty panels
+as large as the full ones (`below/DodgesComing.tsx`), so nothing under it moves. A match whose timeline never comes, or a
+player who never dodged, has no section.

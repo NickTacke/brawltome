@@ -1,8 +1,10 @@
+import type { Rect } from '@brawltome/replay-core'
 import type { ReplayViewerHandle } from '@brawltome/replay-viewer'
-import { stepOfTime } from '../../viewer/use-viewer-review'
+import { stepOfTime, timeOfStep } from '../../viewer/use-viewer-review'
 import type { Clip } from '../clips/clip'
 import type { MatchReplay } from '../replay/match-replay'
 import { fitToBox } from '../replay/stills'
+import type { FilmShape } from './camera'
 import { filmCamera } from './camera'
 import type { FilmPlan } from './pace'
 import { isOver, landedAt, planIn, progressOf, tick } from './pace'
@@ -20,6 +22,8 @@ export type Film = {
   viewer: ReplayViewerHandle
   replay: MatchReplay
   clip: Clip
+  // a picture of its own in place of the film's camera, for a film that plays in a picture that is already there
+  viewAt?: FilmView
   // progress goes from 0 to 1, landed is how many of the clip's hits have
   onFrame: (progress: number, landed: number) => void
   // the first whole picture is on show
@@ -27,35 +31,54 @@ export type Film = {
   onEnd: () => void
 }
 
-type Painter = (timeMs: number, isMoving: boolean) => boolean
+// what a film of a clip shows at a step. with a first step of its own the film begins there and not at its run-up
+export type FilmCamera = { viewAt: (step: number) => Rect | undefined; firstStep?: number }
+
+// the camera of a clip for a picture of some shape
+export type FilmView = (clip: Clip, shape: FilmShape) => FilmCamera
+
+type Painter = {
+  // the moment the film begins at. null until the picture is on the page, as its camera is made for its size
+  fromMs: () => number | null
+  paint: (timeMs: number, isMoving: boolean) => boolean
+}
 
 // draws one moment of the clip and says whether it is on show. a picture with art still on its way is left on the
 // draft, so what is seen stays the last whole one
-function createPainter({ shown, draft, viewer, replay, clip }: Film, plan: FilmPlan): Painter {
+function createPainter({ shown, draft, viewer, replay, clip, viewAt: ownView }: Film, plan: FilmPlan): Painter {
   const { source } = replay
-  let viewAt: ReturnType<typeof filmCamera> | null = null
+  let camera: FilmCamera | null = null
   let shapedFor = 0
 
-  return (timeMs, isMoving) => {
+  // the camera is made for the picture's size, which is only known once it is on the page, and again if it changes
+  const shaped = (): FilmCamera | null => {
     if (!fitToBox(draft) || !fitToBox(shown)) {
-      return false
+      return null
     }
 
-    // the camera is made for the picture's size, which is only known once it is on the page, and again if it changes
-    if (!viewAt || shapedFor !== shown.clientWidth) {
+    if (!camera || shapedFor !== shown.clientWidth) {
       shapedFor = shown.clientWidth
 
-      viewAt = filmCamera(replay, clip, plan, {
-        aspectRatio: shown.clientWidth / shown.clientHeight,
-        widthPx: shown.clientWidth,
-      })
+      const shape = { aspectRatio: shown.clientWidth / shown.clientHeight, widthPx: shown.clientWidth }
+
+      camera = ownView ? ownView(clip, shape) : { viewAt: filmCamera(replay, clip, plan, shape) }
+    }
+
+    return camera
+  }
+
+  const paint = (timeMs: number, isMoving: boolean) => {
+    const own = shaped()
+
+    if (!own) {
+      return false
     }
 
     const step = stepOfTime(source, timeMs)
 
     const isWhole = viewer.drawStill(draft, {
       step,
-      view: viewAt(step),
+      view: own.viewAt(step),
       showBubbles: clip.slots,
       isMoving,
       showOverlays: true,
@@ -67,6 +90,18 @@ function createPainter({ shown, draft, viewer, replay, clip }: Film, plan: FilmP
 
     return isWhole
   }
+
+  const fromMs = () => {
+    const own = shaped()
+
+    if (!own) {
+      return null
+    }
+
+    return own.firstStep === undefined ? plan.fromMs : Math.max(plan.fromMs, timeOfStep(source, own.firstStep))
+  }
+
+  return { fromMs, paint }
 }
 
 // calls back every frame with the time since the one before, until it is stopped
@@ -99,18 +134,27 @@ function tell({ clip, onFrame }: Film, plan: FilmPlan, atMs: number): void {
 // waits, and the clock waits for art that is still on its way
 export function playFilm(film: Film): () => void {
   const { viewer, replay, onWhole, onEnd } = film
-  const plan = planIn(replay, film.clip)
-  const paint = createPainter(film, plan)
+  const whole = planIn(replay, film.clip)
+  const painter = createPainter(film, whole)
   const seat = playing.sit()
-  let atMs = plan.fromMs
+  let atMs: number | null = null
   let isWhole = false
 
   // one picture moves at a time, and the replay is one of them
   viewer.pause()
 
   const frame = (passedMs: number) => {
+    const fromMs = seat.isOn() ? painter.fromMs() : null
+
+    if (fromMs === null) {
+      return
+    }
+
+    const plan = { ...whole, fromMs }
+    const nowMs = Math.max(atMs ?? fromMs, fromMs)
+
     // the first picture is a still, which waits for all of its art
-    if (!seat.isOn() || !paint(atMs, isWhole)) {
+    if (!painter.paint(nowMs, isWhole)) {
       return
     }
 
@@ -119,11 +163,11 @@ export function playFilm(film: Film): () => void {
       onWhole()
     }
 
-    atMs = tick(plan, atMs, passedMs)
+    atMs = tick(plan, nowMs, passedMs)
     tell(film, plan, atMs)
 
     if (isOver(plan, atMs)) {
-      atMs = plan.fromMs
+      atMs = null
       onEnd()
     }
   }
@@ -143,7 +187,7 @@ export function playFilm(film: Film): () => void {
 export function showFilmStill(film: Film): () => void {
   const { clip, replay, onFrame, onWhole } = film
   const plan = planIn(replay, clip)
-  const paint = createPainter(film, plan)
+  const { paint } = createPainter(film, plan)
   const hitMs = clip.startMs + (clip.hits[0]?.offsetMs ?? 0) + impactMs
 
   const stop = everyFrame(() => {

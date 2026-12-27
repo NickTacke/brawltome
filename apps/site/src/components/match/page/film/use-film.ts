@@ -5,6 +5,7 @@ import type { Clip } from '../clips/clip'
 import type { MatchReplay } from '../replay/match-replay'
 import { StillsContext } from '../replay/stills'
 import { useLatest } from '../use-latest'
+import type { FilmView } from './film-loop'
 import { playFilm, showFilmStill } from './film-loop'
 
 type Filmed = {
@@ -12,6 +13,8 @@ type Filmed = {
   clip: Clip | null
   replay: MatchReplay | null
   onEnd: () => void
+  // keep it the same between renders
+  viewAt?: FilmView
 }
 
 export type FilmRefs = {
@@ -29,7 +32,7 @@ type FilmState = FilmRefs & {
 }
 
 // plays the clip while there is one, on the canvases and the progress piece its refs are put on
-export function useFilm({ clip, replay, onEnd }: Filmed): FilmState {
+export function useFilm({ clip, replay, onEnd, viewAt }: Filmed): FilmState {
   const { viewer } = use(StillsContext)
   const shownRef = useRef<HTMLCanvasElement>(null)
   const draftRef = useRef<HTMLCanvasElement>(null)
@@ -57,6 +60,7 @@ export function useFilm({ clip, replay, onEnd }: Filmed): FilmState {
       viewer,
       replay,
       clip,
+      viewAt,
       onFrame: (progress: number, nowLanded: number) => {
         setLanded(nowLanded)
         pieceRef.current?.style.setProperty('scale', `${progress} 1`)
@@ -66,7 +70,7 @@ export function useFilm({ clip, replay, onEnd }: Filmed): FilmState {
     }
 
     return prefersReducedMotion() ? showFilmStill(film) : playFilm(film)
-  }, [clip, replay, viewer, onEndRef])
+  }, [clip, replay, viewer, viewAt, onEndRef])
 
   return { shownRef, draftRef, pieceRef, landed: wholeOf === clip ? landed : 0, wholeOf }
 }

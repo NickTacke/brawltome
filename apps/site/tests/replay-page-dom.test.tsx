@@ -103,6 +103,10 @@ const seekLine = () => container.querySelector('[aria-label="Seek"]')
 const buttonOf = (text: string) =>
   [...container.querySelectorAll('button')].find((button) => button.textContent?.includes(text))
 
+// the button that leads back to the mark that was pressed. a reason of the dodges is called "Back to the stage"
+const wayBack = () =>
+  [...container.querySelectorAll('button')].find((button) => /^Back to .*Esc$/.test(button.textContent ?? ''))
+
 // the opening the list is on
 const currentRow = () =>
   container.querySelector('section[aria-label="Openings"] [aria-current="true"]')?.getAttribute('data-moment')
@@ -541,8 +545,10 @@ describe('the match page', () => {
     await press(buttonOf('Previous'))
     expect(place()).toMatch(/^(\d+)\/\1$/)
 
+    expect(wayBack()).toBeDefined()
+
     await press(buttonOf('Back to stocks'))
-    expect(container.textContent).not.toContain('Back to')
+    expect(wayBack()).toBeUndefined()
   })
 
   test('plays a KO from its mark on the timeline, which needs no way back', async () => {
@@ -552,7 +558,7 @@ describe('the match page', () => {
 
     await act(async () => koMarks()[0]?.click())
     expect(Number(seekLine()?.getAttribute('aria-valuenow'))).toBeGreaterThan(0)
-    expect(container.textContent).not.toContain('Back to')
+    expect(wayBack()).toBeUndefined()
   })
 
   test('plays a clip while the match is still being drawn', async () => {

@@ -1,5 +1,6 @@
 import { memo } from 'react'
 import type { MatchPlayer } from '../../match-players'
+import { DodgesSection } from '../below/DodgesSection'
 import type { MatchStory } from '../match-story'
 import { MatchOverview } from '../overview/MatchOverview'
 import type { MatchReplay } from '../replay/match-replay'
@@ -22,6 +23,7 @@ export const MatchStats = memo(function MatchStats({ players, picked, onPick, st
       <div className="[&>section:nth-child(2)]:border-t-0">
         <PlayerBar players={players} picked={picked} onPick={onPick} />
         <StocksSection key={picked.slot} story={story} replay={replay} picked={picked} />
+        <DodgesSection key={`dodges ${picked.slot}`} story={story} replay={replay} picked={picked} />
       </div>
     </>
   )
