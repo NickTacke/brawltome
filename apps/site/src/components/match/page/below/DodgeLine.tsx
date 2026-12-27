@@ -34,12 +34,12 @@ export function DodgeLine({ dodge, place, count, saysReason, punish, players, sl
 
   return (
     <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-      <span className="flex flex-wrap items-baseline gap-x-3 text-lg 2xl:flex-nowrap leading-6 font-bold text-strong">
-        <span className="flex min-w-0 flex-wrap items-baseline gap-x-3 xl:flex-nowrap">
+      <span className="flex flex-wrap items-baseline gap-x-3 text-lg leading-6 font-bold text-strong 2xl:flex-nowrap">
+        <span className="contents min-w-0 items-baseline gap-x-3 xl:flex">
           <span className="numeric flex-none">
             {place} of {count}
           </span>
-          <span title={way} className="text-balance xl:truncate">
+          <span title={way} className="min-w-0 max-w-full truncate">
             {way}
           </span>
         </span>

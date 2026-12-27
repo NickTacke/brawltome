@@ -21,7 +21,7 @@ const dodge: Dodge = {
   way: 'up-out',
 }
 
-test('a long name is cut short beside the graph, and the whole way is still told on hover', () => {
+test('a long name is cut short instead of taking another row, and the whole way is still told on hover', () => {
   const html = renderToStaticMarkup(
     <DodgeLine dodge={dodge} place={1} count={63} saysReason punish={null} players={players} slot={0} />,
   )
@@ -29,5 +29,5 @@ test('a long name is cut short beside the graph, and the whole way is still told
   const way = /<span title="([^"]*)" class="([^"]*)"/.exec(html)
 
   expect(way?.[1]).toEndWith(`away from ${longName}`)
-  expect(way?.[2]).toContain('xl:truncate')
+  expect(way?.[2]).toContain('truncate')
 })
