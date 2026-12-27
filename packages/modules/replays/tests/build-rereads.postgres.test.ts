@@ -259,6 +259,24 @@ describe.skipIf(!connectionString)('the matches a new build reads again', () => 
     expect(await queuedDigests()).toHaveLength(1)
   })
 
+  test('reread-behind queues a match again whose re-read failed, as it keeps its old build', async () => {
+    const failed = await storeMatch()
+
+    await reportBuildReadingNothing()
+    await rereadBehind()
+    await database.sql`
+      UPDATE replays.jobs SET status = 'failed', failure = '{"code": "game-error"}' WHERE digest = ${failed}
+    `
+
+    expect(await rereadBehind()).toContain('matches queued to read again: 1')
+
+    const jobs = await database.sql<Array<{ status: string }>>`
+      SELECT status FROM replays.jobs WHERE digest = ${failed} ORDER BY created_at
+    `
+
+    expect(jobs.map((job) => job.status)).toEqual(['failed', 'pending'])
+  })
+
   test('reread-behind goes by the build the worker reported last', async () => {
     await storeMatch({ build: 'dev-2' })
     await reportBuildReadingNothing()
