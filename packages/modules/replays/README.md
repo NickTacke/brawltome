@@ -233,8 +233,9 @@ DATABASE_URL=... bun run replay-build --reread-behind
 
 It takes each match whose file and line are kept, as a build registered `all` does, and leaves alone one a job already
 waits for. It prints that build and how many it queued, and `--dry-run` only how many it would. Run again, it queues
-nothing new. Before the worker reported any build it refuses. The newest build is the one the worker first reported
-last, also when it has gone back to an older one since.
+nothing new but the matches whose re-read failed: those keep their old build, so each run queues them again. Before the
+worker reported any build it refuses. The newest build is the one the worker first reported last, also when it has gone
+back to an older one since.
 
 In production the command runs in an api container, `--reread-behind` too:
 
