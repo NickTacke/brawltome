@@ -264,6 +264,7 @@ describe.skipIf(!connectionString)('the matches a new build reads again', () => 
 
     await reportBuildReadingNothing()
     await rereadBehind()
+
     await database.sql`
       UPDATE replays.jobs SET status = 'failed', failure = '{"code": "game-error"}' WHERE digest = ${failed}
     `
