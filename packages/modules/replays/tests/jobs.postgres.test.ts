@@ -257,6 +257,13 @@ describe.skipIf(!connectionString)('replay jobs', () => {
     expect(await claimJob(deps, report)).toMatchObject({ jobId: first?.jobId, digest, kind: 'reparse' })
   })
 
+  test('an uploaded match of the newest patch is read again before an older patch’s nobody uploaded', async () => {
+    const older = await queueReparse({ listedAt: '2026-12-01T12:00:00Z', patch: '10.09' })
+    const uploaded = await queueReparse({ listedAt: '2026-12-01T12:00:00Z', uploader: await playerAccount(1001) })
+
+    expect(await claimedDigests(2)).toEqual([uploaded, older])
+  })
+
   test('a busy patch’s re-parse stays queued, also when its match was uploaded', async () => {
     const busy = { ...report, busyPatches: ['10.09'] }
     const uploader = await playerAccount(1001)
