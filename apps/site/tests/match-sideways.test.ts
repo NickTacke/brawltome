@@ -40,4 +40,11 @@ describe('the match page on a phone held sideways', () => {
 
     expect(venue).toContain('max-md:sideways:pt-19')
   })
+
+  test('keeps no room for the download on a match without one', () => {
+    const source = readFileSync(join(sourceRoot, 'components/match/page/header/MatchHeader.tsx'), 'utf8')
+    const cell = /className="([^"]*)">\s*\{replayFile \?/.exec(source)?.[1]
+
+    expect(cell).toContain('sideways:empty:hidden')
+  })
 })

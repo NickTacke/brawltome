@@ -218,7 +218,7 @@ export function MatchHeader({ match, insights, story, replayFile }: MatchHeaderP
         <div className="min-w-0 max-lg:col-span-2 max-lg:row-start-3 max-lg:border-b max-lg:border-line/50 max-lg:px-4 max-lg:pt-2 max-lg:pb-4 sideways:col-span-1 sideways:col-start-2 sideways:row-start-2 sideways:border-b-0 sideways:pt-4 sideways:pr-3 sideways:pb-0">
           {hasStandings(story) ? <Standings story={story} /> : <Versus story={story} />}
         </div>
-        <div className="flex items-center justify-end gap-3 max-lg:row-start-1 max-lg:h-15 max-lg:pr-16 sideways:col-start-2 sideways:row-start-3 sideways:h-12 sideways:self-end sideways:pr-3">
+        <div className="flex items-center justify-end gap-3 max-lg:row-start-1 max-lg:h-15 max-lg:pr-16 sideways:col-start-2 sideways:row-start-3 sideways:h-12 sideways:self-end sideways:pr-3 sideways:empty:hidden">
           {replayFile ? <DownloadLink file={replayFile} /> : null}
         </div>
       </div>
