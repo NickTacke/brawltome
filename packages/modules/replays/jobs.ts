@@ -125,16 +125,24 @@ async function failExhaustedJobs(sql: Sql): Promise<void> {
   }
 }
 
+type TakenJob = Omit<ClaimedJob, 'replayBytes'>
+
 // the re-parse is only looked for when no upload or replay api parse waits
-async function takeNextJob(sql: Sql, report: WorkerReport): Promise<Omit<ClaimedJob, 'replayBytes'> | null> {
-  const [job] = await sql<Array<Omit<ClaimedJob, 'replayBytes'>>>`
-    WITH candidate AS (
-      SELECT id FROM (${nextParse(sql)}) AS parse
-      UNION ALL
-      SELECT id FROM (${nextReparse(sql, report)}) AS reparse
-      LIMIT 1
-    )
-    UPDATE replays.jobs AS job SET status = 'processing', attempts = job.attempts + 1, build = ${report.build},
+async function takeNextJob(sql: Sql, report: WorkerReport): Promise<TakenJob | null> {
+  const parse = await takeJob(sql, report.build, nextParse(sql))
+
+  if (parse) {
+    return parse
+  }
+
+  return takeJob(sql, report.build, nextReparse(sql, report))
+}
+
+// locks and takes the candidate in one statement, so two claims never take the same job
+async function takeJob(sql: Sql, build: string, candidate: Fragment): Promise<TakenJob | null> {
+  const [job] = await sql<TakenJob[]>`
+    WITH candidate AS (${candidate})
+    UPDATE replays.jobs AS job SET status = 'processing', attempts = job.attempts + 1, build = ${build},
       lease_token = gen_random_uuid(), lease_expires_at = clock_timestamp() + ${LEASE_SECONDS} * interval '1 second',
       updated_at = clock_timestamp()
     FROM candidate WHERE job.id = candidate.id
