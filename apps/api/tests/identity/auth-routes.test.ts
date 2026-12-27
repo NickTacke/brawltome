@@ -198,6 +198,27 @@ describe('GET /auth/discord/login', () => {
     expect(fakes.profiles).toEqual([])
   })
 
+  it('sends a visitor who is already signed in back to the page they came from', async () => {
+    const fakes = makeFakes()
+
+    fakes.sessions.add('raw-session-token')
+
+    const app = buildApp(fakes)
+
+    const locationFrom = async (from: string) => {
+      const res = await app.request(`/auth/discord/login?from=${encodeURIComponent(from)}`, {
+        headers: { cookie: 'brawltome_session=raw-session-token' },
+      })
+
+      return res.headers.get('location')
+    }
+
+    expect(await locationFrom('matches')).toBe('http://localhost:3001/matches')
+    expect(await locationFrom('https://evil.test')).toBe('http://localhost:3001/account')
+    expect(await locationFrom('//evil.test')).toBe('http://localhost:3001/account')
+    expect(await locationFrom('constructor')).toBe('http://localhost:3001/account')
+  })
+
   it('still goes to discord for a session the api rejects', async () => {
     const app = buildApp(makeFakes())
     const res = await app.request('/auth/discord/login', { headers: { cookie: 'brawltome_session=made-up' } })
@@ -279,6 +300,41 @@ describe('GET /auth/discord/callback', () => {
     expect(setCookie).toContain('Max-Age=2592000')
     expect(fakes.profiles).toEqual([{ providerAccountId: '42', displayName: 'coolguy', avatarHash: 'abc' }])
     expect(observedDomains).toEqual(['discord', 'discord'])
+  })
+
+  it('sends the visitor back to the page they signed in from, and home from any other', async () => {
+    const app = buildApp(makeFakes())
+
+    globalThis.fetch = mock(async (url) =>
+      String(url).includes('/oauth2/token')
+        ? Response.json({ access_token: 'at' })
+        : Response.json({ id: '42', username: 'coolguy', avatar: 'abc' }),
+    ) as unknown as typeof fetch
+
+    const signInFrom = async (query: string) => {
+      const login = await app.request(`/auth/discord/login${query}`)
+      const state = new URL(login.headers.get('location') ?? '').searchParams.get('state') ?? ''
+      const cookie = login.headers.get('set-cookie')?.split(';')[0] ?? ''
+      const res = await app.request(`/auth/discord/callback?code=x&state=${state}`, { headers: { cookie } })
+
+      return res.headers.get('location')
+    }
+
+    expect(await signInFrom('?from=matches')).toBe('http://localhost:3001/matches')
+    expect(await signInFrom('?from=account')).toBe('http://localhost:3001/account')
+    expect(await signInFrom('')).toBe('http://localhost:3001/')
+    expect(await signInFrom(`?from=${encodeURIComponent('x.matches')}`)).toBe('http://localhost:3001/')
+    expect(await signInFrom(`?from=${encodeURIComponent('//evil.test')}`)).toBe('http://localhost:3001/')
+  })
+
+  it('does not take another page than the one in the visitor’s own cookie', async () => {
+    const app = buildApp(makeFakes())
+
+    const res = await app.request('/auth/discord/callback?code=x&state=expected.matches', {
+      headers: { cookie: 'brawltome_oauth_state=expected.account' },
+    })
+
+    expect(res.headers.get('location')).toBe('http://localhost:3001/account?error=state')
   })
 
   it('redirects to the discord error state on upstream failure', async () => {

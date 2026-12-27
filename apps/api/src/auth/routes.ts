@@ -22,6 +22,7 @@ import {
 } from './cookies'
 import { buildAuthorizeUrl, exchangeCode, fetchDiscordUser } from './discord'
 import { secretsMatch } from './secrets-match'
+import { createSignInState, startPathOf, startPathOfState } from './start-page'
 import { buildSteamLoginUrl, verifySteamLogin } from './steam'
 
 export interface AuthConfig {
@@ -81,6 +82,7 @@ export function createAuthRoutes(deps: CreateAuthRoutesDeps): Hono {
   }
 
   app.get('/discord/login', async (c) => {
+    const from = c.req.query('from')
     const sessionCookies = await existingSessionCookies(c.req.header('cookie'))
 
     if (sessionCookies) {
@@ -88,10 +90,10 @@ export function createAuthRoutes(deps: CreateAuthRoutesDeps): Hono {
         c.header('Set-Cookie', cookie, { append: true })
       }
 
-      return c.redirect(`${config.webOrigin}/account`)
+      return c.redirect(`${config.webOrigin}${startPathOf(from) ?? '/account'}`)
     }
 
-    const state = randomBytes(32).toString('base64url')
+    const state = createSignInState(from)
 
     c.header('Set-Cookie', buildStateCookie(state))
 
@@ -112,7 +114,7 @@ export function createAuthRoutes(deps: CreateAuthRoutesDeps): Hono {
 
     const stateValid = secretsMatch(provided, expected)
 
-    if (!stateValid || !code) {
+    if (!stateValid || !provided || !code) {
       c.header('Set-Cookie', clearStateCookie())
 
       return c.redirect(`${config.webOrigin}/account?error=state`)
@@ -166,7 +168,7 @@ export function createAuthRoutes(deps: CreateAuthRoutesDeps): Hono {
       return c.redirect(`${config.webOrigin}/account?error=server`)
     }
 
-    return c.redirect(`${config.webOrigin}/`)
+    return c.redirect(`${config.webOrigin}${startPathOfState(provided) ?? '/'}`)
   })
 
   app.post('/signout', async (c) => {
