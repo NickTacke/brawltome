@@ -135,7 +135,7 @@ that matches share. Without them in `img-src` the corner falls back as above.
 | `onRetry` | `() => void` | | for a page that passes `replay` and can get it again: a `failed` answer without a `timeline` then shows Try again, which calls this |
 | `onError` | `(error: Error) => void` | `reportError` | a route that fails, art that fails to load, a video that can't be saved, or a draw call that throws |
 | `onArtStateChange` | `(state) => void` | | `'loading'`, `'ready'` or `'failed'`: whether the match's art is there. `'loading'` again after "Try again" |
-| `soundLibraryUrl` | `string` | | the folder of the game's sound library, on your own host. With it, a match whose timeline has `sounds` gets a sound button in the bar; the sound starts off, and what a viewer picks is kept in their browser |
+| `soundLibraryUrl` | `string` | | the folder of the game's sound library, on your own host. With it, a match whose timeline has `sounds` plays with sound, and gets a sound button in the bar. Nothing loads before play, there is no sound with `controls` off, and what a visitor picks is kept in their browser |
 
 ### Playback
 
@@ -404,7 +404,7 @@ The viewer takes the page's font and reads these custom properties, set on it or
 | `--btv-muted` | `#9a9ea8` | the total time, labels, and the bar's buttons at rest |
 | `--btv-line` | `#2a2d33` | borders |
 | `--btv-control`, `--btv-control-hover` | `#1d1f24`, `#272a30` | the menus over the bar, and buttons under the pointer |
-| `--btv-accent` | `#e8e9ec` | the played part of the track, and the ticks in the View menu |
+| `--btv-accent` | `#e8e9ec` | the played part of the track, the ticks in the menus, and the volume |
 | `--btv-radius` | `6px` | the viewer's corners |
 | `--btv-held` | `rgba(255, 255, 255, 0.18)` | a held button in the inputs overlay |
 | `--btv-focus` | `#8ab4f8` | the focus outline |

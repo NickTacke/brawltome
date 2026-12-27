@@ -4,7 +4,7 @@ import type { ReplaySounds, Timeline } from '@brawltome/replay-core'
 import { stepMsOf } from '@brawltome/replay-core'
 import { useEffect, useMemo, useState } from 'react'
 import { lateErrors } from '../late-errors'
-import { keepSoundSettings, quiet, useSoundSettings } from './sound-settings'
+import { defaultSound, keepSoundSettings, useSoundSettings } from './sound-settings'
 import type { Playback } from './use-playback'
 
 export type SoundControl = { settings: SoundSettings; onChange: (settings: SoundSettings) => void }
@@ -29,7 +29,7 @@ export function useMatchSound(options: MatchSoundOptions): SoundControl | undefi
   const sound = useMemo(
     () =>
       sounds && libraryUrl
-        ? createMatchSound({ sounds, libraryUrl, settings: quiet, onError: errors.report })
+        ? createMatchSound({ sounds, libraryUrl, settings: defaultSound, onError: errors.report })
         : undefined,
     [sounds, libraryUrl, errors],
   )
@@ -50,11 +50,5 @@ export function useMatchSound(options: MatchSoundOptions): SoundControl | undefi
     return undefined
   }
 
-  // told to the sound in the press itself, which is when a browser lets audio start
-  const onChange = (next: SoundSettings) => {
-    sound.set(next)
-    keepSoundSettings(next)
-  }
-
-  return { settings, onChange }
+  return { settings, onChange: keepSoundSettings }
 }

@@ -132,7 +132,7 @@ export type ViewOptions = {
   // the address that opens the match at a time, in whole ms from its first step, for a page that has one: a row in the save
   // menu that copies the link to the moment shown
   momentLink?: MomentLink
-  // the folder of the game's sounds. with it, a match that has its sounds gets a sound menu, off until it is turned on
+  // the folder of the game's sounds. with it, a match that has its sounds plays them and gets a sound menu
   soundLibraryUrl?: string
   // the replay failing to load, the art failing, a video that can't be saved or a draw call throwing
   onError?: (error: Error) => void
@@ -457,7 +457,8 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
 
   const sound = useMatchSound({
     sounds: timeline.sounds,
-    libraryUrl: props.soundLibraryUrl,
+    // without the controls nobody could turn it off
+    libraryUrl: controls ? props.soundLibraryUrl : undefined,
     timeline: match.timeline,
     playback,
     onError: props.onError,
