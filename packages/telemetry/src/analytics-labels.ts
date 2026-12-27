@@ -9,6 +9,7 @@ export const analyticsRoutes = [
   '/leaderboard/guilds',
   '/player/[id]',
   '/learn',
+  '/match/[id]',
   '/matches',
   '/queue',
   '/stats',
