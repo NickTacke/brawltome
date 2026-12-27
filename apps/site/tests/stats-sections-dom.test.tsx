@@ -414,6 +414,7 @@ describe('the rail', () => {
     )
 
     expect(tooltips).toContainEqual(['Home'])
+    expect(tooltips).toContainEqual(['Matches'])
     expect(tooltips).toContainEqual(['Statistics', 'WIP'])
     expect(tooltips).toContainEqual(['Learn', 'WIP'])
     expect(tooltips).toContainEqual(['Tournaments', 'Soon'])
@@ -421,7 +422,7 @@ describe('the rail', () => {
     const iconOf = (name: string) => container.querySelector(`a[aria-label="${name}"] > svg`)
 
     expect(iconOf('Statistics (WIP)')?.getAttribute('class')).not.toContain('opacity-60')
-    expect(iconOf('Matches (WIP)')?.getAttribute('class')).not.toContain('opacity-60')
+    expect(iconOf('Matches')?.getAttribute('class')).not.toContain('opacity-60')
     expect(iconOf('Learn (WIP)')?.getAttribute('class')).not.toContain('opacity-60')
     expect(iconOf('Tournaments (Soon)')?.getAttribute('class')).toContain('opacity-60')
   })

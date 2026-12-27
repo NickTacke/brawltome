@@ -22,10 +22,6 @@ describe('the match page on the server', () => {
     expect(html).not.toContain('aria-label="Seek"')
   })
 
-  test('says that it is not finished', () => {
-    expect(render('duel-a')).toContain('title="Work in progress"')
-  })
-
   test('has both teams of a 2v2', () => {
     const html = render('doubles-a')
 
