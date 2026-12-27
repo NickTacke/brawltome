@@ -22,7 +22,7 @@ import { storeReplayFile } from '../replay-files'
 import { uploadReplays } from '../upload'
 import { noteWorkerReport } from '../worker-report'
 import { fakeArtExport, fakePackedExport, packOf } from './fixtures/art'
-import { makeLine } from './fixtures/lines'
+import { makeArtLine, makeLine } from './fixtures/lines'
 import { fakeReplay } from './fixtures/replays'
 import { createMemoryObjectStore, replaysTestModules, storeParsedMatch } from './testing'
 
@@ -261,6 +261,33 @@ describe.skipIf(!connectionString)('art jobs', () => {
     expect((await artJobs()).map((job) => job.status)).toEqual(['completed'])
   })
 
+  // a new build reading the match's file again, which gives this line
+  async function reread(matchId: string, line: string): Promise<void> {
+    await database.sql`INSERT INTO replays.jobs (digest, kind) VALUES (${await digestOf(matchId)}, 'reparse')`
+
+    const claimed = await claimJob(deps, report)
+
+    const outcome = await completeJob(deps, {
+      jobId: claimed?.jobId as string,
+      leaseToken: claimed?.leaseToken as string,
+      line,
+    })
+
+    expect(outcome).toBe('completed')
+  }
+
+  async function activeArtJobs() {
+    return (await artJobs()).filter((job) => job.status === 'pending' || job.status === 'processing')
+  }
+
+  const withSounds = makeArtLine((_, timeline) => {
+    timeline.sounds = [[600, 'Hit_Axe']]
+  })
+
+  const withOtherSkin = makeArtLine((line) => {
+    line.match.players[0] = { ...line.match.players[0], look: { skin: { id: 9, name: 'Other' } } }
+  })
+
   test('a re-parse draws the art again of a replay api match somebody asked art of', async () => {
     const replay = fakeReplay()
     const matchId = await apiMatch(replay)
@@ -269,19 +296,70 @@ describe.skipIf(!connectionString)('art jobs', () => {
 
     expect(await exportArt((await claimArtJob(deps, report)) as ClaimedArtJob)).toBe('completed')
 
-    await database.sql`INSERT INTO replays.jobs (digest, kind) VALUES (${replay.digest}, 'reparse')`
+    await reread(matchId, withOtherSkin)
 
-    const claimed = await claimJob(deps, report)
+    expect(await activeArtJobs()).toEqual([{ kind: 'match', matchId, patch: '11.00', status: 'pending' }])
+  })
 
-    await completeJob(deps, {
-      jobId: claimed?.jobId as string,
-      leaseToken: claimed?.leaseToken as string,
-      line: makeLine(),
-    })
+  test('a re-parse whose line only adds sounds keeps the drawn art and queues none', async () => {
+    const matchId = await parsedMatch(report, makeArtLine())
 
-    expect((await artJobs()).filter((job) => job.status === 'pending')).toEqual([
-      { kind: 'match', matchId, patch: '11.00', status: 'pending' },
-    ])
+    expect(await exportArt((await claimArtJob(deps, report)) as ClaimedArtJob)).toBe('completed')
+
+    const drawn = await artOf(matchId)
+
+    await reread(matchId, withSounds)
+
+    expect(drawn?.state).toBe('ready')
+    expect(await artOf(matchId)).toEqual(drawn)
+    expect(deps.artStore.keys()).toContain(drawn?.manifestKey as string)
+    expect(await activeArtJobs()).toEqual([])
+  })
+
+  test('a re-parse whose line changes a look draws the art again', async () => {
+    const matchId = await parsedMatch(report, makeArtLine())
+
+    expect(await exportArt((await claimArtJob(deps, report)) as ClaimedArtJob)).toBe('completed')
+
+    await reread(matchId, withOtherSkin)
+
+    expect((await artOf(matchId))?.state).toBe('queued')
+    expect(await activeArtJobs()).toEqual([{ kind: 'match', matchId, patch: '11.00', status: 'pending' }])
+  })
+
+  test('a re-parse draws failed art again, whatever its line changes', async () => {
+    const matchId = await parsedMatch(report, makeArtLine())
+    const claimed = (await claimArtJob(deps, report)) as ClaimedArtJob
+
+    await failArtJob(deps, claimed.jobId, claimed.leaseToken, { code: 'export-failed', message: 'failed for the test' })
+    await reread(matchId, withSounds)
+
+    expect((await artOf(matchId))?.state).toBe('queued')
+    expect(await activeArtJobs()).toEqual([{ kind: 'match', matchId, patch: '11.00', status: 'pending' }])
+  })
+
+  test('a re-parse leaves art that is still queued to its job, whatever its line changes', async () => {
+    const matchId = await parsedMatch(report, makeArtLine())
+
+    await reread(matchId, withSounds)
+
+    expect((await artOf(matchId))?.state).toBe('queued')
+    expect(await activeArtJobs()).toEqual([{ kind: 'match', matchId, patch: '11.00', status: 'pending' }])
+  })
+
+  test('a re-parse draws the art again when the line it was drawn from is gone', async () => {
+    const matchId = await parsedMatch(report, makeArtLine())
+
+    expect(await exportArt((await claimArtJob(deps, report)) as ClaimedArtJob)).toBe('completed')
+
+    const [match] = await database.sql<Array<{ timelineKey: string }>>`
+      SELECT timeline_key AS "timelineKey" FROM replays.matches WHERE id = ${matchId}
+    `
+
+    await deps.objectStore.delete(match?.timelineKey)
+    await reread(matchId, withSounds)
+
+    expect(await activeArtJobs()).toEqual([{ kind: 'match', matchId, patch: '11.00', status: 'pending' }])
   })
 
   test('peeking at the art of a match nobody asked art of answers null and queues nothing', async () => {

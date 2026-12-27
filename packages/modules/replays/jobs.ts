@@ -4,10 +4,12 @@ import type { ReplayArtJobs } from './art'
 import { createReplayArtJobs } from './art'
 import { queueMatchArt, raiseWaitingArt } from './art-queue'
 import { tryBestStrings } from './best-strings'
+import { digestArtInputs } from './domain/art/art-inputs'
 import { lineKey, replayKey } from './domain/keys'
 import { LEASE_SECONDS, MAX_ATTEMPTS } from './domain/limits'
 import type { PlayedLine } from './domain/line'
-import { candidateKey, parseReplayLine, UnknownFormatError } from './domain/line'
+import { candidateKey, readReplayLine, UnknownFormatError } from './domain/line'
+import type { ObjectStore } from './domain/object-store'
 import { dropPendingExtract, isExtractPending } from './extracts'
 import { cleanupIfDue } from './file-cleanup'
 import { deleteLineAndCopies } from './line-copies'
@@ -27,6 +29,7 @@ import {
 } from './ownership'
 import type { PatchReleaseDeps } from './patch-release-upkeep'
 import { startPatchReleaseUpkeep } from './patch-release-upkeep'
+import { readStoredLine } from './stored-json'
 import { noteWorkerReport } from './worker-report'
 
 // the worker on VM 106 claims a job, plays the replay with bh-native, and answers with the line or a failure.
@@ -172,15 +175,19 @@ export async function completeJob(
     return isRecorded ? 'failed' : 'lease-lost'
   }
 
-  return storeLine(deps, { ...job, leaseToken: input.leaseToken }, parsed.line, input.line)
+  return storeLine(deps, { ...job, leaseToken: input.leaseToken }, parsed, input.line)
 }
 
-function readLine(text: string): { line: PlayedLine } | { failure: JobFailure } {
+// the art's digest is taken here, from the line parsed once, so the whole line isn't held while the old one is read
+type ReadLine = { line: PlayedLine; artDigest: string | null }
+
+function readLine(text: string): ReadLine | { failure: JobFailure } {
   try {
-    const line = parseReplayLine(text)
+    const raw: unknown = JSON.parse(text)
+    const line = readReplayLine(raw)
 
     if (line.played) {
-      return { line }
+      return { line, artDigest: digestArtInputs(raw) }
     }
 
     return { failure: { code: exitFailures[line.exit] ?? 'game-error', message: `bh-native exit ${line.exit}` } }
@@ -194,20 +201,22 @@ function readLine(text: string): { line: PlayedLine } | { failure: JobFailure } 
 async function storeLine(
   deps: ReplaysDeps,
   job: LeasedJob,
-  line: PlayedLine,
+  { line, artDigest }: ReadLine,
   rawLine: string,
 ): Promise<CompleteOutcome> {
-  const [existing] = await deps.database.sql<Array<{ id: string; build: string; timelineKey: string | null }>>`
-    SELECT id, build, timeline_key AS "timelineKey" FROM replays.matches WHERE digest = ${job.digest}
+  const [existing] = await deps.database.sql<ExistingMatch[]>`
+    SELECT id, build, timeline_key AS "timelineKey", art_state = 'ready' AS "isArtReady"
+    FROM replays.matches WHERE digest = ${job.digest}
   `
 
   const stored = { matchId: existing?.id ?? randomUUID(), lineKey: lineKey(job.digest, job.build, randomUUID()) }
+  const isArtUnchanged = await isArtUnchangedFor(deps.objectStore, existing, artDigest)
 
   // written first, so a stored match always has its line; dropped again below if nothing keeps it
   await deps.objectStore.put(stored.lineKey, Bun.gzipSync(new TextEncoder().encode(rawLine)), 'application/gzip')
 
   const kept = await deps.database.sql.begin((transaction) =>
-    keepLine(deps, transaction, job, line, { ...stored, isMatch: existing !== undefined }),
+    keepLine(deps, transaction, job, line, { ...stored, isMatch: existing !== undefined, isArtUnchanged }),
   )
 
   if (kept === 'lease-lost') {
@@ -234,9 +243,31 @@ async function storeLine(
   return 'completed'
 }
 
+type ExistingMatch = { id: string; build: string; timelineKey: string | null; isArtReady: boolean }
+
+// whether a match's drawn art is what the new line would draw. its old line is still stored, as it is deleted only once
+// the new one is kept. one that can't be read counts as changed, so the art is drawn again
+async function isArtUnchangedFor(
+  objectStore: ObjectStore,
+  existing: ExistingMatch | undefined,
+  artDigest: string | null,
+): Promise<boolean> {
+  if (!existing?.isArtReady || !existing.timelineKey || artDigest === null) {
+    return false
+  }
+
+  try {
+    const oldLine = await readStoredLine(objectStore, existing.timelineKey)
+
+    return digestArtInputs(oldLine) === artDigest
+  } catch {
+    return false
+  }
+}
+
 type LeasedJob = LiveJob & { leaseToken: string }
 
-type StoredLine = { matchId: string; lineKey: string; isMatch: boolean }
+type StoredLine = { matchId: string; lineKey: string; isMatch: boolean; isArtUnchanged: boolean }
 
 async function keepLine(
   deps: ReplaysDeps,
@@ -313,7 +344,10 @@ async function keepAsMatch(
   await writeMatch(transaction, { matchId: stored.matchId, timelineKey: stored.lineKey, isKeptLonger }, job, line)
   await settleUploads(transaction, kept.uploads, kept.owners, stored.matchId)
 
-  if (deps.artStore && line.hasTimeline && (await isArtWanted(transaction, stored.matchId, isUploaded))) {
+  // a new build that changes nothing the art reads, like one that only adds sounds, leaves the art as it is
+  const hasNewArt = line.hasTimeline && !stored.isArtUnchanged
+
+  if (deps.artStore && hasNewArt && (await isArtWanted(transaction, stored.matchId, isUploaded))) {
     await queueMatchArt(transaction, stored.matchId)
   }
 

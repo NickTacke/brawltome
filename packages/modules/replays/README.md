@@ -111,9 +111,10 @@ it reads punishes differently, empty `best_string_timeline_key` and `best_string
 
 A match a player uploaded has its art queued as it is stored. One the replay API brought in waits for the first
 visitor who opens it or the first client that asks for its art, since most of them are never watched. Sending a file
-again queues no new export. A match whose art was queued once is drawn again on each new parser build and art
-format, like every uploaded match. The match stored last is drawn first, with those only public keys asked for after the
-rest, and every ten minutes the job that has waited longest gets its turn instead, so none is passed by for good.
+again queues no new export. A match whose art was queued once is drawn again on each new art format, like every
+uploaded match, and on a new parser build that changes what its art is drawn from (see "A new bh-native build"). The
+match stored last is drawn first, with those only public keys asked for after the rest, and every ten minutes the job
+that has waited longest gets its turn instead, so none is passed by for good.
 
 An art job gets three tries. After a `worker-error` it waits a minute, then 45, so a storage or network problem of some
 minutes can't use them all up. A line the bucket doesn't give counts as one. Any other failure is for good at once.
@@ -199,8 +200,10 @@ on working and it can still hide what it sent.
 
 ## A new bh-native build
 
-The first time the worker reports a build, every match whose file and line are kept is read again, and drawn again if
-its art was asked for before. To read fewer, register the build before the worker starts on it:
+The first time the worker reports a build, every match whose file and line are kept is read again. One whose art was
+asked for before is drawn again, unless its art is drawn and nothing the art export reads changed in the new line
+(`domain/art/art-inputs.ts`): a build that only changes the sounds draws nothing again. To read fewer, register the
+build before the worker starts on it:
 
 ```bash
 DATABASE_URL=... bun run replay-build --build <build> --reread incomplete

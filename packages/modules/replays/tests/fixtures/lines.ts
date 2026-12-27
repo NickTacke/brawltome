@@ -174,3 +174,66 @@ export function makeLine(options: FakeLineOptions = {}): string {
     },
   })
 }
+
+export type ArtTimeline = Record<string, unknown> & {
+  state: Record<string, Record<string, unknown>>
+  animations: unknown[]
+  objects: Array<Record<string, unknown>>
+  sidekicks: Array<Record<string, unknown>>
+}
+
+export type ArtLine = {
+  patch: string
+  match: { map: Record<string, unknown>; players: Array<Record<string, unknown>> }
+  timeline?: ArtTimeline
+  reliability: { unchecked: string[] }
+}
+
+// a line with what the art export reads: each player's look and animations, an effect and a sidekick. edit changes it
+// for a test
+export function makeArtLine(edit: (line: ArtLine, timeline: ArtTimeline) => void = () => {}): string {
+  const line = JSON.parse(makeLine()) as ArtLine
+  const timeline = line.timeline as ArtTimeline
+
+  for (const player of line.match.players) {
+    player.look = {
+      skin: { id: 1, name: 'Base' },
+      colorScheme: { id: 1, name: 'Classic' },
+      weaponSkins: [{ weapon: 'Axe', id: 2, name: 'Axe' }],
+    }
+
+    Object.assign(timeline.state[String(player.slot)] ?? {}, {
+      animation: [
+        [375, 0, 0, 1],
+        [500, 1, 0, 1],
+      ],
+      look: [[375, 0]],
+    })
+  }
+
+  Object.assign(timeline, {
+    animations: [
+      ['Animation_Imugi', 'Ready'],
+      ['Animation_Imugi', 'Idle'],
+    ],
+    playerLooks: [{ customArt: [['Gfx_Imugi.swf', 'Imugi', 1]], colorSwaps: [[1, 2, 0]] }],
+    objectAnimations: [['a__Effects', 'Hit']],
+    objectLooks: [],
+    objects: [
+      {
+        from: 579,
+        to: 600,
+        owner: 2,
+        file: 'SFX_1.swf',
+        class: 'a__Effects',
+        animation: [[579, 0, 0, 1]],
+        transform: [[579, 1, 0, 0, 1, 0, 0]],
+      },
+    ],
+    sidekicks: [{ file: 'Gfx_Robots.swf', look: 0, animation: [[375, 0, 0, 1]], states: [[375, 'idle']] }],
+  })
+
+  edit(line, timeline)
+
+  return JSON.stringify(line)
+}
