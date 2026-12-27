@@ -8,8 +8,8 @@ before it is still there at `/match/<id>?page=old`.
   set of moments over the picture (`steps/`), the pictures of single moments and what is drawn over the match as it
   plays (`replay/`), the search over the openings (`search/`), the KOs on the replay's seek line (`timeline/`), the clip
   a mark stands for and what pointing at or pressing a mark does (`clips/`), the film that plays a clip on the page
-  (`film/`), the scoreboard (`overview/`), the stocks of a player (`stocks/`), a player's dodges (`below/`), what is
-  read about one player (`player/`), and what the sections share (`stats/`).
+  (`film/`), the scoreboard (`overview/`), the stocks of a player (`stocks/`), a player's dodges (`below/`), how
+  everybody moved (`movement/`), what is read about one player (`player/`), and what the sections share (`stats/`).
 - Exposes: `ReplayPage`.
 - Depends on: `@brawltome/replay-viewer`, which plays the match and draws every picture, and the match folder's viewer
   wiring (`viewer/`), art (`stage/use-match-art.ts`), names, colours and move notation.
@@ -230,3 +230,25 @@ fits, so they touch no legend and no piece and begin in line with the title, whi
 All of it is read from the timeline, which comes after the page. Until then the section stands there with empty panels
 as large as the full ones (`below/DodgesComing.tsx`), so nothing under it moves. A match whose timeline never comes, or a
 player who never dodged, has no section.
+
+## Movement
+
+The last section (`movement/`) says how everybody moved: jumps, dashes, dash jumps, fast falls, dodges and gravity
+cancels. More is not better, so nobody is marked. All but the fast falls are the match's own counts
+(`movement/movement.ts`); jumps count the ones in the air too.
+
+Fast falls are counted from the timeline (`movement/fast-falls.ts`), which says at every step whether the game asked
+for a player's fast fall. A stretch of that is one fast fall. Two stretches are the same fall when the player neither
+landed, stopped, went up nor lost the stock between them: a swing or another animation takes the fast fall's place for a moment, and that is
+no second fall. A match without the timeline shows a dash for them and all other numbers as they are.
+
+A count is only fair to compare when everybody was in the match about as long. The time a player had is the time of
+their lives. The switch at the title shows counts or how often a minute of that time; until a visitor picks, a match
+shows counts when the shortest time is at least 85 % of the longest, else the rate. The pick is kept in the browser
+for every match (`movement/use-move-measure.ts`).
+
+Everybody stands in one plain table in large type (`MoveTable.tsx`), the picked player bright: on a wide screen a
+player is a line and a way of moving a column, on a small one it is turned, so the players stand side by side under
+their pictures, in smaller type from five players on. Both are real tables with named lines and columns, a caption
+that says which number is shown, the picked player marked as current, and "not known" said for a dash. Nothing loads
+or moves on pointing, and a timeline that comes late only turns the dashes into numbers in their place.
