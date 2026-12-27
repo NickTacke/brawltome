@@ -132,7 +132,7 @@ beforeAll(() => {
   })
 
   const spies = [
-    spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(() =>
+    spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(() =>
       DOMRect.fromRect({ width: 625, height: 360 }),
     ),
     spyOn(URL, 'createObjectURL').mockImplementation(() => 'blob:video'),
