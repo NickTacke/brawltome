@@ -18,6 +18,15 @@ export async function lockReplayFile(transaction: TransactionSql, digest: string
   await transaction`SELECT 1 FROM replays.replay_files WHERE digest = ${digest} FOR UPDATE`
 }
 
+// under the file's lock, or the answer may be old by the time it is used
+export async function isFilePrivate(transaction: TransactionSql, digest: string): Promise<boolean> {
+  const [file] = await transaction<Array<{ isPrivate: boolean }>>`
+    SELECT is_private AS "isPrivate" FROM replays.replay_files WHERE digest = ${digest}
+  `
+
+  return file?.isPrivate ?? false
+}
+
 export async function setFilePrivacy(transaction: TransactionSql, digest: string, isPrivate: boolean): Promise<void> {
   await transaction`
     UPDATE replays.replay_files SET is_private = ${isPrivate} WHERE digest = ${digest} AND is_private <> ${isPrivate}

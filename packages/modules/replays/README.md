@@ -17,12 +17,13 @@ The `replays` schema, made by `migrations/`. The main tables:
   nobody uploaded here is hidden whatever those sites say. Whatever shows a match to a visitor reads it with
   `findShownMatchRow` or leaves out `isHidden`.
 - `uploads`: a BrawlTome player's upload of a file. One refused because the worker didn't play its patch, or failed
-  itself, is queued again when the player sends the file again, and counts as sent then. Any other refusal stays.
+  itself, or because its match was private, is queued again when the player sends the file again, and counts as sent
+  then. Any other refusal stays.
 - `jobs`: one active job per file. `parse` for a site upload, `extract` for a replay API parse, `reparse` for a match
   on a new bh-native build. The worker claims them in that order, without the re-parses of patches it has replays
   waiting for.
-- `matches`, `match_players`, `match_uploads`: a parsed file uploaded by one of its players or by an operator, or one
-  the replay API sent, which has no upload.
+- `matches`, `match_players`, `match_uploads`: a parsed file somebody uploaded, or one the replay API sent, which has no
+  upload.
   A match also keeps what the match lists show and filter on, so a list never reads the object store: its queue
   (`list_queue`, counted from its players), each player's hardest string (`match_players.best_string`), when it was
   played and the time it is listed by. `match_players.skin_id` is the skin a player wore, by the game's id, and
@@ -58,8 +59,13 @@ art groups cut down for it and its animation packs, about 40 files) is one objec
 the pack, or the manifest of art drawn before packs. `createMatchArt` (`match-art.ts`) reads files out of packs for the
 api's `/match-art` route, and `artAddressesOf` gives the addresses for both kinds.
 
-A job doesn't know who asked for it. When it finishes, the file becomes a match if an upload by one of its players
-(or an operator) or the replay API waits on it, else the job fails with `not-your-match`.
+A job doesn't know who asked for it. When it finishes, the file becomes a match if an upload or the replay API waits on
+it. Anyone signed in may upload any match, as players have more than one account. Only a file the replay API keeps
+private takes one of its players, or an operator: any other upload of it is refused with `not-your-match`
+(`ownership.ts`).
+
+A visitor's own matches are those their linked player is in, and those they uploaded without them (`your-matches.ts`).
+The record only counts the first, and `others` says how many the second are. What an operator uploads isn't their own.
 
 A replay from before patch 10.09 names its players without their ids, so nothing tells who played in it. Any upload of
 one becomes a match, but it is in no player's list and not in the recent matches, and its players have no link to a
@@ -115,9 +121,9 @@ minutes can't use them all up. A line the bucket doesn't give counts as one. Any
 
 Takes a replay from whoever has an API key and gives back the parsed match. A ranked or unranked game sent here
 becomes a public BrawlTome match with no uploader, unless its sender keeps it private. A custom room becomes a match too,
-so it has art, but it shows only once one of its players uploads it on BrawlTome. Unranked is every game that is neither ranked nor custom, so free for all too. Everyone's match list leaves unranked out unless it is
-asked for. The sites read
-the reference at <https://api.brawltome.app/docs>: its section text is `api/reference.ts`, the rest comes from the
+so it has art, but it shows only once somebody uploads it on BrawlTome. Unranked is every game that is neither ranked
+nor custom, so free for all too. Everyone's match list leaves unranked out unless it is asked for. The sites read the
+reference at <https://api.brawltome.app/docs>: its section text is `api/reference.ts`, the rest comes from the
 procedures, `replayDataSchema`, `replayTimelineSchema` and `replayArtSchema`.
 
 Who sent which file, and how many they may send, is in three tables:

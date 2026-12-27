@@ -1,6 +1,5 @@
 import type { Accounts } from '@brawltome/accounts'
 import { createPostgresAccounts } from '@brawltome/accounts'
-import type { MyMatchesContract } from '@brawltome/contracts'
 import {
   lastSkinsInputSchema,
   lastSkinsSchema,
@@ -24,13 +23,13 @@ import { z } from 'zod'
 import type { ObjectStore } from '../domain/object-store'
 import { readLastSkins } from '../last-skins'
 import { createMapPictures } from '../map-picture'
-import type { MatchRecord } from '../match-lists'
-import { listPlayerMatches, listRecentMatches, readMatchRecord } from '../match-lists'
+import { listPlayerMatches, listRecentMatches } from '../match-lists'
 import { readMatchTimeline } from '../match-timeline'
 import { hasOlderMatches, listOlderMatches } from '../older-matches'
 import { readPlaybackFor } from '../playback'
 import { getMatch, getReplayFile, listMyReplays } from '../reads'
 import { uploadReplays } from '../upload'
+import { listYourMatches } from '../your-matches'
 import type { ReplaysRuntime } from './runtime'
 
 // not `replays`, which is the public api's area
@@ -79,21 +78,6 @@ export function createInternalProcedures(runtime: ReplaysRuntime) {
     return authentication.status !== 'anonymous' && operators.has(authentication.account.id)
   }
 
-  // the same rule the upload itself applies
-  async function canUpload(sessionToken: string | undefined): Promise<boolean> {
-    const authentication = await accounts.authenticate(sessionToken ?? null)
-
-    if (authentication.status === 'anonymous') {
-      return false
-    }
-
-    if (operators.has(authentication.account.id)) {
-      return true
-    }
-
-    return hasVerifiedPlayer(accounts, authentication.account.id)
-  }
-
   async function requireSight(sessionToken: string | undefined, code: 'NOT_FOUND' | 'FORBIDDEN'): Promise<void> {
     if (!(await canSee(sessionToken))) {
       throw new ORPCError(code)
@@ -117,17 +101,14 @@ export function createInternalProcedures(runtime: ReplaysRuntime) {
 
       await requireSight(context.visitorSessionToken, 'FORBIDDEN')
 
-      const isOperator = operators.has(account.id)
-
-      if (!isOperator && !(await hasVerifiedPlayer(accounts, account.id))) {
-        throw new ORPCError('FORBIDDEN', {
-          message: 'Link your Brawlhalla account with Steam before uploading replays',
-        })
-      }
-
       const outcomes = await uploadReplays(
         { database: runtime.database, objectStore: objectStore(), artStore, accounts, logger },
-        { accountId: account.id, isOperator, files: input.files, lastModifiedMs: input.lastModifiedMs },
+        {
+          accountId: account.id,
+          isOperator: operators.has(account.id),
+          files: input.files,
+          lastModifiedMs: input.lastModifiedMs,
+        },
       )
 
       return { outcomes }
@@ -188,7 +169,6 @@ export function createInternalProcedures(runtime: ReplaysRuntime) {
       return listRecentMatches(lists, input)
     })
 
-  // the matches of the visitor's verified player, whoever uploaded them; an operator without one has none
   const myMatches = internalProcedure
     .route({ method: 'GET', path: '/me/matches', operationId: 'replays.myMatches', summary: 'Your matches', tags })
     .input(matchListInputSchema)
@@ -199,27 +179,9 @@ export function createInternalProcedures(runtime: ReplaysRuntime) {
       await requireSight(context.visitorSessionToken, 'FORBIDDEN')
 
       const { primaryPlayer } = await accounts.getPrimaryPlayerVerificationState(account.id)
+      const player = primaryPlayer && { brawlhallaId: primaryPlayer.brawlhallaId, name: primaryPlayer.name }
 
-      if (!primaryPlayer) {
-        return { player: null, record: emptyRecord, matches: [], nextCursor: null }
-      }
-
-      const { sql } = runtime.database
-      const { brawlhallaId } = primaryPlayer
-      const { cursor, queue, q } = input
-      const isSearch = q !== undefined && q.length > 0
-
-      // the record covers every match whatever was asked for, and what a search found is counted beyond the page, so
-      // only the first page carries them
-      const [record, found, page] = await Promise.all([
-        cursor ? null : readMatchRecord(sql, brawlhallaId),
-        cursor || !isSearch ? null : readMatchRecord(sql, brawlhallaId, { queue, q }),
-        listPlayerMatches(lists, brawlhallaId, input),
-      ])
-
-      const player = { brawlhallaId, name: primaryPlayer.name }
-
-      return { player, record, ...(found ? { found: tallyOf(found) } : {}), ...page }
+      return listYourMatches(lists, { accountId: account.id, player }, input)
     })
 
   const replayFile = internalProcedure
@@ -348,9 +310,13 @@ export function createInternalProcedures(runtime: ReplaysRuntime) {
     .output(replayAccessSchema)
     .handler(async ({ context }) => {
       const sessionToken = context.visitorSessionToken
-      const isVisible = await canSee(sessionToken)
 
-      return { isOpen, canSee: isVisible, canUpload: isVisible && (await canUpload(sessionToken)) }
+      const [isVisible, authentication] = await Promise.all([
+        canSee(sessionToken),
+        accounts.authenticate(sessionToken ?? null),
+      ])
+
+      return { isOpen, canSee: isVisible, canUpload: isVisible && authentication.status !== 'anonymous' }
     })
 
   return {
@@ -369,12 +335,6 @@ export function createInternalProcedures(runtime: ReplaysRuntime) {
   }
 }
 
-const emptyRecord = { games: 0, wins: 0, draws: 0, unranked: 0, lastParsedAt: null, legends: [] }
-
-function tallyOf({ games, wins, draws, unranked }: MatchRecord): NonNullable<MyMatchesContract['found']> {
-  return { games, wins, draws, unranked }
-}
-
 async function requireAccount(accounts: Accounts, sessionToken: string | undefined) {
   const authentication = await accounts.authenticate(sessionToken ?? null)
 
@@ -383,10 +343,4 @@ async function requireAccount(accounts: Accounts, sessionToken: string | undefin
   }
 
   return authentication.account
-}
-
-async function hasVerifiedPlayer(accounts: Accounts, accountId: string): Promise<boolean> {
-  const { primaryPlayer } = await accounts.getPrimaryPlayerVerificationState(accountId)
-
-  return primaryPlayer !== null
 }

@@ -180,9 +180,43 @@ describe.skipIf(!connectionString)('replay jobs', () => {
     expect(await storedScores(makeLine({ timed: true }))).toEqual([38, 38])
   })
 
-  test('an uploader not in the match is rejected, and the file deleted when nobody owns it', async () => {
+  test('anyone’s upload becomes a match, with a linked player who isn’t in it or none at all', async () => {
+    for (const player of [5555, null]) {
+      const outcome = await uploadAs(await playerAccount(player))
+
+      expect(await complete(await claimJob(deps, report))).toBe('completed')
+      expect(await uploadStatus(outcome?.uploadId ?? null)).toEqual({ status: 'done', code: null })
+    }
+  })
+
+  test('an upload refused when it still took a player of the match is taken when it is sent again', async () => {
+    const replay = fakeReplay()
+    const accountId = await playerAccount(5555)
+    const refused = await uploadAs(accountId, replay.bytes)
+
+    await complete(await claimJob(deps, report))
+
+    // as such an upload was left: refused, without a match or its file
+    await database.sql`DELETE FROM replays.matches`
+    await database.sql`UPDATE replays.uploads SET status = 'rejected', rejection = '{"code":"not-your-match"}'`
+    await database.sql`UPDATE replays.replay_files SET deleted_at = now()`
+    await deps.objectStore.delete(`replays/${replay.hex}.replay`)
+
+    expect(await uploadAs(accountId, replay.bytes)).toMatchObject({ uploadId: refused?.uploadId, status: 'queued' })
+    expect(await complete(await claimJob(deps, report))).toBe('completed')
+    expect(await uploadStatus(refused?.uploadId ?? null)).toEqual({ status: 'done', code: null })
+  })
+
+  async function keepPrivate(digest: string): Promise<void> {
+    await database.sql`UPDATE replays.replay_files SET is_private = true WHERE digest = ${digest}`
+  }
+
+  test('a private match turns away an uploader who isn’t in it, and the file goes when nobody else sent it', async () => {
     const replay = fakeReplay()
     const outcome = await uploadAs(await playerAccount(5555), replay.bytes)
+
+    await keepPrivate(replay.digest)
+
     const claimed = await claimJob(deps, report)
 
     const result = await complete(claimed)
@@ -196,8 +230,12 @@ describe.skipIf(!connectionString)('replay jobs', () => {
     expect(matches?.count).toBe(0)
   })
 
-  test('an operator upload owns any match', async () => {
-    const outcome = await uploadAs(await playerAccount(null), fakeReplay().bytes, true)
+  test('an operator may upload a private match', async () => {
+    const replay = fakeReplay()
+    const outcome = await uploadAs(await playerAccount(null), replay.bytes, true)
+
+    await keepPrivate(replay.digest)
+
     const claimed = await claimJob(deps, report)
 
     const result = await complete(claimed)
@@ -221,21 +259,29 @@ describe.skipIf(!connectionString)('replay jobs', () => {
     expect(second?.matchId).toBeString()
   })
 
-  test('a later upload of a parsed file joins its match at once, if the uploader played in it', async () => {
+  test('a later upload of a parsed file joins its match at once, unless it is private and they aren’t in it', async () => {
     const replay = fakeReplay()
+    const stranger = await playerAccount(7777)
 
     await uploadAs(await playerAccount(1001), replay.bytes)
-
-    const claimed = await claimJob(deps, report)
-
-    await complete(claimed)
+    await complete(await claimJob(deps, report))
+    await keepPrivate(replay.digest)
 
     const teammate = await uploadAs(await playerAccount(1002), replay.bytes)
-    const stranger = await uploadAs(await playerAccount(7777), replay.bytes)
 
     expect(teammate).toMatchObject({ status: 'done', rejection: null })
     expect(teammate?.matchId).toBeString()
-    expect(stranger).toMatchObject({ status: 'rejected', rejection: 'not-your-match', matchId: null })
+
+    expect(await uploadAs(stranger, replay.bytes)).toMatchObject({
+      status: 'rejected',
+      rejection: 'not-your-match',
+      matchId: null,
+    })
+
+    // once the match is public, the same file is worth sending again
+    await database.sql`UPDATE replays.replay_files SET is_private = false`
+
+    expect(await uploadAs(stranger, replay.bytes)).toMatchObject({ status: 'done', matchId: teammate?.matchId })
     expect(await claimJob(deps, report)).toBeNull()
   })
 
@@ -419,12 +465,14 @@ describe.skipIf(!connectionString)('replay jobs', () => {
     const teammate = await playerAccount(1002)
 
     await uploadAs(owner, replay.bytes)
+    await keepPrivate(replay.digest)
 
     const claimed = await claimJob(deps, report)
     let teammateUpload: ReturnType<typeof uploadReplays> | null = null
     const accounts = deps.accounts
 
-    // the teammate's upload starts while the worker's answer is being stored, and isn't waited for there
+    // the teammate's upload starts while the worker's answer is being stored, and isn't waited for there. only a private
+    // match asks who its uploaders are
     deps = {
       ...deps,
       accounts: {

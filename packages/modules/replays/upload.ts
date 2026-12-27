@@ -6,6 +6,7 @@ import type { ReplayRejection } from './domain/rejection'
 import { storedRejection } from './domain/rejection'
 import { raiseWaitingJob } from './job-priority'
 import { noteTimeSentAgain } from './match-times'
+import { isFilePrivate, lockReplayFile } from './match-visibility'
 import type { ReplaysDeps } from './model'
 import { owningUploads, settleUploads, waitingUploads } from './ownership'
 import type { ReplayFile, UploadFile } from './replay-files'
@@ -95,9 +96,16 @@ async function uploadOne(
   return { ...recorded, fileName: file.name }
 }
 
-// the worker may play the file's patch by now, or be well again. any other refusal would come out the same
+// the worker may play the file's patch by now, or be well again, and a private match may be public by now. any other
+// refusal would come out the same
+const passingRefusals: ReadonlySet<ReplayRejection | null> = new Set([
+  'patch-not-supported',
+  'worker-error',
+  'not-your-match',
+])
+
 function isWorthAnotherTry({ status, rejection }: Pick<UploadOutcome, 'status' | 'rejection'>): boolean {
-  return status === 'rejected' && (rejection === 'patch-not-supported' || rejection === 'worker-error')
+  return status === 'rejected' && passingRefusals.has(rejection)
 }
 
 // a file sent again may be the first to say when it was played, or the original of a copy sent before. the match is
@@ -125,7 +133,7 @@ async function noteEarlierTime(
   })
 }
 
-// a file that was already parsed needs no job: its new uploader joins the match if they played in it
+// a file that was already parsed needs no job: its new uploader joins the match
 async function joinExistingMatch(deps: ReplaysDeps, digest: string): Promise<void> {
   const [match] = await deps.database.sql<
     Array<{ id: string }>
@@ -139,15 +147,20 @@ async function joinExistingMatch(deps: ReplaysDeps, digest: string): Promise<voi
     SELECT brawlhalla_id AS "brawlhallaId" FROM replays.match_players WHERE match_id = ${match.id}
   `
 
-  const uploads = await waitingUploads(deps.database.sql, digest)
+  const playerIds = players.map((player) => Number(player.brawlhallaId))
 
-  const owners = await owningUploads(
-    deps,
-    uploads,
-    players.map((player) => Number(player.brawlhallaId)),
-  )
+  const owners = await deps.database.sql.begin(async (transaction) => {
+    // so a site that makes the match private or public at the same time comes before this or after it
+    await lockReplayFile(transaction, digest)
 
-  await deps.database.sql.begin((transaction) => settleUploads(transaction, uploads, owners, match.id))
+    const isPrivate = await isFilePrivate(transaction, digest)
+    const uploads = await waitingUploads(transaction, digest)
+    const allowed = await owningUploads(deps, uploads, { playerIds, isPrivate })
+
+    await settleUploads(transaction, uploads, allowed, match.id)
+
+    return allowed
+  })
 
   // a match the replay api brought in has no art until somebody asks, and an uploaded one gets it up front
   if (owners.size > 0) {

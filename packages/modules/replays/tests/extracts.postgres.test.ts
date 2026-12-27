@@ -97,6 +97,10 @@ describe.skipIf(!connectionString)('replay extracts', () => {
     return outcome
   }
 
+  async function keepPrivate(digest: string): Promise<void> {
+    await database.sql`UPDATE replays.replay_files SET is_private = true WHERE digest = ${digest}`
+  }
+
   async function completeNext(line = makeLine()) {
     const claimed = await claimJob(deps, report)
 
@@ -278,11 +282,12 @@ describe.skipIf(!connectionString)('replay extracts', () => {
     },
   )
 
-  test('a stranger waiting on a ranked game the replay api asked for is still turned away', async () => {
+  test('a stranger waiting on a private game the replay api asked for is turned away', async () => {
     const replay = fakeReplay()
     const stranger = await uploadAs(7777, replay.bytes)
 
     await requested(replay)
+    await keepPrivate(replay.digest)
 
     expect(await completeNext()).toBe('completed')
     expect(await matchCount()).toBe(1)
@@ -330,11 +335,12 @@ describe.skipIf(!connectionString)('replay extracts', () => {
     expect(extracts.length).toBe(0)
   })
 
-  test('a request joining a site parse nobody owns makes it a match instead of failing it', async () => {
+  test('a request joining a site parse nobody may show makes it a match instead of failing it', async () => {
     const replay = fakeReplay()
     const stranger = await uploadAs(7777, replay.bytes)
 
     await requested(replay)
+    await keepPrivate(replay.digest)
 
     expect(await jobsOf(replay.digest)).toEqual([{ kind: 'parse', status: 'pending' }])
     expect(await completeNext(makeLine({ queue: 'custom' }))).toBe('completed')
@@ -428,12 +434,13 @@ describe.skipIf(!connectionString)('replay extracts', () => {
     expect((await claimJob(deps, report))?.digest).toBe(replay.digest)
   })
 
-  test('a file nobody asked for, or a site parse nobody owned, reads as gone', async () => {
+  test('a file nobody asked for, or a site parse nobody may show, reads as gone', async () => {
     const replay = fakeReplay()
 
     expect(await readExtract(database.sql, replay.digest)).toEqual({ status: 'gone' })
 
     await uploadAs(7777, replay.bytes)
+    await keepPrivate(replay.digest)
 
     expect(await completeNext()).toBe('failed')
     expect(await readExtract(database.sql, replay.digest)).toEqual({ status: 'gone' })
@@ -478,10 +485,11 @@ describe.skipIf(!connectionString)('replay extracts', () => {
     expect(await listPendingExtracts(database.sql, digests)).toEqual([queued.digest])
   })
 
-  test('a site parse nobody owned takes the file with it, and a new request puts it back', async () => {
+  test('a site parse nobody may show takes the file with it, and a new request puts it back', async () => {
     const replay = fakeReplay()
 
     await uploadAs(7777, replay.bytes)
+    await keepPrivate(replay.digest)
 
     expect(await completeNext()).toBe('failed')
     expect(deps.objectStore.keys()).toEqual([])

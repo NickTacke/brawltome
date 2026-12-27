@@ -11,14 +11,17 @@ export async function waitingUploads(sql: Sql | TransactionSql, digest: string):
   `
 }
 
-// operators' uploads own any match, and so does every upload of one whose players have no id: replays from before patch
-// 10.09 only name them, so nobody can be told apart from a player of it
+type SentFile = { playerIds: readonly number[]; isPrivate: boolean }
+
+// anyone may upload any match, as most players have more than one account. one that another site keeps private takes one
+// of its players, or an operator. replays from before patch 10.09 only name their players, so there nobody can be told
+// apart from one
 export async function owningUploads(
   deps: Pick<ReplaysDeps, 'accounts'>,
   uploads: WaitingUpload[],
-  playerIds: readonly number[],
+  { playerIds, isPrivate }: SentFile,
 ): Promise<Set<string>> {
-  if (playerIds.every((id) => id === 0)) {
+  if (!isPrivate || playerIds.every((id) => id === 0)) {
     return new Set(uploads.map((upload) => upload.id))
   }
 

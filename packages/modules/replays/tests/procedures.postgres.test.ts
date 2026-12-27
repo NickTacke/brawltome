@@ -144,18 +144,9 @@ describe.skipIf(!connectionString)('replay procedures', () => {
     expect(await errorCode(call(procedures.upload, { files: [replayFile()] }, visitor()))).toBe('UNAUTHORIZED')
   })
 
-  test('upload without a verified player is refused', async () => {
+  test('anyone signed in and an operator may upload', async () => {
     const { sessionToken } = await signIn()
-
-    expect(await errorCode(call(procedures.upload, { files: [replayFile()] }, visitor(sessionToken)))).toBe('FORBIDDEN')
-  })
-
-  test('a verified player and an operator may upload', async () => {
-    const verified = await signIn()
-
-    await verify(verified.account.id, ++brawlhallaIds)
-
-    const result = await call(procedures.upload, { files: [replayFile()] }, visitor(verified.sessionToken))
+    const result = await call(procedures.upload, { files: [replayFile()] }, visitor(sessionToken))
 
     expect(result.outcomes.map((outcome) => outcome.status)).toEqual(['queued'])
 
@@ -261,7 +252,32 @@ describe.skipIf(!connectionString)('replay procedures', () => {
     expect(mine.record?.legends).toHaveLength(1)
   })
 
-  test('a visitor without a verified player has no matches', async () => {
+  test('a visitor without a verified player has the matches they uploaded', async () => {
+    const { sessionToken } = await signIn()
+    const deps = { database, objectStore, artStore: null, accounts, logger: silentLogger }
+
+    await call(procedures.upload, { files: [replayFile()] }, visitor(sessionToken))
+
+    const claimed = await claimJob(deps, { build: 'dev-1', patches: ['11.00'], artFormat: null })
+
+    await completeJob(deps, {
+      jobId: claimed?.jobId as string,
+      leaseToken: claimed?.leaseToken as string,
+      line: makeLine({
+        players: [
+          { slot: 1, brawlhallaId: ++brawlhallaIds, name: 'Alpha' },
+          { slot: 2, brawlhallaId: 1002, name: 'Bravo' },
+        ],
+      }),
+    })
+
+    const mine = await call(procedures.myMatches, {}, visitor(sessionToken))
+
+    expect(mine).toMatchObject({ player: null, record: { games: 0 }, others: 1 })
+    expect(mine.matches).toHaveLength(1)
+  })
+
+  test('a visitor without a verified player or an upload has no matches', async () => {
     const { sessionToken } = await signIn()
 
     const mine = await call(procedures.myMatches, {}, visitor(sessionToken))
@@ -679,27 +695,25 @@ describe.skipIf(!connectionString)('replay procedures', () => {
     expect((await call(closed.match, { id: matchId }, visitor(operator.sessionToken))).id).toBe(matchId)
   })
 
-  test('access says who may upload: verified players and operators, not other visitors', async () => {
-    const verified = await signIn()
-    const unverified = await signIn()
+  test('access says who may upload: anyone signed in, while the replays are open to them', async () => {
+    const { sessionToken } = await signIn()
     const operator = await signIn()
 
-    brawlhallaIds += 1
-    await verify(verified.account.id, brawlhallaIds)
+    const canUpload = async (isOpen: boolean, token?: string) => {
+      const { access } = createInternalProcedures({
+        database,
+        logger: silentLogger,
+        apiKeys: { admitClient: async () => ({ outcome: 'admitted' }), usageReaders: [] },
+        replays: { files: objectStore, art: null, operatorAccountIds: [operator.account.id], isOpen },
+      })
 
-    const open = createInternalProcedures({
-      database,
-      logger: silentLogger,
-      apiKeys: { admitClient: async () => ({ outcome: 'admitted' }), usageReaders: [] },
-      replays: { files: objectStore, art: null, operatorAccountIds: [operator.account.id], isOpen: true },
-    })
+      return (await call(access, undefined, visitor(token))).canUpload
+    }
 
-    const canUpload = async (sessionToken?: string) =>
-      (await call(open.access, undefined, visitor(sessionToken))).canUpload
-
-    expect(await canUpload(verified.sessionToken)).toBe(true)
-    expect(await canUpload(operator.sessionToken)).toBe(true)
-    expect(await canUpload(unverified.sessionToken)).toBe(false)
-    expect(await canUpload()).toBe(false)
+    expect(await canUpload(true, sessionToken)).toBe(true)
+    expect(await canUpload(true, operator.sessionToken)).toBe(true)
+    expect(await canUpload(true)).toBe(false)
+    expect(await canUpload(false, sessionToken)).toBe(false)
+    expect(await canUpload(false, operator.sessionToken)).toBe(true)
   })
 })
