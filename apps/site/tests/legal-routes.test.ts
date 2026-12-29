@@ -25,6 +25,7 @@ describe('legal pages', () => {
       'Match replays',
       'Signing in',
       'Verifying your Brawlhalla account',
+      'The Windows app',
       'Measuring how the site is used',
       'Cookies and browser storage',
       'Abuse protection',

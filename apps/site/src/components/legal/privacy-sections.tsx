@@ -57,6 +57,22 @@ export const privacySections: LegalSection[] = [
     ),
   },
   {
+    title: 'The Windows app',
+    body: (
+      <>
+        <p>
+          The app reads the match you're in from the running game. When a ranked match loads, it sends us your
+          opponents' Brawlhalla IDs and team, whether it's 1v1 or 2v2, and the app's version, so we can answer with
+          their stats. We don't keep which players were in a match together, and you don't sign in.
+        </p>
+        <p>
+          Your settings, your recent matches and the app's log stay on your PC. The app asks GitHub for updates, so
+          GitHub sees your IP address then.
+        </p>
+      </>
+    ),
+  },
+  {
     title: 'Measuring how the site is used',
     body: (
       <>

@@ -6,7 +6,7 @@ describe('sitemap', () => {
     expect(sitemapXml()).toContain('<url><loc>https://brawltome.app/</loc></url>')
   })
 
-  test.each(['/stats', '/matches', '/learn'])('lists %s', (path) => {
+  test.each(['/stats', '/matches', '/learn', '/app'])('lists %s', (path) => {
     expect(sitemapXml()).toContain(`<loc>https://brawltome.app${path}</loc>`)
   })
 
