@@ -35,10 +35,10 @@ const ownPaths = Object.keys(getRouter().routesByPath)
 describe('links in the footer', () => {
   const links = collectLinks(SiteFooter())
 
-  test('privacy and terms stay in the app', () => {
+  test('pages of the site open without a reload', () => {
     const inAppPaths = links.flatMap((link) => (link.to === undefined ? [] : [link.to]))
 
-    expect(inAppPaths).toEqual(['/privacy', '/terms'])
+    expect(inAppPaths).toEqual(['/app', '/privacy', '/terms'])
     for (const path of inAppPaths) {
       expect(ownPaths).toContain(path)
     }

@@ -11,7 +11,13 @@ export function SiteFooter() {
         <p className="text-xs leading-relaxed text-soft">
           Not associated with or endorsed by Blue Mammoth Games, who own Brawlhalla, its art and its trademarks.
         </p>
-        <nav aria-label="Footer" className="flex shrink-0 items-center gap-5 text-sm font-semibold text-soft">
+        <nav
+          aria-label="Footer"
+          className="flex shrink-0 flex-wrap items-center gap-x-5 gap-y-4 text-sm font-semibold text-soft"
+        >
+          <Link to="/app" className={footerLinkStyle}>
+            Windows app
+          </Link>
           <Link to="/privacy" className={footerLinkStyle}>
             Privacy
           </Link>
@@ -19,7 +25,8 @@ export function SiteFooter() {
             Terms
           </Link>
           <ThemeButton className={footerLinkStyle} />
-          <span className="h-4 w-px bg-line" aria-hidden="true" />
+          {/* on a phone the social links take a line of their own */}
+          <span className="h-4 w-px bg-line max-sm:h-0 max-sm:w-full" aria-hidden="true" />
           {socialLinks.map(({ href, label, svg }) => (
             <a
               key={label}

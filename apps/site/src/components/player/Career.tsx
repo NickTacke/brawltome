@@ -1,4 +1,5 @@
 import type { PlayerData } from '../../server/load-player'
+import { AppHint } from '../desktop-app/AppHint'
 import { MiniTable } from './MiniTable'
 import { formatGrouped } from './player-format'
 import { sectionBody, sectionTitle, statLabel } from './player-styles'
@@ -38,7 +39,10 @@ function CareerTable({ snapshot: { account, combat } }: { snapshot: CareerSnapsh
 export function Career({ snapshot }: { snapshot: CareerSnapshot | null }) {
   return (
     <section data-career>
-      <h2 className={sectionTitle}>Career</h2>
+      <div className="flex items-center justify-between gap-4">
+        <h2 className={sectionTitle}>Career</h2>
+        <AppHint />
+      </div>
       <div className={sectionBody}>
         {snapshot ? <CareerTable snapshot={snapshot} /> : <p className="text-sm text-soft">{emptyText}</p>}
       </div>

@@ -1,4 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { useEffect } from 'react'
+import { endAppHint } from '../components/desktop-app/app-hint'
 import { DesktopAppPage } from '../components/desktop-app/DesktopAppPage'
 
 export const Route = createFileRoute('/app')({
@@ -11,5 +13,11 @@ export const Route = createFileRoute('/app')({
       },
     ],
   }),
-  component: DesktopAppPage,
+  component: AppRoute,
 })
+
+function AppRoute() {
+  useEffect(endAppHint, [])
+
+  return <DesktopAppPage />
+}
