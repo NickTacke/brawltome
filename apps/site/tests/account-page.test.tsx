@@ -72,6 +72,12 @@ function buttonFor(html: string, label: string): string {
   return html.match(new RegExp(`<button[^>]*aria-label="${label}"[^>]*>`))?.[0] ?? ''
 }
 
+test("links to the windows app's page", async () => {
+  const html = await renderSignedIn(verifiedSeven)
+
+  expect(html).toMatch(/<a [^>]*href="\/app"[^>]*>Download<\/a>/)
+})
+
 describe('signed out', () => {
   test('offers discord sign-in through the api', () => {
     const html = renderToStaticMarkup(<SignedOutPanel signInUrl={signInUrl} errorMessage={null} />)

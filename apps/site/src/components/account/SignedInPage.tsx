@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { railAccount } from '../rail/use-rail-account'
 import { AccountHead } from './AccountHead'
 import { ApiKeys } from './ApiKeys'
+import { AppRow } from './AppRow'
 import type { AccountPage } from './account-model'
 import { pageStyle, sheetStyle } from './account-styles'
 import { PlayersSheet } from './PlayersSheet'
@@ -41,6 +42,9 @@ export function SignedInPage({ page, errorMessage }: SignedInPageProps) {
         <div className={sheetStyle}>
           <ApiKeys state={page.apiState} />
           <ThemeSheet />
+        </div>
+        <div className={sheetStyle}>
+          <AppRow />
         </div>
       </div>
     </div>
