@@ -399,7 +399,7 @@ dependencies = [
 
 [[package]]
 name = "brawltome-desktop"
-version = "0.2.0-beta.2"
+version = "0.2.0"
 dependencies = [
  "base64 0.22.1",
  "brawltome-contracts",
@@ -419,6 +419,7 @@ dependencies = [
  "tauri-plugin-updater",
  "tempfile",
  "tokio",
+ "windows-registry",
  "windows-sys 0.61.2",
 ]
 

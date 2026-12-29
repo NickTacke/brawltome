@@ -8,6 +8,7 @@ export type DetectionStatus =
   | { state: 'waiting' }
   | { state: 'starting' }
   | { state: 'ready' }
+  | { state: 'accountNotFound' }
   | { state: 'unsupported'; message: string }
 
 export type ServiceStatus =

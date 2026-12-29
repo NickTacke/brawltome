@@ -1,6 +1,6 @@
 //! decides what the overlay shows for each event, answer and timer; it runs nothing itself
 
-use brawltome_detection::{Event, MatchResult, MatchSnapshot};
+use brawltome_detection::{Event, MatchResult, MatchSnapshot, UnsupportedReason};
 
 use crate::app_status::{
     patch_of, unsupported_message, AppStatus, DetectionStatus, GameStatus, OwnStanding,
@@ -200,6 +200,13 @@ impl Session {
                 let patch = patch_of(&game_version).to_string();
                 self.report_game(Some(game_version), DetectionStatus::Ready);
                 self.show_status(StatusView::Ready { patch }, READY_VISIBLE_MS)
+            }
+            Event::Unsupported {
+                game_version,
+                reason: UnsupportedReason::AnchorNotFound,
+            } => {
+                self.report_game(game_version, DetectionStatus::AccountNotFound);
+                self.show_status(StatusView::AccountNotFound, UNSUPPORTED_VISIBLE_MS)
             }
             Event::Unsupported { game_version, .. } => {
                 let message = unsupported_message(game_version.as_deref());
@@ -1204,6 +1211,24 @@ mod tests {
             timers(&effects),
             vec![(Timer::HideCards, UNSUPPORTED_VISIBLE_MS)]
         );
+    }
+
+    #[test]
+    fn a_missing_account_does_not_blame_the_patch() {
+        let mut session = Session::new();
+        let not_found = Event::Unsupported {
+            game_version: Some("11.02.1".to_string()),
+            reason: UnsupportedReason::AnchorNotFound,
+        };
+
+        let effects = session.handle(detection(not_found), 0);
+
+        assert_eq!(status_of(shown(&effects)[0]), &StatusView::AccountNotFound);
+        assert_eq!(session.status().detection, DetectionStatus::AccountNotFound);
+
+        session.handle(ready_on("11.02.1"), 60_000);
+
+        assert_eq!(session.status().detection, DetectionStatus::Ready);
     }
 
     #[test]

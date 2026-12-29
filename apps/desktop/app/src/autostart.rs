@@ -10,6 +10,16 @@ use crate::settings::{Settings, SettingsStore};
 /// the launch argument the registration carries, so a start at login can be told from a click
 pub const AUTOSTART_ARGUMENT: &str = "--autostarted";
 
+/// what windows has for the app
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Registration {
+    On,
+    /// the player turned it off in task manager or in the startup apps
+    TurnedOff,
+    /// never registered, turned off in the app, or removed by the uninstaller, which keeps the settings
+    Missing,
+}
+
 #[derive(Debug, PartialEq, Eq)]
 pub enum StartupAction {
     Register,
@@ -19,17 +29,22 @@ pub enum StartupAction {
     Keep,
 }
 
-/// what to do at start: the first start registers the default, later starts treat the system as the truth
+/// what to do at start: the first start registers the default, later starts follow what the player did in windows
 pub fn startup_action(
     is_first_start: bool,
     wants_autostart: bool,
-    is_registered: bool,
+    registration: Registration,
 ) -> StartupAction {
-    if wants_autostart == is_registered {
+    let is_on = registration == Registration::On;
+
+    if wants_autostart == is_on {
         return StartupAction::Keep;
     }
 
-    if !is_first_start {
+    // an uninstall took the entry but not the setting, so installing again brings it back
+    let is_lost = registration == Registration::Missing;
+
+    if !is_first_start && !is_lost {
         return StartupAction::AdoptSystemState;
     }
 
@@ -60,19 +75,61 @@ pub fn sync_at_start(app: &AppHandle, store: &SettingsStore) -> Result<(), Strin
         return Ok(());
     }
 
-    let launcher = app.autolaunch();
-    // false too when the player turned it off in task manager, which leaves the registration but disables it
-    let is_registered = launcher
-        .is_enabled()
-        .map_err(|error| format!("read autostart: {error}"))?;
+    let registration = read_registration(app)?;
     let wants_autostart = store.get().starts_with_windows;
 
-    match startup_action(store.was_created_now(), wants_autostart, is_registered) {
+    match startup_action(store.was_created_now(), wants_autostart, registration) {
         StartupAction::Register => set_registration(app, true),
         StartupAction::Unregister => set_registration(app, false),
-        StartupAction::AdoptSystemState => adopt_system_state(store, is_registered),
+        StartupAction::AdoptSystemState => {
+            adopt_system_state(store, registration == Registration::On)
+        }
         StartupAction::Keep => Ok(()),
     }
+}
+
+fn read_registration(app: &AppHandle) -> Result<Registration, String> {
+    let is_enabled = app
+        .autolaunch()
+        .is_enabled()
+        .map_err(|error| format!("read autostart: {error}"))?;
+
+    if is_enabled {
+        return Ok(Registration::On);
+    }
+
+    if is_turned_off_in_windows(&app.package_info().name) {
+        return Ok(Registration::TurnedOff);
+    }
+
+    Ok(Registration::Missing)
+}
+
+/// task manager keeps its own value per startup app, also after the app's registration is gone
+#[cfg(windows)]
+fn is_turned_off_in_windows(app_name: &str) -> bool {
+    use windows_registry::{CURRENT_USER, LOCAL_MACHINE};
+
+    const STARTUP_APPROVED_KEY: &str =
+        r"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run";
+
+    // an app that runs as administrator is registered for the whole machine
+    [CURRENT_USER, LOCAL_MACHINE].into_iter().any(|hive| {
+        hive.open(STARTUP_APPROVED_KEY)
+            .and_then(|key| key.get_value(app_name))
+            .is_ok_and(|value| has_turned_off_time(&value))
+    })
+}
+
+#[cfg(not(windows))]
+fn is_turned_off_in_windows(_app_name: &str) -> bool {
+    false
+}
+
+/// the last eight of its twelve bytes are the time the player turned it off, zero while it is on
+#[cfg(any(windows, test))]
+fn has_turned_off_time(startup_approved: &[u8]) -> bool {
+    startup_approved.len() == 12 && startup_approved[4..].iter().any(|byte| *byte != 0)
 }
 
 /// registers or unregisters, whatever the system has now; debug builds leave it alone
@@ -148,24 +205,49 @@ mod tests {
 
     #[test]
     fn the_first_start_makes_the_system_match_the_setting() {
-        assert_eq!(startup_action(true, true, false), StartupAction::Register);
-        assert_eq!(startup_action(true, false, true), StartupAction::Unregister);
-        assert_eq!(startup_action(true, true, true), StartupAction::Keep);
-        assert_eq!(startup_action(true, false, false), StartupAction::Keep);
+        use Registration::{Missing, On};
+
+        assert_eq!(startup_action(true, true, Missing), StartupAction::Register);
+        assert_eq!(startup_action(true, false, On), StartupAction::Unregister);
+        assert_eq!(startup_action(true, true, On), StartupAction::Keep);
+        assert_eq!(startup_action(true, false, Missing), StartupAction::Keep);
     }
 
     #[test]
     fn a_later_start_takes_what_the_player_set_in_windows() {
+        use Registration::{On, TurnedOff};
+
         assert_eq!(
-            startup_action(false, true, false),
+            startup_action(false, true, TurnedOff),
             StartupAction::AdoptSystemState
         );
         assert_eq!(
-            startup_action(false, false, true),
+            startup_action(false, false, On),
             StartupAction::AdoptSystemState
         );
-        assert_eq!(startup_action(false, true, true), StartupAction::Keep);
-        assert_eq!(startup_action(false, false, false), StartupAction::Keep);
+        assert_eq!(startup_action(false, true, On), StartupAction::Keep);
+        assert_eq!(startup_action(false, false, TurnedOff), StartupAction::Keep);
+    }
+
+    #[test]
+    fn installing_again_brings_back_what_the_uninstaller_removed() {
+        use Registration::Missing;
+
+        assert_eq!(
+            startup_action(false, true, Missing),
+            StartupAction::Register
+        );
+        assert_eq!(startup_action(false, false, Missing), StartupAction::Keep);
+    }
+
+    #[test]
+    fn task_manager_marks_a_turned_off_app_with_the_time() {
+        let turned_on = [2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+        let turned_off = [3, 0, 0, 0, 0xc4, 0x11, 0x5e, 0x9b, 0x2f, 0x6d, 0xdc, 0x01];
+
+        assert!(!has_turned_off_time(&turned_on));
+        assert!(has_turned_off_time(&turned_off));
+        assert!(!has_turned_off_time(&[]));
     }
 
     #[test]
@@ -175,14 +257,14 @@ mod tests {
         let first_action = startup_action(
             first.was_created_now(),
             first.get().starts_with_windows,
-            false,
+            Registration::Missing,
         );
 
         let second = SettingsStore::open(directory.path());
         let second_action = startup_action(
             second.was_created_now(),
             second.get().starts_with_windows,
-            false,
+            Registration::TurnedOff,
         );
 
         assert_eq!(first_action, StartupAction::Register);

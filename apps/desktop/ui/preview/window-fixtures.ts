@@ -88,6 +88,7 @@ export function windowVariantCells(): WindowCell[] {
 
   return [
     cell('Ready, in the menus', evening),
+    cell('Not signed in', { ...evening, detection: { state: 'accountNotFound' } }),
     cell('New patch', { ...evening, game: unsupported.game, detection: unsupported.detection }),
     cell('Offline', { ...evening, service: { state: 'offline' } }),
     cell('App too old', { ...evening, service: { state: 'updateRequired', minimumVersion: '0.2.1' } }),

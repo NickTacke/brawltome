@@ -40,6 +40,7 @@ export type TeamPlayer = PlayerHead & { known: Known | null; oneVsOneRating: num
 export type StatusView =
   | { state: 'connecting' }
   | { state: 'ready'; patch: string }
+  | { state: 'accountNotFound' }
   | { state: 'unsupported'; patch: string | null }
 
 export type Card =

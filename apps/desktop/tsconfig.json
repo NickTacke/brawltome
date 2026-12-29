@@ -4,5 +4,5 @@
     "outDir": "dist",
     "types": ["bun", "node"]
   },
-  "include": ["ui/**/*", "tests/**/*"]
+  "include": ["ui/**/*", "tests/**/*", "scripts/**/*"]
 }
