@@ -1,6 +1,6 @@
 # Roadmap
 
-Last reviewed 2026-12-24. GitHub issues carry `priority: now`, `priority: next` or `priority: later`; this page is the
+Last reviewed 2026-12-29. GitHub issues carry `priority: now`, `priority: next` or `priority: later`; this page is the
 short version and the reasoning behind the order.
 
 **Direction:** make BrawlTome the place with the freshest data and features nobody else has (the in-game overlay,
@@ -9,6 +9,8 @@ replay analysis). Don't chase parity with other stat sites unless it serves one 
 ## Live since the last review
 
 - **Replays and matches (#116):** people upload replays, every match gets its own page, and `/matches` lists them.
+- **Windows app (#332):** `v0.2.0` is the first public release of the rebuilt app, with its own page at `/app`. See
+  [operations/desktop-releases.md](operations/desktop-releases.md).
 - **Statistics (#244):** `/stats` shows the ladder, legend picks, busiest hours and climbers. Marked WIP. Season
   numbers are kept from Season 43 on.
 - **Learn:** `/learn` shows true combos and lets people try them in the real game. Marked WIP.
@@ -32,14 +34,14 @@ replay analysis). Don't chase parity with other stat sites unless it serves one 
 
 | Issue | Notes |
 | --- | --- |
-| #332 Overlay rework | The main differentiator. Needs a Windows machine. `v0.2.0-beta.2` is out as a pre-release |
+| #116 Replay uploads from the desktop app | The main feature of 0.3.0. Until then uploading is only possible on the site and through the API |
 | #578 Match records from the overlay | Would turn the ranked results the overlay reads into match history |
-| #116 Replay uploads from the desktop app | What is left of the issue: uploading is only possible on the site and through the API |
 | #366 Postgres maintenance | Rebuilding the indexes took the database from 71 to 26 GB on 2026-11-03. Left: check how fast they grow back |
 
 ## Later
 
-- #246 Desktop Windows 11 release path (signing, updater). Do it after the overlay rework.
+- #246 Desktop Windows 11 release path. Releasing and updating work; left are a code signature and a check on a real
+  Windows 11 PC with the game running.
 - #119 Shareable player cards.
 - #363 Discord bot: `/help`, `/leaderboard`, account linking.
 
