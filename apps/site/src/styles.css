@@ -199,6 +199,18 @@ body[data-searching="true"] [data-search-dim] {
   animation: chart-label-in 290ms ease-out 120ms backwards;
 }
 
+/* a card's banner rolls down as it does in the windows app */
+@keyframes banner-unroll {
+  from {
+    clip-path: inset(0 0 100% 0);
+    transform: translateY(-6px);
+  }
+  to {
+    clip-path: inset(0 0 -20% 0);
+    transform: translateY(0);
+  }
+}
+
 @keyframes chart-label-in {
   from {
     opacity: 0;
