@@ -7,6 +7,7 @@ const sourceRoot = join(import.meta.dir, '../src')
 // small uppercase is only for labels that sit on numbers: column headers, stat labels, tags and hex values
 // these files hold those label styles, and code that wants small caps imports smallCaps or statLabel from player-styles
 const filesWithSmallCaps = new Set([
+  'components/desktop-app/card-parts.tsx',
   'components/guild/MemberTable.tsx',
   'components/match/lead/LeadPanel.tsx',
   'components/MobileMenu.tsx',
