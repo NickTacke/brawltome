@@ -54,8 +54,8 @@ function findWindow(): HTMLElement {
   return appWindow
 }
 
-function newestMatch(): string {
-  return findWindow().querySelector('[data-match]')?.textContent ?? ''
+function shownMatches(): string[] {
+  return [...findWindow().querySelectorAll('[data-match]')].map((match) => match.textContent ?? '')
 }
 
 function shownScene(): string {
@@ -82,6 +82,10 @@ function setReducedMotion(isReduced: boolean) {
 
 function pictures(within: Element): string[] {
   return [...within.querySelectorAll('img')].map((picture) => picture.getAttribute('src') ?? '')
+}
+
+function bannersOnCards(): string[] {
+  return pictures(shownCards()).filter((picture) => picture.startsWith('/images/banners/'))
 }
 
 describe('the windows app page', () => {
@@ -131,7 +135,7 @@ describe('the windows app page', () => {
     await openPage()
     await press('Gold')
 
-    const banners = pictures(shownCards()).filter((picture) => /banner/i.test(picture))
+    const banners = bannersOnCards()
 
     expect(banners.length).toBeGreaterThan(0)
     expect(banners.every((banner) => /gold/i.test(banner))).toBe(true)
@@ -140,12 +144,16 @@ describe('the windows app page', () => {
 
   test('lists a match from its loading screen and adds the result at its end', async () => {
     await openPage()
-    expect(newestMatch()).toBe('tamago + Brisk2v2now')
+    expect(shownMatches().slice(0, 2)).toEqual(['tamago + Brisk2v2now', 'LSorrel−116m'])
 
     await press('2v2 ends')
 
     expect(shownCards().textContent).toContain('Won')
-    expect(newestMatch()).toBe('Wtamago + Brisk2v2+265m')
+    expect(shownMatches().slice(0, 2)).toEqual(['Wtamago + Brisk2v2+265m', 'LSorrel−1111m'])
+
+    await press('1v1 loads')
+
+    expect(shownMatches().slice(0, 3)).toEqual(['Vexleynow', 'Wtamago + Brisk2v2+268m', 'LSorrel−1114m'])
   })
 
   test("moves the window's Elo by the 1v1 only", async () => {
@@ -155,6 +163,7 @@ describe('the windows app page', () => {
 
     await press('1v1 ends')
     expect(findWindow().textContent).toContain('1864Elo')
+    expect(findWindow().textContent).toContain('3W 1L')
   })
 
   test('puts the cards in the third of the screen that is picked, and shows that part of it', async () => {
@@ -180,6 +189,9 @@ describe('the windows app page', () => {
 
     await pressKey('ArrowDown')
     expect(document.activeElement?.textContent).toBe('Bottom left')
+
+    await pressKey('ArrowUp')
+    expect(document.activeElement?.textContent).toBe('Middle right')
 
     await pressKey('End')
     await act(async () => (document.activeElement as HTMLElement).click())
@@ -230,6 +242,22 @@ describe('the scenes on the windows app page', () => {
     await wait(sceneMs)
 
     expect(shownCards().textContent).toContain('57%')
+  })
+
+  test("wait for a team's rank while a 2v2 loads", async () => {
+    jest.useFakeTimers()
+    await openPage()
+    await press('1v1 loads')
+    await press('2v2 loads')
+
+    // the teammate's rank is known at once
+    expect(bannersOnCards()).toHaveLength(1)
+    expect(shownCards().textContent).not.toContain('54%')
+
+    await wait(sceneMs)
+
+    expect(bannersOnCards()).toHaveLength(2)
+    expect(shownCards().textContent).toContain('54%')
   })
 
   test('do not play for a visitor who wants less motion', async () => {

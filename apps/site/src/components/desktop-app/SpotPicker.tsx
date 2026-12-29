@@ -111,7 +111,7 @@ export function SpotPicker({ spot, onSpot }: SpotPickerProps) {
         aria-label={`Overlay spot: ${spotLabel(spot)}`}
         aria-haspopup="listbox"
         aria-expanded={isOpen}
-        onClick={() => setIsOpen(!isOpen)}
+        onClick={isOpen ? close : () => setIsOpen(true)}
         className="flex cursor-pointer items-center border-line bg-raised/60 font-normal text-strong hover:border-primary/80 aria-expanded:border-primary/80"
         style={{ gap: u(8), padding: `${u(7)} ${u(10)} ${u(7)} ${u(12)}`, borderWidth: u(1), borderRadius: u(7) }}
       >

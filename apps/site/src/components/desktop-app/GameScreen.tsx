@@ -22,7 +22,6 @@ const down = [{ top: 'var(--edge)' }, { top: '50%' }, { bottom: 'var(--edge)' }]
 function placeOf(spot: Spot) {
   const { row, column } = thirdsOf(spot)
   const sideways = across[column] ?? {}
-  // cards in the middle are centred on their panels, the banner hangs lower
   const lift = row === 1 ? '-50%' : '0%'
 
   return {
