@@ -32,6 +32,8 @@ pub enum DetectionStatus {
     Waiting,
     Starting,
     Ready,
+    /// the patch reads fine, but nobody is signed in to the game yet, or its data can't be found
+    AccountNotFound,
     Unsupported {
         message: String,
     },

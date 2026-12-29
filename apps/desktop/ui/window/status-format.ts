@@ -33,6 +33,10 @@ function gameLine({ game, detection }: AppStatus): StatusLine {
     return line('idle', "Brawlhalla isn't running")
   }
 
+  if (detection.state === 'accountNotFound') {
+    return line('warn', "Can't find your account yet", 'are you signed in?')
+  }
+
   if (detection.state === 'unsupported') {
     return line('warn', detection.message)
   }

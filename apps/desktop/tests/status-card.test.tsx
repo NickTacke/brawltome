@@ -24,6 +24,10 @@ describe('status card', () => {
     expect(html).not.toContain('class="spinner"')
   })
 
+  test('a missing account does not blame the patch', () => {
+    expect(textOf(render({ state: 'accountNotFound' }))).toBe('BrawlTomeCan&#x27;t find your account yet')
+  })
+
   test('an unsupported patch says so', () => {
     const html = render({ state: 'unsupported', patch: '11.02' })
 

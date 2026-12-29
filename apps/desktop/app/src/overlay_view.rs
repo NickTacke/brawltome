@@ -50,6 +50,7 @@ pub enum StatusView {
     Ready {
         patch: String,
     },
+    AccountNotFound,
     /// the patch, when the game said which it is
     Unsupported {
         patch: Option<String>,
