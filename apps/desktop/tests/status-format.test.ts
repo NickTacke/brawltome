@@ -42,6 +42,12 @@ describe('status lines', () => {
     ])
   })
 
+  test('a missing account asks about the sign-in instead of blaming the patch', () => {
+    expect(statusLines({ ...fixture('ready'), detection: { state: 'accountNotFound' } })).toEqual([
+      { tone: 'warn', text: "Can't find your account yet", detail: 'are you signed in?', action: null },
+    ])
+  })
+
   test('an unsupported patch is a warning in the detection line', () => {
     expect(statusLines(fixture('unsupported'))).toEqual([
       { tone: 'warn', text: "Patch 11.01 isn't supported yet", detail: null, action: null },

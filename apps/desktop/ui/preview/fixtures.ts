@@ -189,6 +189,7 @@ export function statusCells(): StateCell[] {
   const statuses: Array<{ title: string; status: StatusView }> = [
     { title: 'Connecting', status: { state: 'connecting' } },
     { title: 'Ready', status: { state: 'ready', patch: '11.01' } },
+    { title: 'Not signed in', status: { state: 'accountNotFound' } },
     { title: 'Patch not supported', status: { state: 'unsupported', patch: '11.02' } },
   ]
 

@@ -23,6 +23,10 @@ function StatusLine({ status }: { status: StatusView }) {
     return <span className="sub">Connecting to Brawlhalla</span>
   }
 
+  if (status.state === 'accountNotFound') {
+    return <span className="sub status-warn">Can't find your account yet</span>
+  }
+
   if (status.state === 'unsupported') {
     const version = status.patch === null ? 'This game version' : `Patch ${status.patch}`
 
