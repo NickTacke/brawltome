@@ -3,23 +3,30 @@ name: Desktop Release
 on:
   push:
     tags: ["v*"]
+  # with a tag it releases that tag; without one it is a rehearsal of the chosen ref, which publishes nothing
   workflow_dispatch:
     inputs:
       tag:
-        description: "Existing tag to release (e.g. v0.1.0)"
-        required: true
+        description: "Existing tag to release (e.g. v0.1.0). Empty: rehearse the chosen ref without publishing"
+        required: false
         type: string
+
+env:
+  # empty in a rehearsal
+  RELEASE_TAG: ${{ inputs.tag || (github.event_name == 'push' && github.ref_name) || '' }}
 
 jobs:
   build:
     runs-on: windows-latest
     permissions:
       contents: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
       - name: Validate release tag resolves to an existing safe SemVer tag
+        if: env.RELEASE_TAG != ''
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          RELEASE_TAG: ${{ github.event.inputs.tag || github.ref_name }}
           REPO: ${{ github.repository }}
         shell: bash
         run: |
@@ -38,7 +45,7 @@ jobs:
           ssh-key: ${{ secrets.DETECTION_DEPLOY_KEY }}
           persist-credentials: false
           submodules: recursive
-          ref: ${{ github.event.inputs.tag || github.ref_name }}
+          ref: ${{ env.RELEASE_TAG || github.sha }}
 
       - uses: dtolnay/rust-toolchain@4360b52568e2003a75bf9bc1d59f33a8e3fc893c # stable
         with:
@@ -48,6 +55,29 @@ jobs:
         with:
           bun-version: 1.4.4
           no-cache: true
+
+      - name: Choose the version to build
+        id: version
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=$(jq -r .version apps/desktop/app/tauri.conf.json | tr -d '\r')
+          if [[ -n "$RELEASE_TAG" ]]; then
+            if [[ "$RELEASE_TAG" != "v$version" ]]; then
+              echo "The tag is $RELEASE_TAG, but the app's version is $version"
+              exit 1
+            fi
+          # installs only take a newer version, so a rehearsal of a version that is out already becomes the next one
+          elif gh api "repos/$REPO/git/ref/tags/v$version" --silent 2>/dev/null; then
+            core=${version%%-*}
+            version="${core%.*}.$((${core##*.} + 1))-rehearsal"
+            bun apps/desktop/scripts/set-version.ts "$version"
+          fi
+          echo "Building $version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
 
       - name: Install JavaScript dependencies
         run: bun install --frozen-lockfile --network-concurrency 16 || bun install --frozen-lockfile --network-concurrency 16
@@ -83,45 +113,28 @@ jobs:
         run: bun run --filter @brawltome/desktop build
 
       - name: Locate one matching installer and signature
-        id: artifacts
         shell: pwsh
-        env:
-          RELEASE_TAG: ${{ github.event.inputs.tag || github.ref_name }}
         run: |
-          $version = $env:RELEASE_TAG.TrimStart('v')
           $bundleDir = "apps/desktop/target/release/bundle/nsis"
           $installers = @(Get-ChildItem -Path $bundleDir -Filter "*-setup.exe")
           if ($installers.Count -ne 1) {
             throw "Expected exactly one installer in $bundleDir; found $($installers.Count)"
           }
           $exe = $installers[0]
-          $sig = Get-Item -LiteralPath "$($exe.FullName).sig" -ErrorAction Stop
-          "version=$version" >> $env:GITHUB_OUTPUT
-          "exe_path=$($exe.FullName)" >> $env:GITHUB_OUTPUT
-          "sig_path=$($sig.FullName)" >> $env:GITHUB_OUTPUT
+          Copy-Item -LiteralPath $exe.FullName "apps/desktop/BrawlTome-Setup.exe"
+          Copy-Item -LiteralPath "$($exe.FullName).sig" "apps/desktop/BrawlTome-Setup.exe.sig"
 
-      - name: Rename installer to stable filename
+      - name: Generate and cryptographically verify latest.json
         shell: pwsh
         env:
-          EXE_PATH: ${{ steps.artifacts.outputs.exe_path }}
-          SIG_PATH: ${{ steps.artifacts.outputs.sig_path }}
-        run: |
-          Copy-Item -LiteralPath $env:EXE_PATH "apps/desktop/BrawlTome-Setup.exe"
-          Copy-Item -LiteralPath $env:SIG_PATH "apps/desktop/BrawlTome-Setup.exe.sig"
-
-      - name: Generate latest.json
-        shell: pwsh
-        env:
-          RELEASE_TAG: ${{ github.event.inputs.tag || github.ref_name }}
-          RELEASE_VERSION: ${{ steps.artifacts.outputs.version }}
+          VERSION: ${{ steps.version.outputs.version }}
           REPO: ${{ github.repository }}
         run: |
-          $version = $env:RELEASE_VERSION
           $sig = (Get-Content "apps/desktop/BrawlTome-Setup.exe.sig" -Raw).Trim()
-          $url = "https://github.com/$($env:REPO)/releases/download/$($env:RELEASE_TAG)/BrawlTome-Setup.exe"
+          $url = "https://github.com/$($env:REPO)/releases/download/v$($env:VERSION)/BrawlTome-Setup.exe"
           $latest = @{
-              version = $version
-              notes = "BrawlTome $($env:RELEASE_TAG)"
+              version = $env:VERSION
+              notes = "BrawlTome v$($env:VERSION)"
               pub_date = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
               platforms = @{
                   "windows-x86_64" = @{
@@ -131,14 +144,6 @@ jobs:
               }
           }
           $latest | ConvertTo-Json -Depth 5 | Set-Content -Path "apps/desktop/latest.json" -Encoding utf8NoBOM
-
-      - name: Cryptographically verify updater artifact and metadata
-        shell: pwsh
-        env:
-          RELEASE_TAG: ${{ github.event.inputs.tag || github.ref_name }}
-          REPO: ${{ github.repository }}
-        run: |
-          $url = "https://github.com/$($env:REPO)/releases/download/$($env:RELEASE_TAG)/BrawlTome-Setup.exe"
           cargo run --locked --manifest-path apps/desktop/Cargo.toml -p brawltome-desktop --bin verify_updater_artifact -- `
             apps/desktop/BrawlTome-Setup.exe `
             apps/desktop/BrawlTome-Setup.exe.sig `
@@ -147,27 +152,11 @@ jobs:
             $url
           if ($LASTEXITCODE -ne 0) { throw "Updater artifact verification failed" }
 
-      - name: Smoke NSIS install mechanics without claiming Windows 11 updater acceptance
-        shell: pwsh
-        env:
-          RELEASE_VERSION: ${{ steps.artifacts.outputs.version }}
-        run: |
-          $installer = (Resolve-Path "apps/desktop/BrawlTome-Setup.exe").Path
-          $install = Start-Process -FilePath $installer -ArgumentList "/S" -Wait -PassThru
-          if ($install.ExitCode -ne 0) { throw "NSIS installer exited with $($install.ExitCode)" }
-          $entry = Get-ChildItem "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall" -ErrorAction SilentlyContinue |
-            Get-ItemProperty |
-            Where-Object { $_.DisplayName -eq "BrawlTome" } |
-            Select-Object -First 1
-          if (-not $entry) { throw "BrawlTome uninstall registration was not created" }
-          if ($entry.DisplayVersion -ne $env:RELEASE_VERSION) {
-            throw "Installed version $($entry.DisplayVersion) does not match release"
-          }
-
       - name: Upload verified release artifacts
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: desktop-release
+          # the publish job only takes desktop-release
+          name: ${{ env.RELEASE_TAG != '' && 'desktop-release' || 'desktop-rehearsal' }}
           path: |
             apps/desktop/BrawlTome-Setup.exe
             apps/desktop/BrawlTome-Setup.exe.sig
@@ -175,8 +164,68 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
-  publish:
+  # what a player gets, on a clean Windows each time; docs/operations/desktop-releases.md says what each check covers
+  acceptance:
+    name: ${{ matrix.name }}
     needs: build
+    runs-on: windows-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: installed-app
+          - name: update-from-v0.1.4
+            from: v0.1.4
+          - name: update-from-v0.2.0-beta.2
+            from: v0.2.0-beta.2
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ env.RELEASE_TAG || github.sha }}
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.4.4
+          no-cache: true
+
+      - name: Download the release under test
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: ${{ env.RELEASE_TAG != '' && 'desktop-release' || 'desktop-rehearsal' }}
+          path: candidate
+
+      - name: Install it and use it
+        if: ${{ !matrix.from }}
+        shell: pwsh
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          ./apps/desktop/scripts/acceptance/installed-app.ps1 -Installer candidate/BrawlTome-Setup.exe `
+            -Version $env:VERSION -Evidence evidence
+
+      - name: Update an older install to it
+        if: ${{ matrix.from }}
+        shell: pwsh
+        env:
+          FROM: ${{ matrix.from }}
+        run: ./apps/desktop/scripts/acceptance/update.ps1 -From $env:FROM -Candidate candidate -Evidence evidence
+
+      - name: Upload screenshots and logs
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: acceptance-${{ matrix.name }}
+          path: evidence
+          if-no-files-found: error
+
+  publish:
+    # a rehearsal is a dispatch without a tag, so it never gets here
+    if: github.event_name == 'push' || inputs.tag != ''
+    needs: [build, acceptance]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -192,7 +241,6 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           # this job has no checkout, so gh can't read the repository from git
           GH_REPO: ${{ github.repository }}
-          RELEASE_TAG: ${{ github.event.inputs.tag || github.ref_name }}
         run: |
           set -euo pipefail
           # a tag with a suffix (v0.2.0-beta.1) is a beta: a pre-release stays out of "latest", where 0.1.4 installs
