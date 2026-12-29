@@ -27,7 +27,7 @@ const afterMatch: Moment = {
 
 // narrow pictures keep the right side of the screen, where the card is
 function MomentPicture({ title, line, picture, alt, isWide = false }: Moment & { isWide?: boolean }) {
-  const shape = isWide ? 'aspect-[3/2] md:aspect-[94/37]' : 'aspect-[3/2]'
+  const shape = isWide ? 'aspect-square md:aspect-[94/37]' : 'aspect-square md:aspect-[3/2]'
 
   return (
     <section>
