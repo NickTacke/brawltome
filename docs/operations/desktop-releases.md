@@ -28,14 +28,16 @@ tests it (`.github/workflows/desktop-release.yml`).
 
 4. Add the new version to the `acceptance` matrix in the workflow, so the next release is tested as an update from it.
 
-If a run on a tag fails before publishing, fix it, and release the next version. To run the same tag again, use
-`gh workflow run desktop-release.yml -f tag=v0.2.0`.
+If a run on a tag fails its checks, fix it, and release the next version. If it fails while publishing, run the same tag
+again with `gh workflow run desktop-release.yml -f tag=v0.2.0`: a release that is already out stays as it is, and the
+update feed gets its file.
 
 ## Who gets what
 
-- A plain version (`v0.2.0`) becomes GitHub's latest release, where 0.1 installs look for updates.
-- A version with a suffix (`v0.2.0-beta.3`) is a pre-release, which 0.1 installs don't see.
-- 0.2 and later read the `desktop-latest` release. Every tag updates it, betas too.
+- A plain version (`v0.2.0`) becomes GitHub's latest release, where 0.1 and 0.2.0-beta.1 installs look for updates. It
+  also goes into the `desktop-latest` release, which every later version reads.
+- A version with a suffix (`v0.3.0-beta.1`) is a pre-release. No install updates to it: testers download it from its
+  release page, and move on to the next plain version by themselves.
 
 There is no way back for installs that took an update, as they only take newer versions. Fix a bad release with a new
 one.

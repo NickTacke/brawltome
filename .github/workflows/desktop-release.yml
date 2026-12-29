@@ -249,23 +249,31 @@ jobs:
           if [[ "$RELEASE_TAG" == *-* ]]; then
             release_type=(--prerelease)
           fi
+          # a second run after a failed feed upload finds the release already out, and must not replace its files
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            echo "$RELEASE_TAG is already published"
+            gh release download "$RELEASE_TAG" --pattern latest.json --dir release --clobber
+            exit 0
+          fi
+          # generated notes would list every website change since the last release
           gh release create "$RELEASE_TAG" \
             release/BrawlTome-Setup.exe \
             release/BrawlTome-Setup.exe.sig \
             release/latest.json \
             --verify-tag \
-            --generate-notes \
+            --notes "BrawlTome for Windows 10 and 11. Download BrawlTome-Setup.exe below. An installed app updates itself." \
             "${release_type[@]}" \
             --title "BrawlTome $RELEASE_TAG"
 
       - name: Publish the update feed
+        # every install since 0.2 reads this feed, so a beta stays out of it and is installed by hand
+        if: ${{ !contains(env.RELEASE_TAG, '-') }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           # this job has no checkout, so gh can't read the repository from git
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          # every tag, betas too: only 0.2+ apps read this feed, while 0.1.4 installs keep reading releases/latest
           if ! gh release view desktop-latest >/dev/null 2>&1; then
             gh release create desktop-latest --target master --latest=false --title "Desktop update feed" \
               --notes "The desktop app reads latest.json from this release. Installers are on the versioned releases."
