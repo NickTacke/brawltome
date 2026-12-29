@@ -1,15 +1,17 @@
 import { BannerSlot } from '../overlay/CardHead'
 import { signedChange } from '../overlay/post-match'
-import type { OwnStanding } from './app-status'
+import type { AppStatus } from './app-status'
 import type { TodayResults } from './standing-format'
-import { ownRankText, ownTier, todayResults } from './standing-format'
+import { ownRankText, ownTier, todayResults, waitingText } from './standing-format'
 
-type StandingHeaderProps = { you: OwnStanding | null; nowMs: number }
+type StandingHeaderProps = { status: AppStatus; nowMs: number }
 
 // the game's memory fills it in the first ranked 1v1
-export function StandingHeader({ you, nowMs }: StandingHeaderProps) {
+export function StandingHeader({ status, nowMs }: StandingHeaderProps) {
+  const { you } = status
+
   if (you === null) {
-    return <WaitingHeader />
+    return <WaitingHeader status={status} />
   }
 
   const today = todayResults(you.recentResults, nowMs)
@@ -31,12 +33,14 @@ export function StandingHeader({ you, nowMs }: StandingHeaderProps) {
   )
 }
 
-function WaitingHeader() {
+function WaitingHeader({ status }: { status: AppStatus }) {
+  const { title, hint } = waitingText(status)
+
   return (
     <section className="standing is-waiting">
       <BannerSlot tier={null} />
-      <span className="standing-name">Waiting for Brawlhalla</span>
-      <span className="standing-sub">Start the game</span>
+      <span className="standing-name">{title}</span>
+      <span className="standing-sub">{hint}</span>
       <span className="standing-figure">
         <span className="elo">— / —</span>
       </span>

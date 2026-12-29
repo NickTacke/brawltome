@@ -88,6 +88,18 @@ describe('main window header', () => {
     expect(textOf(header)).toBe('Waiting for BrawlhallaStart the game— / —')
     expect(header).toContain('class="banner-empty"')
   })
+
+  test('asks for a ranked 1v1 once the game is running and read', () => {
+    const header = partOf(render({ ...fixture('ready'), you: null }), 'standing')
+
+    expect(textOf(header)).toBe('Queue a ranked 1v1Your Elo shows when it loads— / —')
+  })
+
+  test('does not ask to start a game that is already running', () => {
+    const header = partOf(render(fixture('unsupported')), 'standing')
+
+    expect(textOf(header)).toBe('Waiting for Brawlhalla— / —')
+  })
 })
 
 describe('main window', () => {

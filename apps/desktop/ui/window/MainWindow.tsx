@@ -36,7 +36,7 @@ export function MainWindow({
   return (
     <div className="window">
       <TitleBar onMinimize={onMinimize} onClose={onClose} />
-      <StandingHeader you={status.you} nowMs={nowMs} />
+      <StandingHeader status={status} nowMs={nowMs} />
       <StatusSection lines={statusLines(status)} onResume={onResume} />
       <RecentMatches matches={status.recentMatches} nowMs={nowMs} onOpenProfile={onOpenProfile} />
       {status.lastMatchUsage !== null && <MatchUsageLine usage={status.lastMatchUsage} />}

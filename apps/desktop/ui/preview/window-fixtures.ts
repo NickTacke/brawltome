@@ -87,6 +87,9 @@ export function windowVariantCells(): WindowCell[] {
   const unsupported = requireFixture('unsupported')
 
   return [
+    cell('Before the game starts', requireFixture('idle')),
+    cell('Game found, no ranked 1v1 yet', { ...evening, you: null, recentMatches: [], lastMatchUsage: null }),
+    cell('Game still loading', { ...requireFixture('idle'), game: evening.game, detection: { state: 'starting' } }),
     cell('Ready, in the menus', evening),
     cell('Not signed in', { ...evening, detection: { state: 'accountNotFound' } }),
     cell('New patch', { ...evening, game: unsupported.game, detection: unsupported.detection }),
