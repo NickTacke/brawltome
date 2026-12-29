@@ -50,12 +50,15 @@ afterAll(async () => {
   }
 })
 
-function settleFor(ms: number): Promise<void> {
-  return act(async () => {
-    await new Promise((settle) => {
-      setTimeout(settle, ms)
-    })
-  })
+const longestWaitMs = 4_000
+
+// reading a whole match takes a busy machine far longer than an idle one
+async function untilPlayerIsIn(container: ParentNode): Promise<void> {
+  const givesUpAt = Date.now() + longestWaitMs
+
+  while (container.querySelector('.btv canvas') === null && Date.now() < givesUpAt) {
+    await act(() => Bun.sleep(5))
+  }
 }
 
 function buttonNamed(root: ParentNode, name: string): HTMLButtonElement | undefined {
@@ -71,7 +74,7 @@ describe('the match page playing a loaded replay in the viewer', () => {
 
     await act(async () => root.render(<MatchByKind match={matchDetailOf('duel-a', readyArt)} isViewer />))
 
-    await settleFor(20)
+    await untilPlayerIsIn(container)
 
     expect(container.querySelector('.btv canvas')).not.toBeNull()
 
@@ -86,7 +89,7 @@ describe('the match page playing a loaded replay in the viewer', () => {
     document.body.append(container)
 
     await act(async () => root.render(<MatchByKind match={matchDetailOf('duel-a', readyArt)} isViewer />))
-    await settleFor(20)
+    await untilPlayerIsIn(container)
 
     const leadScrubber = container.querySelector<HTMLElement>('[data-lead="upright"] [role="slider"]')
 
@@ -107,7 +110,7 @@ describe('the match page playing a loaded replay in the viewer', () => {
     document.body.append(container)
 
     await act(async () => root.render(<MatchByKind match={matchDetailOf('duel-a', readyArt)} isViewer />))
-    await settleFor(20)
+    await untilPlayerIsIn(container)
     await act(async () => buttonNamed(container, 'Review')?.click())
 
     const view = container.querySelector<HTMLButtonElement>('.btv-view .btv-menu-button')
@@ -136,7 +139,7 @@ describe('the match page playing a loaded replay in the viewer', () => {
     document.body.append(container)
 
     await act(async () => root.render(<MatchByKind match={matchDetailOf('duel-a', readyArt)} isViewer />))
-    await settleFor(20)
+    await untilPlayerIsIn(container)
     await act(async () => buttonNamed(container, 'Review')?.click())
 
     // a click doesn't focus a button on Safari, so focus stays on the page
