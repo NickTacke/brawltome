@@ -112,6 +112,8 @@ trusted publisher shortly before the next version, as it lapses when nothing is 
   `infra/app/storage/`), not part of a deploy. Restores and the backup setup are in
   [`docs/operations/restore.md`](docs/operations/restore.md).
 - Alerting: see [`docs/operations/alerts.md`](docs/operations/alerts.md).
+- The desktop app is released by a `v*` tag, after a rehearsal that installs, uses and updates it on Windows: see
+  [`docs/operations/desktop-releases.md`](docs/operations/desktop-releases.md).
 - Database connections: the API shares one client between its modules and the worker opens three by role (main, lease
   renewals, discovery), sized in `apps/api/src/database-pools.ts`. postgres.js adds one LISTEN connection beside the
   API's and the worker's main client. With `c` = `OPERATIONS_TOTAL_CONCURRENCY` (default 8, at most 23):
