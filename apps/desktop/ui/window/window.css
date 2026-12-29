@@ -143,6 +143,7 @@ body {
 
 .window .standing-sub,
 .window .today {
+  min-height: 18px;
   margin-top: 2px;
   font-size: 13px;
   font-weight: 600;
