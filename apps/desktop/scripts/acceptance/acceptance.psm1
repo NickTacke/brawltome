@@ -339,7 +339,7 @@ function Get-LogLine {
     param([Parameter(Mandatory)] [string]$Level)
 
     if (-not (Test-Path $LogFolder)) {
-        return
+        throw "The app wrote no log in $LogFolder"
     }
 
     Get-ChildItem $LogFolder -Filter *.log | Sort-Object LastWriteTime | Get-Content |
