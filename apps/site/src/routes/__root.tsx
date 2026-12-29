@@ -2,7 +2,6 @@ import { createRootRoute, HeadContent, Outlet, Scripts } from '@tanstack/react-r
 import type { ReactNode } from 'react'
 import { useEffect } from 'react'
 import { AppRail } from '../components/AppRail'
-import { appHintBootScript } from '../components/desktop-app/app-hint'
 import { MobileMenu } from '../components/MobileMenu'
 import { PageLoadError } from '../components/page-message/LoadError'
 import { SiteFooter } from '../components/SiteFooter'
@@ -14,7 +13,7 @@ import appStyles from '../styles.css?url'
 
 export const Route = createRootRoute({
   head: () => ({
-    scripts: [{ children: themeBootScript }, { children: appHintBootScript }],
+    scripts: [{ children: themeBootScript }],
     meta: [
       { charSet: 'utf-8' },
       { name: 'viewport', content: 'width=device-width, initial-scale=1' },
