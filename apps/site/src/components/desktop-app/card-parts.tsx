@@ -6,13 +6,17 @@ import { rankBanner } from '../player/player-format'
 // the app's own pixels: --u is one of them on this page, and a card is 392 wide
 export const u = (pixels: number) => `calc(${pixels}*var(--u))`
 
-const bannerStyle =
-  'absolute top-0 w-[calc(96*var(--u))] animate-[banner-unroll_420ms_cubic-bezier(0.2,0.8,0.2,1)_both] drop-shadow-[0_4px_8px_rgb(0_0_0/0.55)] motion-reduce:animate-none'
+export const bannerStyle =
+  'animate-[banner-unroll_420ms_cubic-bezier(0.2,0.8,0.2,1)_both] drop-shadow-[0_4px_8px_rgb(0_0_0/0.55)] motion-reduce:animate-none'
+
+// a pennant without a rank, as long as the longest banner
+const emptyBannerStyle = 'aspect-[190/326] bg-raised/80 [mask:url(/images/banners/Diamond.png)_top/100%_auto_no-repeat]'
 
 // the banner hangs on the side of the card that faces the nearest edge of the screen: the right one, or the left
-// one inside an element marked data-banner="left"
+// one inside an element marked data-banner="left". it shares the panel's grid cell, so one longer than the panel
+// makes the card longer
 const bannerSide =
-  'right-[calc(10*var(--u))] [[data-banner=left]_&]:right-auto [[data-banner=left]_&]:left-[calc(10*var(--u))]'
+  'z-1 col-start-1 row-start-1 mx-[calc(10*var(--u))] w-[calc(96*var(--u))] self-start justify-self-end [[data-banner=left]_&]:justify-self-start'
 
 const bannerRoom = 'pr-[calc(114*var(--u))] [[data-banner=left]_&]:pr-0 [[data-banner=left]_&]:pl-[calc(114*var(--u))]'
 
@@ -26,14 +30,16 @@ type CardProps = {
 
 export function Card({ tier, bannerKey, children }: CardProps) {
   return (
-    <div className="relative text-left text-text" style={{ width: u(392) }}>
+    <div className="grid text-left text-text" style={{ width: u(392) }}>
       <div
-        className={`overflow-hidden border-line/90 bg-ink/90 ${bannerRoom}`}
+        className={`col-start-1 row-start-1 min-w-0 self-start overflow-hidden border-line/90 bg-ink/90 ${bannerRoom}`}
         style={{ borderWidth: u(1), borderRadius: u(10) }}
       >
         {children}
       </div>
-      {tier === null ? null : (
+      {tier === null ? (
+        <span className={`${emptyBannerStyle} ${bannerSide}`} />
+      ) : (
         <img key={bannerKey} src={rankBanner(tier)} alt="" className={`${bannerStyle} ${bannerSide}`} />
       )}
     </div>
@@ -172,6 +178,16 @@ export function Waiting({ width, height, className = '' }: { width: number; heig
     <span
       className={`inline-block animate-pulse bg-raised/70 motion-reduce:animate-none ${className}`}
       style={{ width: u(width), height: u(height), borderRadius: u(4) }}
+    />
+  )
+}
+
+export function Spinner() {
+  return (
+    <span
+      aria-hidden="true"
+      className="ml-auto animate-[spin_0.8s_linear_infinite] self-center rounded-full border-white/14 border-t-white/65 motion-reduce:animate-none"
+      style={{ width: u(22), height: u(22), borderWidth: u(2.5) }}
     />
   )
 }

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { useState } from 'react'
 import { rankBanner } from '../player/player-format'
-import { Dot, Elo, Portrait, StatLabel, signedChange, u } from './card-parts'
+import { bannerStyle, Dot, Elo, Portrait, StatLabel, signedChange, u } from './card-parts'
 import { SpotPicker } from './SpotPicker'
 import type { Spot } from './spots'
 import type { WindowRow, WindowState } from './window-state'
@@ -94,9 +94,29 @@ function StatusLine() {
 
 const tags = { won: 'bg-record-win/14 text-record-win', lost: 'bg-record-loss/14 text-record-loss' } as const
 
+function ResultTag({ isWin }: { isWin: boolean }) {
+  return (
+    <span
+      className={`grid place-items-center font-black ${tags[isWin ? 'won' : 'lost']}`}
+      style={{ height: u(22), borderRadius: u(4), fontSize: u(12) }}
+    >
+      {isWin ? 'W' : 'L'}
+    </span>
+  )
+}
+
+function RowChange({ change }: { change: number }) {
+  return (
+    <span className={`text-right font-extrabold tabular-nums ${change < 0 ? 'text-record-loss' : 'text-record-win'}`}>
+      {signedChange(change)}
+    </span>
+  )
+}
+
 function MatchRow({ row }: { row: WindowRow }) {
   return (
     <span
+      data-match
       className="grid items-center"
       style={{
         gridTemplateColumns: `${u(22)} ${u(30)} 1fr auto ${u(34)}`,
@@ -106,12 +126,7 @@ function MatchRow({ row }: { row: WindowRow }) {
         fontSize: u(14),
       }}
     >
-      <span
-        className={`grid place-items-center font-black ${tags[row.isWin ? 'won' : 'lost']}`}
-        style={{ height: u(22), borderRadius: u(4), fontSize: u(12) }}
-      >
-        {row.isWin ? 'W' : 'L'}
-      </span>
+      {row.result === null ? <span /> : <ResultTag isWin={row.result.isWin} />}
       <Portrait legend={row.legend} size="row" />
       <span className="truncate font-bold text-strong">
         {row.names}
@@ -121,11 +136,7 @@ function MatchRow({ row }: { row: WindowRow }) {
           </small>
         ) : null}
       </span>
-      <span
-        className={`text-right font-extrabold tabular-nums ${row.change < 0 ? 'text-record-loss' : 'text-record-win'}`}
-      >
-        {signedChange(row.change)}
-      </span>
+      {row.result === null ? <span /> : <RowChange change={row.result.change} />}
       <span className="text-right font-medium text-soft tabular-nums" style={{ fontSize: u(12) }}>
         {row.minutesAgo === 0 ? 'now' : `${row.minutesAgo}m`}
       </span>
@@ -152,11 +163,11 @@ function StartSwitch() {
       aria-label="Start with Windows"
       aria-checked={isOn}
       onClick={() => setIsOn(!isOn)}
-      className={`cursor-pointer transition-colors ${isOn ? 'bg-primary' : 'bg-line'}`}
-      style={{ width: u(40), height: u(20), padding: u(4), borderRadius: u(10) }}
+      className={`cursor-pointer ${isOn ? 'border-transparent bg-primary bg-origin-border' : 'border-soft/70'}`}
+      style={{ width: u(40), height: u(20), padding: u(3), borderWidth: u(1), borderRadius: u(10) }}
     >
       <span
-        className="block rounded-full bg-ink transition-[margin]"
+        className={`block rounded-full transition-[margin] ${isOn ? 'bg-ink' : 'bg-soft'}`}
         style={{ width: u(12), height: u(12), marginLeft: isOn ? u(20) : 0 }}
       />
     </button>
@@ -217,6 +228,7 @@ type WindowProps = SettingsProps & { state: WindowState }
 export function AppWindow({ state, spot, onSpot }: WindowProps) {
   return (
     <div
+      data-app-window
       className="relative flex flex-col border-line/90 bg-ink text-text"
       style={{ width: u(400), height: u(620), borderWidth: u(1), borderRadius: u(8) }}
     >
@@ -224,7 +236,7 @@ export function AppWindow({ state, spot, onSpot }: WindowProps) {
         key={state.tier}
         src={rankBanner(state.tier)}
         alt=""
-        className="absolute top-0 z-1 animate-[banner-unroll_420ms_cubic-bezier(0.2,0.8,0.2,1)_both] drop-shadow-[0_4px_8px_rgb(0_0_0/0.55)] motion-reduce:animate-none"
+        className={`absolute top-0 z-1 ${bannerStyle}`}
         style={{ left: u(16), width: u(96) }}
       />
       <TitleBar />

@@ -1,5 +1,20 @@
 import { formatGrouped, winPercent, winRateColour } from '../player/player-format'
-import { Card, Change, Dot, Elo, Figures, Name, Outcome, Peak, Portrait, Stat, Sub, u, Waiting } from './card-parts'
+import {
+  Card,
+  Change,
+  Dot,
+  Elo,
+  Figures,
+  Name,
+  Outcome,
+  Peak,
+  Portrait,
+  Spinner,
+  Stat,
+  Sub,
+  u,
+  Waiting,
+} from './card-parts'
 import type { NightMatch, Opponent, Teammate } from './night'
 
 // the app's cards as apps/desktop/ui/overlay draws them, filled from a match of the night
@@ -72,7 +87,7 @@ function TeamPlayer({ opponent, tier }: { opponent: Opponent; tier: string }) {
   )
 }
 
-// the game says each player's own 2v2 Elo. the team's is looked up, so the card waits without its banner
+// the game says each player's own 2v2 Elo. the team's is looked up, so the banner waits for it
 export function TeamCard({ match: { key, tier, opponents, standing }, isKnown }: LoadingCardProps) {
   return (
     <Card tier={isKnown ? tier : null} bannerKey={key}>
@@ -91,10 +106,13 @@ export function TeamCard({ match: { key, tier, opponents, standing }, isKnown }:
             <WinRate wins={standing.wins} games={standing.games} />
           </>
         ) : (
-          <span className="flex flex-col" style={{ gap: u(4) }}>
-            <Waiting width={150} height={30} />
-            <Waiting width={64} height={12} />
-          </span>
+          <>
+            <span className="flex flex-col" style={{ gap: u(4) }}>
+              <Waiting width={150} height={30} />
+              <Waiting width={64} height={12} />
+            </span>
+            <Spinner />
+          </>
         )}
       </Figures>
     </Card>

@@ -1,12 +1,14 @@
 import type { Night, NightMatch } from './night'
+import type { Scene } from './use-scenes'
 
 export type WindowRow = {
   key: string
   names: string
   legend: string | null
-  isWin: boolean
-  change: number
+  // null while the match is played
+  result: { isWin: boolean; change: number } | null
   is2v2: boolean
+  // since the match started
   minutesAgo: number
 }
 
@@ -20,46 +22,52 @@ export type WindowState = {
   rows: WindowRow[]
 }
 
-// how long a match and its queue take, so the list ages as the night goes on
-const minutesAMatch = 8
+const minutesAMatch = 5
+const minutesAQueue = 3
 
-function rowOf(match: NightMatch, minutesAgo: number): WindowRow {
+function startOf(matchIndex: number): number {
+  return matchIndex * (minutesAMatch + minutesAQueue)
+}
+
+function rowOf(match: NightMatch, hasEnded: boolean, minutesAgo: number): WindowRow {
   return {
     key: match.key,
     names: match.opponents.map(({ name }) => name).join(' + '),
     legend: match.opponents[0]?.legend ?? null,
-    isWin: match.isWin,
-    change: match.eloAfter - match.eloBefore,
+    result: hasEnded ? { isWin: match.isWin, change: match.eloAfter - match.eloBefore } : null,
     is2v2: match.mode === '2v2',
     minutesAgo,
   }
 }
 
-// what the app's window says once the first matches of the night have ended. the standing is the 1v1 one, so
-// only a 1v1 moves it
-export function windowAfter({ you, earlier, matches }: Night, endedCount: number): WindowState {
-  const ended = matches.slice(0, endedCount)
-  const solo = ended.filter(({ mode }) => mode === '1v1')
-  const lastSolo = solo.at(-1)
+// what the app's window says during a scene: a match is on the list from its loading screen, and its result comes
+// with the results. the standing is the 1v1 one, so only a 1v1 moves it
+export function windowDuring({ you, earlier, matches }: Night, { matchIndex, moment }: Scene): WindowState {
+  const now = startOf(matchIndex) + (moment === 'ends' ? minutesAMatch : 0)
+  const endedCount = matchIndex + (moment === 'ends' ? 1 : 0)
+  const solo = matches.slice(0, endedCount).filter(({ mode }) => mode === '1v1')
   const soloWins = solo.filter(({ isWin }) => isWin).length
-  const played = ended.map((match, index) => rowOf(match, (ended.length - 1 - index) * minutesAMatch)).toReversed()
+
+  const played = matches
+    .slice(0, matchIndex + 1)
+    .map((match, index) => rowOf(match, index < endedCount, now - startOf(index)))
+    .toReversed()
 
   const before = earlier.map(
     ({ key, name, legend, isWin, change, minutesAgo }): WindowRow => ({
       key,
       names: name,
       legend,
-      isWin,
-      change,
+      result: { isWin, change },
       is2v2: false,
-      minutesAgo: minutesAgo + ended.length * minutesAMatch,
+      minutesAgo: minutesAgo + now,
     }),
   )
 
   return {
     name: you.name,
     tier: you.tier,
-    rating: lastSolo?.eloAfter ?? you.rating,
+    rating: solo.at(-1)?.eloAfter ?? you.rating,
     wins: you.wins + soloWins,
     losses: you.losses + solo.length - soloWins,
     change: you.change + solo.reduce((sum, match) => sum + match.eloAfter - match.eloBefore, 0),

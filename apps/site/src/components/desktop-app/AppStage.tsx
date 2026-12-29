@@ -11,7 +11,7 @@ import type { Spot } from './spots'
 import { defaultSpot } from './spots'
 import type { Scene } from './use-scenes'
 import { scenesOf, useScenes } from './use-scenes'
-import { windowAfter } from './window-state'
+import { windowDuring } from './window-state'
 
 // the game's own screens of the two matches, taken on a 2560 wide screen with the app's demo account
 const pictures = {
@@ -83,9 +83,6 @@ export function AppStage() {
     return null
   }
 
-  // the window hears of a match when its results are on the screen
-  const endedCount = scene.matchIndex + (scene.moment === 'ends' ? 1 : 0)
-
   return (
     <div className="grid gap-x-8 gap-y-8 lg:grid-cols-[minmax(0,1fr)_auto]">
       <div className="flex min-w-0 flex-col">
@@ -105,7 +102,7 @@ export function AppStage() {
       </div>
       <div className="max-lg:@container max-lg:max-w-[26rem]">
         <div className={windowUnit}>
-          <AppWindow state={windowAfter(night, endedCount)} spot={spot} onSpot={setSpot} />
+          <AppWindow state={windowDuring(night, scene)} spot={spot} onSpot={setSpot} />
         </div>
       </div>
     </div>

@@ -1,8 +1,10 @@
-import { describe, expect, test } from 'bun:test'
+import { afterEach, describe, expect, jest, test } from 'bun:test'
 import { existsSync } from 'node:fs'
 import path from 'node:path'
 import { act } from 'react'
+import { renderToString } from 'react-dom/server'
 import { DesktopAppPage } from '../src/components/desktop-app/DesktopAppPage'
+import { sceneMs } from '../src/components/desktop-app/use-scenes'
 import { installDomRoot } from './dom'
 
 const windowsAgent = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/140.0.0.0'
@@ -39,6 +41,43 @@ function shownCards(): HTMLElement {
   }
 
   return cards
+}
+
+function findWindow(): HTMLElement {
+  const spotButton = page.container.querySelector('[aria-label^="Overlay spot: "]')
+  const appWindow = spotButton?.closest<HTMLElement>('[data-app-window]')
+
+  if (!appWindow) {
+    throw new Error('the page has no window of the app')
+  }
+
+  return appWindow
+}
+
+function newestMatch(): string {
+  return findWindow().querySelector('[data-match]')?.textContent ?? ''
+}
+
+function shownScene(): string {
+  return (
+    page.container
+      .querySelector('[aria-label^="2v2"][aria-pressed="true"], [aria-label^="1v1"][aria-pressed="true"]')
+      ?.getAttribute('aria-label') ?? ''
+  )
+}
+
+async function pressKey(key: string) {
+  await act(async () => document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true })))
+}
+
+async function wait(ms: number) {
+  await act(async () => {
+    jest.advanceTimersByTime(ms)
+  })
+}
+
+function setReducedMotion(isReduced: boolean) {
+  window.matchMedia = (() => ({ matches: isReduced })) as unknown as typeof window.matchMedia
 }
 
 function pictures(within: Element): string[] {
@@ -99,24 +138,114 @@ describe('the windows app page', () => {
     expect(page.container.textContent).not.toContain('Platinum')
   })
 
-  test('shows the result of a match in the window once its results are up', async () => {
+  test('lists a match from its loading screen and adds the result at its end', async () => {
     await openPage()
-    expect(page.container.textContent).not.toContain('tamago + Brisk')
+    expect(newestMatch()).toBe('tamago + Brisk2v2now')
 
     await press('2v2 ends')
 
     expect(shownCards().textContent).toContain('Won')
-    expect(page.container.textContent).toContain('tamago + Brisk2v2')
+    expect(newestMatch()).toBe('Wtamago + Brisk2v2+265m')
   })
 
-  test('moves the cards to the picked spot, with the banner on the side of the screen edge', async () => {
+  test("moves the window's Elo by the 1v1 only", async () => {
+    await openPage()
+    await press('2v2 ends')
+    expect(findWindow().textContent).toContain('1842Elo')
+
+    await press('1v1 ends')
+    expect(findWindow().textContent).toContain('1864Elo')
+  })
+
+  test('puts the cards in the third of the screen that is picked, and shows that part of it', async () => {
     await openPage()
     expect(shownCards().dataset.banner).toBe('right')
 
     await press('Overlay spot: Middle right')
-    await press('Top left')
+    await press('Bottom left')
+
+    const screen = shownCards().parentElement
 
     expect(shownCards().dataset.banner).toBe('left')
-    expect(findButton('Overlay spot: Top left')).toBeDefined()
+    expect(shownCards().style.bottom).not.toBe('')
+    expect(shownCards().style.left).not.toBe('')
+    expect(screen?.style.getPropertyValue('--pan-x')).toBe('0')
+    expect(screen?.style.getPropertyValue('--pan-y')).toBe('1')
+  })
+
+  test('picks a spot with the keyboard and goes on from the button', async () => {
+    await openPage()
+    await press('Overlay spot: Middle right')
+    expect(document.activeElement?.textContent).toBe('Middle right')
+
+    await pressKey('ArrowDown')
+    expect(document.activeElement?.textContent).toBe('Bottom left')
+
+    await pressKey('End')
+    await act(async () => (document.activeElement as HTMLElement).click())
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Overlay spot: Bottom right')
+
+    await press('Overlay spot: Bottom right')
+    await pressKey('Escape')
+    expect(page.container.querySelector('[role="listbox"]')).toBeNull()
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Overlay spot: Bottom right')
+  })
+})
+
+describe('the scenes on the windows app page', () => {
+  afterEach(() => {
+    jest.useRealTimers()
+    setReducedMotion(false)
+  })
+
+  test('play in a loop', async () => {
+    jest.useFakeTimers()
+    await openPage()
+
+    const played = [shownScene()]
+
+    for (let scene = 0; scene < 4; scene += 1) {
+      await wait(sceneMs)
+      played.push(shownScene())
+    }
+
+    expect(played).toEqual(['2v2 loads', '2v2 ends', '1v1 loads', '1v1 ends', '2v2 loads'])
+  })
+
+  test('stay on the one the visitor picks', async () => {
+    jest.useFakeTimers()
+    await openPage()
+    await press('1v1 ends')
+    await wait(3 * sceneMs)
+
+    expect(shownScene()).toBe('1v1 ends')
+  })
+
+  test('look the opponent up while a match loads', async () => {
+    jest.useFakeTimers()
+    await openPage()
+    await press('1v1 loads')
+    expect(shownCards().textContent).not.toContain('57%')
+
+    await wait(sceneMs)
+
+    expect(shownCards().textContent).toContain('57%')
+  })
+
+  test('do not play for a visitor who wants less motion', async () => {
+    jest.useFakeTimers()
+    setReducedMotion(true)
+    await openPage()
+    await wait(3 * sceneMs)
+
+    expect(shownScene()).toBe('2v2 loads')
+  })
+
+  test('start on the server with a match that is looked up', () => {
+    const html = renderToString(<DesktopAppPage />)
+
+    expect(html).toContain('tamago')
+    expect(html).toContain('/images/app/loading-2v2.webp')
+    expect(html).toContain('54')
   })
 })
