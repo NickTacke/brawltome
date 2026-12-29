@@ -1,5 +1,5 @@
 import type { IconProps } from '@solar-icons/react'
-import { BookBookmark, Chart, Cup, Gamepad, PieChart, UsersGroupRounded } from '@solar-icons/react'
+import { BookBookmark, Chart, Cup, Gamepad, Monitor, PieChart, UsersGroupRounded } from '@solar-icons/react'
 import { Link } from '@tanstack/react-router'
 import type { ComponentType } from 'react'
 import type { PageStage } from './page-stage'
@@ -21,6 +21,7 @@ export const railItems: RailItem[] = [
   { to: '/matches', label: 'Matches', icon: Gamepad },
   { to: '/queue', label: 'Queue', icon: UsersGroupRounded },
   { to: '/learn', label: 'Learn', icon: BookBookmark, stage: 'wip' },
+  { to: '/app', label: 'Windows app', icon: Monitor },
   { to: '/tournaments', label: 'Tournaments', icon: Cup, stage: 'soon' },
 ]
 
