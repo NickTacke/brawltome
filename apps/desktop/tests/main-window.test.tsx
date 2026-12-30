@@ -210,8 +210,8 @@ describe('account', () => {
     return textOf(partOf(render(fixture('ready'), { account }), 'account-row'))
   }
 
-  test('asks to sign in and says that matches are public', () => {
-    expect(rowText(signedOut)).toBe('Upload my matchesAnyone can watch them on BrawlTomeSign in')
+  test('asks to sign in to upload matches', () => {
+    expect(rowText(signedOut)).toBe('Upload my matchesSign in')
   })
 
   test('shows the code to compare while the browser asks', () => {

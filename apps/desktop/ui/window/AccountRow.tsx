@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import type { Account } from './account'
+import type { Account, SignInProblem } from './account'
 import { problemText } from './account'
 
 export type AccountActions = {
@@ -15,7 +15,7 @@ export function AccountRow({ account, onSignIn, onCancelSignIn, onSignOut }: Acc
   switch (account.state) {
     case 'signedOut':
       return (
-        <Row title="Upload my matches" detail={<SignedOutDetail account={account} />}>
+        <Row title="Upload my matches" detail={account.problem && <SignInProblemText problem={account.problem} />}>
           <RowButton label="Sign in" onClick={onSignIn} />
         </Row>
       )
@@ -44,12 +44,8 @@ export function AccountRow({ account, onSignIn, onCancelSignIn, onSignOut }: Acc
   }
 }
 
-function SignedOutDetail({ account }: { account: Extract<Account, { state: 'signedOut' }> }) {
-  if (account.problem === null) {
-    return 'Anyone can watch them on BrawlTome'
-  }
-
-  return <span className="sign-in-problem">{problemText(account.problem)}</span>
+function SignInProblemText({ problem }: { problem: SignInProblem }) {
+  return <span className="sign-in-problem">{problemText(problem)}</span>
 }
 
 function Row({ title, detail, children }: { title: string; detail: ReactNode; children: ReactNode }) {
