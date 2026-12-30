@@ -22,6 +22,7 @@ import { readManyPlayers } from './read-players'
 import { readSeasonStarts } from './season-starts'
 import type { VisitorSession } from './session-cookie'
 import { sessionHeaders } from './session-headers'
+import { readSignedInPcs } from './signed-in-pcs'
 import { logFailure } from './telemetry'
 
 const rankedReadsAtOnce = 5
@@ -123,7 +124,7 @@ async function loadSignedInParts(sessionToken: string) {
 
 type SignedInPage = Extract<AccountPage, { kind: 'signedIn' }>
 
-export type SignedInParts = Omit<SignedInPage, 'kind' | 'verifySteamUrl' | 'apiState'>
+export type SignedInParts = Omit<SignedInPage, 'kind' | 'verifySteamUrl' | 'apiState' | 'signedInPcs'>
 
 // null without a session the api accepts
 export async function readSignedInAccount(session: AccountSession): Promise<SignedInParts | null> {
@@ -153,9 +154,9 @@ async function loadAccountOrThrow(session: AccountSession): Promise<AccountPage>
     return { kind: 'signedOut', signInUrl: links.signIn }
   }
 
-  const apiState = await readApiState(session.token)
+  const [apiState, signedInPcs] = await Promise.all([readApiState(session.token), readSignedInPcs(session.token)])
 
-  return { kind: 'signedIn', ...signedIn, verifySteamUrl: links.verifySteam, apiState }
+  return { kind: 'signedIn', ...signedIn, verifySteamUrl: links.verifySteam, apiState, signedInPcs }
 }
 
 export async function loadAccount(session: AccountSession): Promise<AccountPage> {

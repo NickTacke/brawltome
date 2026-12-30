@@ -23,6 +23,7 @@ import { Route as StatsRouteImport } from './routes/stats'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as TournamentsRouteImport } from './routes/tournaments'
 import { Route as ClanIdRouteImport } from './routes/clan.$id'
+import { Route as DesktopLinkRouteImport } from './routes/desktop.link'
 import { Route as GuildIdRouteImport } from './routes/guild.$id'
 import { Route as LeaderboardGuildsRouteImport } from './routes/leaderboard_.guilds'
 import { Route as MatchIdRouteImport } from './routes/match.$id'
@@ -102,6 +103,11 @@ const ClanIdRoute = ClanIdRouteImport.update({
   path: '/clan/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DesktopLinkRoute = DesktopLinkRouteImport.update({
+  id: '/desktop/link',
+  path: '/desktop/link',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const GuildIdRoute = GuildIdRouteImport.update({
   id: '/guild/$id',
   path: '/guild/$id',
@@ -160,6 +166,7 @@ export interface FileRoutesByFullPath {
   '/terms': typeof TermsRoute
   '/tournaments': typeof TournamentsRoute
   '/clan/$id': typeof ClanIdRoute
+  '/desktop/link': typeof DesktopLinkRoute
   '/guild/$id': typeof GuildIdRoute
   '/leaderboard/guilds': typeof LeaderboardGuildsRoute
   '/match/$id': typeof MatchIdRouteWithChildren
@@ -184,6 +191,7 @@ export interface FileRoutesByTo {
   '/terms': typeof TermsRoute
   '/tournaments': typeof TournamentsRoute
   '/clan/$id': typeof ClanIdRoute
+  '/desktop/link': typeof DesktopLinkRoute
   '/guild/$id': typeof GuildIdRoute
   '/leaderboard/guilds': typeof LeaderboardGuildsRoute
   '/match/$id': typeof MatchIdRouteWithChildren
@@ -209,6 +217,7 @@ export interface FileRoutesById {
   '/terms': typeof TermsRoute
   '/tournaments': typeof TournamentsRoute
   '/clan/$id': typeof ClanIdRoute
+  '/desktop/link': typeof DesktopLinkRoute
   '/guild/$id': typeof GuildIdRoute
   '/leaderboard_/guilds': typeof LeaderboardGuildsRoute
   '/match/$id': typeof MatchIdRouteWithChildren
@@ -235,6 +244,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/tournaments'
     | '/clan/$id'
+    | '/desktop/link'
     | '/guild/$id'
     | '/leaderboard/guilds'
     | '/match/$id'
@@ -259,6 +269,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/tournaments'
     | '/clan/$id'
+    | '/desktop/link'
     | '/guild/$id'
     | '/leaderboard/guilds'
     | '/match/$id'
@@ -283,6 +294,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/tournaments'
     | '/clan/$id'
+    | '/desktop/link'
     | '/guild/$id'
     | '/leaderboard_/guilds'
     | '/match/$id'
@@ -308,6 +320,7 @@ export interface RootRouteChildren {
   TermsRoute: typeof TermsRoute
   TournamentsRoute: typeof TournamentsRoute
   ClanIdRoute: typeof ClanIdRoute
+  DesktopLinkRoute: typeof DesktopLinkRoute
   GuildIdRoute: typeof GuildIdRoute
   LeaderboardGuildsRoute: typeof LeaderboardGuildsRoute
   MatchIdRoute: typeof MatchIdRouteWithChildren
@@ -415,6 +428,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ClanIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/desktop/link': {
+      id: '/desktop/link'
+      path: '/desktop/link'
+      fullPath: '/desktop/link'
+      preLoaderRoute: typeof DesktopLinkRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/guild/$id': {
       id: '/guild/$id'
       path: '/guild/$id'
@@ -504,6 +524,7 @@ const rootRouteChildren: RootRouteChildren = {
   TermsRoute: TermsRoute,
   TournamentsRoute: TournamentsRoute,
   ClanIdRoute: ClanIdRoute,
+  DesktopLinkRoute: DesktopLinkRoute,
   GuildIdRoute: GuildIdRoute,
   LeaderboardGuildsRoute: LeaderboardGuildsRoute,
   MatchIdRoute: MatchIdRouteWithChildren,

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { accountLinks } from '../src/server/account-links'
+import { accountLinks, desktopLinkSignIn } from '../src/server/account-links'
 
 describe('accountLinks', () => {
   test('points at the api’s routes, sign-in with the page to come back to', () => {
@@ -7,6 +7,12 @@ describe('accountLinks', () => {
       signIn: 'https://api.brawltome.app/auth/discord/login?from=account',
       verifySteam: 'https://api.brawltome.app/auth/steam/link',
     })
+  })
+
+  test('signs in to the approve page with its code', () => {
+    expect(desktopLinkSignIn('https://api.brawltome.app', 'ABCD-2345')).toBe(
+      'https://api.brawltome.app/auth/discord/login?from=desktop-link&code=ABCD-2345',
+    )
   })
 
   test('accepts a trailing slash', () => {

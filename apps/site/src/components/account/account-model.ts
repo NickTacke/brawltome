@@ -3,6 +3,7 @@ import type {
   PlayerRankedProfileContract,
   PrimaryPlayerVerificationStateContract,
   SeasonStartContract,
+  SignedInPcContract,
 } from '@brawltome/contracts'
 import { fixEncoding } from '../../lib'
 import type { ChartPoint } from '../player/rating-seasons'
@@ -62,6 +63,9 @@ export type SignedInAccount = {
 // failed when only the keys couldn't be read, the rest of the page still shows
 export type ApiState = { status: 'loaded'; api: AccountApiContract } | { status: 'failed' }
 
+// the pcs the windows app is signed in on
+export type SignedInPcs = { status: 'loaded'; pcs: SignedInPcContract[] } | { status: 'failed' }
+
 export type AccountPage =
   | { kind: 'signedOut'; signInUrl: string }
   | {
@@ -74,6 +78,7 @@ export type AccountPage =
       pinOrder: number[]
       verifySteamUrl: string
       apiState: ApiState
+      signedInPcs: SignedInPcs
     }
 
 export type PlayerFacts = {
@@ -173,5 +178,7 @@ export type ApiKeyWriteAnswer =
   | { kind: 'deleted'; api: AccountApiContract }
   | { kind: 'signedOut' }
   | { kind: 'failed' }
+
+export type PcSignOutAnswer = { kind: 'removed' } | { kind: 'signedOut' } | { kind: 'failed' }
 
 export type SignOutAnswer = { kind: 'signedOut' } | { kind: 'failed' }
