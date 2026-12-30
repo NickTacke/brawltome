@@ -101,10 +101,19 @@ pub fn sync_at_start(app: &AppHandle, store: &SettingsStore) -> Result<(), Strin
         return Ok(());
     }
 
-    let registration = read_registration(app)?;
-    let wants_autostart = store.get().starts_with_windows;
+    // what the player set isn't known yet, and the next start can still sync it
+    let settings = store.get();
+    if settings.is_unread {
+        return Ok(());
+    }
 
-    match startup_action(store.was_created_now(), wants_autostart, registration) {
+    let registration = read_registration(app)?;
+
+    match startup_action(
+        store.was_created_now(),
+        settings.starts_with_windows,
+        registration,
+    ) {
         StartupAction::Register => set_registration(app, true),
         StartupAction::Unregister => set_registration(app, false),
         StartupAction::AdoptSystemState => {

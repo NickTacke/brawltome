@@ -36,11 +36,8 @@ export function useAppStatus(): AppStatusState {
   }, [])
 
   useEffect(() => follow<AppStatus>('app://status', 'get_app_status', showStatus), [showStatus])
+  useEffect(() => follow<Settings>('app://settings', 'get_settings', setSettings), [])
   useEffect(() => readTheClockOnFocus(setNowMs), [])
-
-  useEffect(() => {
-    void ask<Settings>('get_settings').then(keepSettings)
-  }, [keepSettings])
 
   const openProfile = useCallback((brawlhallaId: number) => {
     void ask('open_player_profile', { brawlhallaId })
