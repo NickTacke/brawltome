@@ -9,8 +9,8 @@ use crate::app_status::{
 use crate::lobby_client::{LobbyAnswer, LobbyPlayer, LobbyRequest, LookupFailure};
 use crate::match_usage::{usage_between, MatchUsage, ProcessTreeSample};
 use crate::overlay_view::{
-    answered_view, failed_view, failure_reason, loading_view, Card, CardData, Failure,
-    FailureReason, LobbyOpponents, OverlayView, PlayerHead, StatusView, TeamData,
+    answered_view, failed_view, failure_reason, loading_view, remark_valhallans, Card, CardData,
+    Failure, FailureReason, LobbyOpponents, OverlayView, PlayerHead, StatusView, TeamData,
 };
 use crate::post_match::post_match_card;
 use crate::valhallans::Valhallans;
@@ -111,7 +111,7 @@ pub struct Session {
 #[derive(Debug)]
 struct AwaitedResult {
     opponents: Vec<PlayerHead>,
-    is_own_side_valhallan: bool,
+    snapshot: MatchSnapshot,
 }
 
 #[derive(Debug, Default)]
@@ -215,11 +215,7 @@ impl Session {
             Event::Ready { game_version, .. } => {
                 let patch = patch_of(&game_version).to_string();
                 self.report_game(Some(game_version), DetectionStatus::Ready);
-
-                let mut effects = self.show_status(StatusView::Ready { patch }, READY_VISIBLE_MS);
-                effects.extend(self.read_valhallans(now_ms));
-
-                effects
+                self.show_status(StatusView::Ready { patch }, READY_VISIBLE_MS)
             }
             Event::Unsupported {
                 game_version,
@@ -262,7 +258,8 @@ impl Session {
         }
     }
 
-    /// asked for between matches only, never while one loads or runs
+    /// asked for when a queue starts, never while a match loads or runs. detection can't say that one runs already
+    /// when the app starts, so being ready is no moment to ask
     fn read_valhallans(&mut self, now_ms: u64) -> Option<Effect> {
         let is_kept = self
             .valhallans_read_at_ms
@@ -278,12 +275,33 @@ impl Session {
 
     /// a failed read keeps the list there was
     fn on_valhallans_read(&mut self, valhallans: Option<Valhallans>) -> Vec<Effect> {
-        match valhallans {
-            Some(valhallans) => self.valhallans = valhallans,
-            None => self.valhallans_read_at_ms = None,
+        let Some(valhallans) = valhallans else {
+            self.valhallans_read_at_ms = None;
+            return Vec::new();
+        };
+
+        self.valhallans = valhallans;
+        if let Some(you) = &mut self.status.you {
+            you.is_valhallan = self.valhallans.one_vs_one.contains(&you.brawlhalla_id);
         }
 
-        Vec::new()
+        self.remark_loading_lobby()
+    }
+
+    /// a queue can be shorter than the read, and then the cards are already up
+    fn remark_loading_lobby(&mut self) -> Vec<Effect> {
+        let Phase::Loading(lobby) = &mut self.phase else {
+            return Vec::new();
+        };
+
+        let view_before = lobby.view.clone();
+        lobby.opponents.mark_valhallans(&self.valhallans);
+        remark_valhallans(&mut lobby.view, &lobby.opponents);
+        if lobby.view == view_before {
+            return Vec::new();
+        }
+
+        self.show_lobby_view()
     }
 
     fn report_game(&mut self, game_version: Option<String>, detection: DetectionStatus) {
@@ -354,7 +372,7 @@ impl Session {
         self.remember_match(&opponents, was_loading, now_ms);
         self.awaiting_result = Some(AwaitedResult {
             opponents: opponents.heads(),
-            is_own_side_valhallan: self.valhallans.lists_own_side(snapshot),
+            snapshot: snapshot.clone(),
         });
         self.show_lobby(opponents, now_ms)
     }
@@ -632,7 +650,9 @@ impl Session {
             return Vec::new();
         };
 
-        let card = post_match_card(awaited.opponents, result, awaited.is_own_side_valhallan);
+        // asked now and not at the start, as the list can arrive during the match
+        let is_valhallan = self.valhallans.lists_own_side(&awaited.snapshot);
+        let card = post_match_card(awaited.opponents, result, is_valhallan);
         if let Some(recent_match) = self.status.recent_matches.first_mut() {
             recent_match.is_win = Some(card.is_win);
             recent_match.rating_change = Some(card.rating_change);
@@ -895,7 +915,7 @@ mod tests {
         Card, CardData, Failure, FailureReason, Known, PlayerHead, TeamData,
     };
     use crate::post_match::PostMatchCard;
-    use brawltome_detection::Change;
+    use brawltome_detection::{Change, TeamResult};
 
     const SHINIGAMI: u32 = 91_913_839;
     const TIDECALLER: u32 = 50_427_113;
@@ -2246,29 +2266,24 @@ mod tests {
     }
 
     #[test]
-    fn the_valhallan_list_is_read_when_the_game_is_ready_and_once_an_hour_between_matches() {
+    fn the_valhallan_list_is_read_at_a_queue_and_at_most_once_an_hour() {
+        const HOUR_MS: u64 = 3_600_000;
         let mut session = Session::new();
+        let mut reads_at = |input: Input, now_ms: u64| list_reads(&session.handle(input, now_ms));
 
-        assert_eq!(list_reads(&session.handle(ready(), 0)), 1);
-        session.handle(listed(Valhallans::default()), 200);
-        assert_eq!(
-            list_reads(&session.handle(detection(Event::Queueing), 60_000)),
-            0
-        );
-        assert_eq!(
-            list_reads(&session.handle(started(ranked_1v1()), VALHALLANS_KEPT_MS)),
-            0
-        );
-        assert_eq!(
-            list_reads(&session.handle(detection(Event::Queueing), VALHALLANS_KEPT_MS)),
-            1
-        );
+        // the app can start during a match, which detection doesn't tell
+        assert_eq!(reads_at(ready(), 0), 0);
+        assert_eq!(reads_at(detection(Event::Queueing), 1_000), 1);
+        assert_eq!(reads_at(listed(Valhallans::default()), 1_200), 0);
+        assert_eq!(reads_at(detection(Event::Queueing), HOUR_MS), 0);
+        assert_eq!(reads_at(started(ranked_1v1()), HOUR_MS + 1_000), 0);
+        assert_eq!(reads_at(detection(Event::Queueing), HOUR_MS + 1_000), 1);
     }
 
     #[test]
     fn a_failed_read_keeps_the_list_and_asks_again_at_the_next_queue() {
         let mut session = Session::new();
-        session.handle(ready(), 0);
+        session.handle(detection(Event::Queueing), 0);
         session.handle(listed(one_vs_one_list(SHINIGAMI)), 200);
         session.handle(detection(Event::Queueing), VALHALLANS_KEPT_MS);
         session.handle(Input::ValhallansRead(None), VALHALLANS_KEPT_MS + 200);
@@ -2339,24 +2354,127 @@ mod tests {
         start(&mut session, lobby, 1_000);
         session.handle(detection(Event::MatchEnded), 200_000);
 
-        let result = MatchResult {
-            rating: Change {
-                before: 2290,
-                after: 2304,
-            },
-            tier: Change {
-                before: 31,
-                after: 31,
-            },
-            team: None,
-        };
-        let effects = session.handle(detection(Event::MatchResult(result)), 201_000);
+        let result = Event::MatchResult(at_diamond(2290, 2304));
+        let effects = session.handle(detection(result), 201_000);
 
         assert!(session.status().you.as_ref().unwrap().is_valhallan);
         assert_eq!(
             post_match(only_shown(&effects)).tier.as_deref(),
             Some("Valhallan")
         );
+    }
+
+    fn at_diamond(before: u32, after: u32) -> MatchResult {
+        MatchResult {
+            rating: Change { before, after },
+            tier: Change {
+                before: 31,
+                after: 31,
+            },
+            team: None,
+        }
+    }
+
+    #[test]
+    fn a_list_that_arrives_after_the_cards_marks_them_and_the_window() {
+        let mut session = Session::new();
+        let lobby = with_local_player(ranked_1v1(), ranked_local_player(2290, 312));
+        let lobby_id = start(&mut session, lobby.clone(), 0);
+        session.handle(answered(lobby_id, answer_for(&lobby)), 100);
+        let mut both = one_vs_one_list(SHINIGAMI);
+        both.one_vs_one.insert(1);
+
+        let first = session.handle(listed(both.clone()), 300);
+        let again = session.handle(listed(both), 400);
+
+        assert_eq!(solo_known(only_shown(&first)), Some(true));
+        assert!(matches!(
+            only_shown(&first).cards[0],
+            Card::Solo {
+                data: CardData::Ranked { .. },
+                ..
+            }
+        ));
+        assert!(session.status().you.as_ref().unwrap().is_valhallan);
+        assert_eq!(shown(&again).len(), 0);
+    }
+
+    #[test]
+    fn a_list_that_arrives_during_the_match_shows_nothing_until_the_result() {
+        let mut session = Session::new();
+        let lobby = with_local_player(ranked_1v1(), ranked_local_player(2290, 312));
+        let lobby_id = start(&mut session, lobby, 0);
+        session.handle(fired(lobby_id, Timer::HideCards), CARDS_VISIBLE_MS);
+
+        let read = session.handle(listed(one_vs_one_list(1)), 13_000);
+        session.handle(detection(Event::MatchEnded), 200_000);
+        let result = Event::MatchResult(at_diamond(2290, 2304));
+        let effects = session.handle(detection(result), 201_000);
+
+        assert_eq!(shown(&read).len(), 0);
+        assert_eq!(
+            post_match(only_shown(&effects)).tier.as_deref(),
+            Some("Valhallan")
+        );
+    }
+
+    #[test]
+    fn a_2v2_result_is_valhallan_by_the_pair_that_played() {
+        let tier_with = |mate: u32| {
+            let mut session = Session::new();
+            let lists = Valhallans {
+                one_vs_one: HashSet::from([1]),
+                teams: HashSet::from([Team::of(1, mate)]),
+                ..Valhallans::default()
+            };
+            session.handle(listed(lists), 0);
+            start(&mut session, ranked_2v2(), 1_000);
+            session.handle(detection(Event::MatchEnded), 200_000);
+
+            let personal = at_diamond(2100, 2110);
+            let team = TeamResult {
+                rating: Change {
+                    before: 2290,
+                    after: 2304,
+                },
+                tier: personal.tier,
+            };
+            let result = MatchResult {
+                team: Some(team),
+                ..personal
+            };
+            let effects = session.handle(detection(Event::MatchResult(result)), 201_000);
+
+            post_match(only_shown(&effects)).tier.clone()
+        };
+
+        assert_eq!(tier_with(2).as_deref(), Some("Valhallan"));
+        assert_eq!(tier_with(77).as_deref(), Some("Diamond"));
+    }
+
+    #[test]
+    fn a_random_teammate_goes_by_the_solo_queue_and_not_by_their_usual_team() {
+        let mut session = Session::new();
+        let mut lobby = ranked_2v2();
+        lobby.players[1] = with_personal_rating(player(3, "random", 1, "Ember"), 2210);
+        let lists = Valhallans {
+            teams: HashSet::from([Team::of(3, 77)]),
+            ..Valhallans::default()
+        };
+        session.handle(listed(lists), 0);
+
+        let effects = session.handle(started(lobby), 1_000);
+
+        assert!(matches!(
+            only_shown(&effects).cards[1],
+            Card::Teammate {
+                known: Some(Known {
+                    is_valhallan: false,
+                    ..
+                }),
+                ..
+            }
+        ));
     }
 
     fn won_1v1() -> Input {
@@ -2479,6 +2597,7 @@ mod tests {
             legend: Some("Bodvar".to_string()),
             rating,
             games,
+            brawlhalla_id: 1,
             is_valhallan: false,
             recent_results: Vec::new(),
         }

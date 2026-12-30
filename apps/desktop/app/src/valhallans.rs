@@ -4,6 +4,8 @@ use std::collections::HashSet;
 
 use brawltome_detection::{MatchSnapshot, MatchType, Player};
 
+use crate::lobby_client::LobbyKind;
+
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Valhallans {
     pub one_vs_one: HashSet<u32>,
@@ -22,17 +24,18 @@ impl Team {
 }
 
 impl Valhallans {
-    /// in a 2v2 the game gives a player's own elo, so any team they are Valhallan with counts
-    pub fn lists_player(&self, match_type: &MatchType, brawlhalla_id: u32) -> bool {
-        if *match_type == MatchType::Ranked1v1 {
-            return self.one_vs_one.contains(&brawlhalla_id);
+    /// nothing tells whether two opponents queued together, so in a 2v2 any team they are Valhallan with counts
+    pub fn lists_opponent(&self, kind: LobbyKind, brawlhalla_id: u32) -> bool {
+        match kind {
+            LobbyKind::OneVsOne => self.one_vs_one.contains(&brawlhalla_id),
+            LobbyKind::TwoVsTwo => {
+                self.solo_queue.contains(&brawlhalla_id)
+                    || self
+                        .teams
+                        .iter()
+                        .any(|team| team.0 == brawlhalla_id || team.1 == brawlhalla_id)
+            }
         }
-
-        self.solo_queue.contains(&brawlhalla_id)
-            || self
-                .teams
-                .iter()
-                .any(|team| team.0 == brawlhalla_id || team.1 == brawlhalla_id)
     }
 
     /// whether the rank on the local player's results screen is a Valhallan one: a party counts as its pair
@@ -133,8 +136,8 @@ mod tests {
             ..Valhallans::default()
         };
 
-        assert!(one_vs_one.lists_player(&MatchType::Ranked1v1, ME));
-        assert!(!one_vs_one.lists_player(&MatchType::Ranked2v2, ME));
+        assert!(one_vs_one.lists_opponent(LobbyKind::OneVsOne, ME));
+        assert!(!one_vs_one.lists_opponent(LobbyKind::TwoVsTwo, ME));
         assert!(!one_vs_one.lists_own_side(&two_vs_two(true)));
     }
 }

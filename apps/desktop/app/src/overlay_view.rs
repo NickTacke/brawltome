@@ -194,19 +194,31 @@ impl LobbyOpponents {
             .filter(|_| kind == LobbyKind::TwoVsTwo)
             .cloned();
 
-        let valhallan_ids = players
-            .iter()
-            .chain(&random_teammate)
-            .map(|player| player.brawlhalla_id)
-            .filter(|id| valhallans.lists_player(&snapshot.match_type, *id))
-            .collect();
-
-        Some(Self {
+        let mut opponents = Self {
             kind,
             players,
             random_teammate,
-            valhallan_ids,
-        })
+            valhallan_ids: Vec::new(),
+        };
+        opponents.mark_valhallans(valhallans);
+
+        Some(opponents)
+    }
+
+    pub fn mark_valhallans(&mut self, valhallans: &Valhallans) {
+        let listed_opponents = self
+            .players
+            .iter()
+            .map(|player| player.brawlhalla_id)
+            .filter(|id| valhallans.lists_opponent(self.kind, *id));
+        // a random teammate plays this match on their solo queue rank
+        let listed_teammate = self
+            .random_teammate
+            .iter()
+            .map(|teammate| teammate.brawlhalla_id)
+            .filter(|id| valhallans.solo_queue.contains(id));
+
+        self.valhallan_ids = listed_opponents.chain(listed_teammate).collect();
     }
 
     pub fn kind(&self) -> LobbyKind {
@@ -229,6 +241,29 @@ impl LobbyOpponents {
             games: standing.games,
             is_valhallan: self.valhallan_ids.contains(&player.brawlhalla_id),
         })
+    }
+
+    fn mark(&self, brawlhalla_id: u32, known: &mut Option<Known>) {
+        if let Some(known) = known {
+            known.is_valhallan = self.valhallan_ids.contains(&brawlhalla_id);
+        }
+    }
+}
+
+/// the same cards after the Valhallan list changed under them
+pub fn remark_valhallans(view: &mut OverlayView, opponents: &LobbyOpponents) {
+    for card in &mut view.cards {
+        match card {
+            Card::Solo { player, known, .. } | Card::Teammate { player, known } => {
+                opponents.mark(player.brawlhalla_id, known);
+            }
+            Card::Team { players, .. } => {
+                for player in players {
+                    opponents.mark(player.brawlhalla_id, &mut player.known);
+                }
+            }
+            Card::PostMatch(_) | Card::Status { .. } => {}
+        }
     }
 }
 

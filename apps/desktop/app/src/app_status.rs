@@ -90,6 +90,8 @@ pub const OWN_RESULTS_KEPT_MS: u64 = 36 * 60 * 60 * 1_000;
 #[derive(Serialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct OwnStanding {
+    #[serde(skip)]
+    pub brawlhalla_id: u32,
     pub name: String,
     pub legend: Option<String>,
     pub rating: u32,
@@ -122,6 +124,7 @@ impl OwnStanding {
         let ranked = local_player.ranked.as_ref()?;
 
         Some(Self {
+            brawlhalla_id: local_player.brawlhalla_id,
             name: local_player.name.clone(),
             legend: local_player.legend.clone(),
             rating: ranked.rating,

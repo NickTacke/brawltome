@@ -4,7 +4,7 @@ import path from 'node:path'
 import { renderToStaticMarkup } from 'react-dom/server'
 import type { BannerSide } from '../ui/overlay/Overlay'
 import { Overlay } from '../ui/overlay/Overlay'
-import type { CardData, Known, OverlayView } from '../ui/overlay/overlay-view'
+import type { Card, CardData, Known, OverlayView } from '../ui/overlay/overlay-view'
 import { SoloCard } from '../ui/overlay/SoloCard'
 import { TeammateCard } from '../ui/overlay/TeammateCard'
 import { elementWithClass, partOf, textOf } from './markup'
@@ -118,6 +118,30 @@ describe('cards from memory', () => {
     expect(solo).toContain('src="/banners/Valhallan.png"')
     expect(textOf(twoVsTwo).match(/Valhallan·2240/g)).toHaveLength(2)
     expect(textOf(partOf(twoVsTwo, 'teammate-card'))).toContain('Your teammate·Valhallan')
+  })
+
+  test('the banner beside two Valhallans without a team of their own is a Valhallan one', () => {
+    const bannerWith = (areValhallan: [boolean, boolean]) => {
+      const team = fixture('team')
+
+      const cards = team.cards.map((card): Card => {
+        if (card.kind !== 'team' || card.data.state !== 'ready') {
+          return card
+        }
+
+        const players = card.players.map((player, index) => ({
+          ...player,
+          known: { rating: 2400, games: 180, isValhallan: areValhallan[index] ?? false },
+        }))
+
+        return { ...card, data: { ...card.data, standing: null }, players }
+      })
+
+      return render({ ...team, cards })
+    }
+
+    expect(bannerWith([true, true])).toContain('src="/banners/Valhallan.png"')
+    expect(bannerWith([true, false])).toContain('src="/banners/Diamond.png"')
   })
 
   test('a random teammate gets a card under the opponents', () => {
