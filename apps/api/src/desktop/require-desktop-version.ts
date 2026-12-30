@@ -3,10 +3,10 @@ import type { MiddlewareHandler } from 'hono'
 import type { DesktopVersion } from './desktop-version'
 import { formatDesktopVersion, isOlderDesktopVersion, parseDesktopVersion } from './desktop-version'
 
-export type DesktopVariables = { desktopVersion: string }
+export type DesktopEnvironment = { Variables: { desktopVersion: string } }
 
 // no Upgrade header on the 426: it is hop-by-hop and HTTP/2 proxies drop it
-export function requireDesktopVersion(minimum: DesktopVersion): MiddlewareHandler<{ Variables: DesktopVariables }> {
+export function requireDesktopVersion(minimum: DesktopVersion): MiddlewareHandler<DesktopEnvironment> {
   return async (context, next) => {
     const headerText = context.req.header(desktopVersionHeader)
     const version = parseDesktopVersion(headerText)
