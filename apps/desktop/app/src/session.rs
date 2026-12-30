@@ -335,7 +335,8 @@ impl Session {
             Phase::Notice { is_status, .. } => is_status,
             Phase::Loading(_) | Phase::InMatch => false,
         };
-        if !is_free || self.status.is_overlay_paused {
+        // a match the app doesn't follow leaves it in the menus
+        if !is_free || self.is_skipped_match_running || self.status.is_overlay_paused {
             return Vec::new();
         }
 
@@ -2059,6 +2060,20 @@ mod tests {
         assert!(shown(&during).is_empty());
         in_match.handle(detection(Event::MatchEnded), 100_000);
         let queued = in_match.handle(detection(Event::Queueing), 110_000);
+        assert_eq!(status_of(shown(&queued)[0]), &StatusView::SignedOut);
+    }
+
+    #[test]
+    fn the_sign_in_card_never_covers_a_match_the_app_does_not_follow() {
+        let mut session = Session::new();
+        session.handle(detection(Event::GameFound { process_id: 7 }), 0);
+        let reason = SkipReason::Spectating;
+        session.handle(detection(Event::MatchSkipped { reason }), 10_000);
+
+        let during = session.handle(Input::SignedOut(true), 60_000);
+        assert!(shown(&during).is_empty());
+
+        let queued = session.handle(detection(Event::Queueing), 110_000);
         assert_eq!(status_of(shown(&queued)[0]), &StatusView::SignedOut);
     }
 
