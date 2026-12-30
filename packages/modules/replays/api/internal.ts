@@ -20,6 +20,7 @@ import {
 import { internalProcedure } from '@brawltome/foundation'
 import { ORPCError } from '@orpc/server'
 import { z } from 'zod'
+import { canUseReplays } from '../domain/access'
 import type { ObjectStore } from '../domain/object-store'
 import { readLastSkins } from '../last-skins'
 import { createMapPictures } from '../map-picture'
@@ -67,7 +68,7 @@ export function createInternalProcedures(runtime: ReplaysRuntime) {
 
   const lists = { sql: runtime.database.sql, mapPictures }
 
-  // until replays open to everyone, only operators see anything; to others the pages don't exist yet
+  // to those who can't, the pages don't exist yet
   async function canSee(sessionToken: string | undefined): Promise<boolean> {
     if (isOpen) {
       return true
@@ -75,7 +76,7 @@ export function createInternalProcedures(runtime: ReplaysRuntime) {
 
     const authentication = await accounts.authenticate(sessionToken ?? null)
 
-    return authentication.status !== 'anonymous' && operators.has(authentication.account.id)
+    return authentication.status !== 'anonymous' && canUseReplays(runtime.replays, authentication.account.id)
   }
 
   async function requireSight(sessionToken: string | undefined, code: 'NOT_FOUND' | 'FORBIDDEN'): Promise<void> {
