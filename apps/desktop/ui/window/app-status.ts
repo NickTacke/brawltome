@@ -76,4 +76,9 @@ export type OverlayPosition =
   | 'bottomCenter'
   | 'bottomRight'
 
-export type Settings = { overlayPosition: OverlayPosition; startsWithWindows: boolean }
+export type Settings = {
+  overlayPosition: OverlayPosition
+  startsWithWindows: boolean
+  uploadsMatches: boolean
+  uploadsCustomRooms: boolean
+}

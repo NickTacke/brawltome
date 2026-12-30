@@ -1,4 +1,5 @@
 [
+  { "state": "loading" },
   { "state": "signedOut", "problem": null },
   { "state": "signedOut", "problem": "cancelled" },
   { "state": "signedOut", "problem": "expired" },

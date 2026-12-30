@@ -19,6 +19,10 @@ export function StatusCard({ status }: { status: StatusView }) {
 }
 
 function StatusLine({ status }: { status: StatusView }) {
+  if (status.state === 'signedOut') {
+    return <span className="sub status-warn">Sign in to use the overlay</span>
+  }
+
   if (status.state === 'connecting') {
     return <span className="sub">Connecting to Brawlhalla</span>
   }

@@ -1,4 +1,4 @@
-//! scans the folder and sends what it finds, one replay at a time, whenever a player is signed in and no match runs
+//! scans the folder and sends what it finds, one replay at a time, whenever a signed-in player wants it and no match runs
 
 use std::io;
 use std::path::PathBuf;
@@ -9,12 +9,13 @@ use tokio::sync::watch;
 use tokio::time::{sleep_until, Instant};
 
 use super::client::{ReplayAnswer, ReplayToSend, UploadApi, UploadFailure};
-use super::clock::epoch_ms_now;
+use super::clock::{epoch_ms_now, trusted_epoch_ms_now};
 use super::queue::{QueuedReplay, ReplayState, UploadQueue};
 use super::replay_file::{read_replay_kind, ReplayKind, UnreadableReplay};
 use super::replay_folder::find_replays;
-use crate::account::{AccountCommand, AccountHandle, AccountState, Token};
+use crate::account::{AccountCommand, AccountHandle, AccountState, SignInProblem, Token};
 use crate::app_status::AppStatus;
+use crate::settings::Settings;
 
 /// detection needs a moment after the start to say that a match runs already
 const FIRST_LOOK_HOLD_OFF: Duration = Duration::from_secs(10);
@@ -45,6 +46,8 @@ const MAX_HOLDS: u32 = 14;
 const FAILED_REQUEST: Backoff = Backoff::seconds(30, 1_800);
 const ACCOUNT_FULL_WAIT: Duration = Duration::from_secs(1_800);
 const CLOSED_WAIT: Duration = Duration::from_secs(3_600);
+/// a few hours of tries; one that alone can't get through goes on far less often from then
+const MAX_FAILED_TRIES: u32 = 10;
 /// lets another replay go first after a pause, in case only the failed one can't get through
 const BEHIND_THE_OTHERS: Duration = Duration::from_secs(5);
 
@@ -76,7 +79,7 @@ pub struct UploadPorts<A> {
     pub folder: PathBuf,
     /// where the list of replays is kept
     pub queue_path: PathBuf,
-    pub uploads_custom_rooms: Arc<dyn Fn() -> bool + Send + Sync>,
+    pub settings: watch::Receiver<Settings>,
 }
 
 /// runs for as long as the app does
@@ -84,6 +87,7 @@ pub fn spawn<A: UploadApi>(ports: UploadPorts<A>) {
     let gate = Gate {
         account: ports.account.state(),
         app_status: ports.app_status.clone(),
+        settings: ports.settings.clone(),
         opens_at: Instant::now() + FIRST_LOOK_HOLD_OFF,
     };
     let uploader = Uploader {
@@ -111,6 +115,7 @@ async fn run<A: UploadApi>(mut uploader: Uploader<A>, mut gate: Gate) {
 struct Gate {
     account: watch::Receiver<AccountState>,
     app_status: watch::Receiver<AppStatus>,
+    settings: watch::Receiver<Settings>,
     opens_at: Instant,
 }
 
@@ -132,26 +137,48 @@ impl Gate {
             let changed = tokio::select! {
                 changed = self.account.changed() => changed,
                 changed = self.app_status.changed() => changed,
+                changed = self.settings.changed() => changed,
                 () = sleep_until(self.opens_at), if !is_open => Ok(()),
             };
             changed.ok()?;
         }
     }
 
-    /// what a player plays counts from the moment they are signed in, also during a match
+    /// what a player plays counts from the moment they are signed in with uploading on, also during a match
     fn follow_account(&mut self, queue: &mut UploadQueue) -> Option<Token> {
-        match &*self.account.borrow_and_update() {
-            AccountState::SignedIn { token, .. } => {
-                queue.begin(epoch_ms_now());
+        // first, as a sign-out ends the list also while the settings can't be read
+        let token = self.follow_sign_in(queue)?;
+        let settings = self.settings.borrow_and_update();
 
-                Some(token.clone())
-            }
-            AccountState::SignedOut { .. } => {
+        if settings.is_unread {
+            return None;
+        }
+        if !settings.uploads_matches {
+            queue.clear();
+            return None;
+        }
+
+        begin(queue);
+
+        Some(token)
+    }
+
+    fn follow_sign_in(&mut self, queue: &mut UploadQueue) -> Option<Token> {
+        match &*self.account.borrow_and_update() {
+            AccountState::SignedIn { token, .. } => Some(token.clone()),
+            // the sign-in may be there again at the next start, and the list with it
+            AccountState::Loading
+            | AccountState::SignedOut {
+                problem: Some(SignInProblem::Unreadable),
+            } => None,
+            // whoever signs in now may be someone else
+            AccountState::SignedOut { .. }
+            | AccountState::Starting
+            | AccountState::WaitingForApproval { .. } => {
                 queue.clear();
 
                 None
             }
-            AccountState::Starting | AccountState::WaitingForApproval { .. } => None,
         }
     }
 
@@ -165,6 +192,7 @@ impl Gate {
         tokio::select! {
             _ = self.account.wait_for(is_other_account) => {}
             _ = self.app_status.wait_for(|status| !status.is_free_for_work()) => {}
+            _ = self.settings.wait_for(|settings| !settings.uploads_matches) => {}
         }
     }
 }
@@ -190,8 +218,8 @@ impl<A: UploadApi> Uploader<A> {
     }
 
     async fn look_into_folder(&mut self) {
-        // begun at the sign-in already, unless the list couldn't be read then
-        self.queue.begin(epoch_ms_now());
+        // begun at the sign-in already, unless the list couldn't be read or the clock wasn't set then
+        begin(&mut self.queue);
 
         let Some(since_ms) = self.queue.since_ms() else {
             return;
@@ -260,7 +288,7 @@ impl<A: UploadApi> Uploader<A> {
 
     fn accept(&mut self, replay: &QueuedReplay, bytes: Vec<u8>) -> Option<ReplayToSend> {
         match read_replay_kind(&bytes) {
-            Ok(ReplayKind::CustomRoom) if !(self.ports.uploads_custom_rooms)() => {
+            Ok(ReplayKind::CustomRoom) if !self.takes_custom_rooms() => {
                 self.leave_out(replay, "it is from a custom room");
             }
             Ok(ReplayKind::Queue | ReplayKind::CustomRoom) => {
@@ -280,6 +308,10 @@ impl<A: UploadApi> Uploader<A> {
         }
 
         None
+    }
+
+    fn takes_custom_rooms(&self) -> bool {
+        self.ports.settings.borrow().uploads_custom_rooms
     }
 
     fn open_again_later(&mut self, replay: &QueuedReplay) {
@@ -358,18 +390,30 @@ impl<A: UploadApi> Uploader<A> {
     }
 
     fn wait_out_failure(&mut self, replay: &QueuedReplay, retry_after: Option<Duration>) {
+        // with nothing else to send, the others' pauses would never let on that only this one fails
+        if replay.failures >= MAX_FAILED_TRIES {
+            return self.hold_back(replay, "it keeps failing");
+        }
+
         let own_wait = FAILED_REQUEST.after(self.failed_requests);
         self.failed_requests += 1;
         // the server's own wait stays short through a long outage
         let wait = own_wait.max(retry_after.unwrap_or_default());
         self.pause(wait);
 
-        let replay_wait = wait.max(FAILED_REQUEST.after(replay.delays));
-        self.queue.put_off(replay, replay_wait + BEHIND_THE_OTHERS);
+        let replay_wait = wait.max(FAILED_REQUEST.after(replay.failures));
+        self.queue
+            .put_off_failed(replay, replay_wait + BEHIND_THE_OTHERS);
     }
 
     fn pause(&mut self, wait: Duration) {
         self.paused_until = Instant::now() + wait;
+    }
+}
+
+fn begin(queue: &mut UploadQueue) {
+    if let Some(now_ms) = trusted_epoch_ms_now() {
+        queue.begin(now_ms);
     }
 }
 
@@ -389,7 +433,6 @@ fn is_cut_off_for_good(replay: &QueuedReplay) -> bool {
 #[cfg(test)]
 mod tests {
     use std::collections::{HashMap, VecDeque};
-    use std::sync::atomic::{AtomicBool, Ordering};
     use std::sync::Mutex;
     use std::time::SystemTime;
 
@@ -471,7 +514,7 @@ mod tests {
         account: watch::Sender<AccountState>,
         account_commands: mpsc::UnboundedReceiver<AccountCommand>,
         app_status: watch::Sender<AppStatus>,
-        uploads_custom_rooms: Arc<AtomicBool>,
+        settings: watch::Sender<Settings>,
     }
 
     impl Harness {
@@ -492,8 +535,7 @@ mod tests {
             let (account, account_state) = watch::channel(signed_in());
             let (command_sender, account_commands) = mpsc::unbounded_channel();
             let (app_status, app_status_receiver) = watch::channel(AppStatus::default());
-            let uploads_custom_rooms = Arc::new(AtomicBool::new(false));
-            let is_on = Arc::clone(&uploads_custom_rooms);
+            let (settings, settings_receiver) = watch::channel(Settings::default());
 
             spawn(UploadPorts {
                 api: Arc::clone(&api),
@@ -501,7 +543,7 @@ mod tests {
                 app_status: app_status_receiver,
                 folder: directory.path().to_path_buf(),
                 queue_path: directory.path().join("uploads.json"),
-                uploads_custom_rooms: Arc::new(move || is_on.load(Ordering::Relaxed)),
+                settings: settings_receiver,
             });
 
             Self {
@@ -510,7 +552,7 @@ mod tests {
                 account,
                 account_commands,
                 app_status,
-                uploads_custom_rooms,
+                settings,
             }
         }
 
@@ -618,11 +660,33 @@ mod tests {
 
         app.write("before.replay", &custom_room());
         seconds(600).await;
-        app.uploads_custom_rooms.store(true, Ordering::Relaxed);
+        app.settings
+            .send_modify(|settings| settings.uploads_custom_rooms = true);
         app.write("after.replay", &custom_room());
         seconds(600).await;
 
         assert_eq!(app.calls(), ["send after.replay"]);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn matches_played_with_uploading_off_stay_out_for_good() {
+        let app = Harness::start(FakeApi::default()).await;
+
+        app.settings
+            .send_modify(|settings| settings.uploads_matches = false);
+        seconds(1).await;
+        app.write_at("off.replay", &ranked(), SystemTime::now());
+        seconds(3_600).await;
+        assert_eq!(app.calls(), [""; 0]);
+        assert!(!app.directory.path().join("uploads.json").exists());
+
+        // files are timed by the real clock, which hardly moved since
+        std::thread::sleep(Duration::from_millis(5));
+        app.settings
+            .send_modify(|settings| settings.uploads_matches = true);
+        app.write("on.replay", &ranked());
+        seconds(3_600).await;
+        assert_eq!(app.calls(), ["send on.replay"]);
     }
 
     #[tokio::test(start_paused = true)]
@@ -702,6 +766,106 @@ mod tests {
 
         assert_eq!(app.calls(), ["send a.replay"]);
         assert!(!app.directory.path().join("uploads.json").exists());
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_list_survives_a_sign_in_or_settings_that_cannot_be_read() {
+        let app = Harness::start(FakeApi::default()).await;
+        let list = app.directory.path().join("uploads.json");
+
+        let unreadable = Some(SignInProblem::Unreadable);
+        for state in [
+            AccountState::Loading,
+            AccountState::SignedOut {
+                problem: unreadable,
+            },
+        ] {
+            app.account.send_replace(state);
+            seconds(60).await;
+            assert!(list.exists());
+        }
+
+        app.settings.send_modify(|settings| {
+            settings.uploads_matches = false;
+            settings.is_unread = true;
+        });
+        app.account.send_replace(signed_in());
+        seconds(60).await;
+        assert!(list.exists());
+        assert_eq!(app.calls(), [""; 0]);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn signing_out_ends_the_list_also_while_the_settings_cannot_be_read() {
+        let app = Harness::start(FakeApi::default()).await;
+        app.settings.send_modify(|settings| {
+            settings.uploads_matches = false;
+            settings.is_unread = true;
+        });
+
+        app.account
+            .send_replace(AccountState::SignedOut { problem: None });
+        seconds(1).await;
+
+        assert!(!app.directory.path().join("uploads.json").exists());
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn one_failure_after_a_long_read_does_not_send_it_again() {
+        let name = "a.replay";
+        let mut answers = vec![being_read(name); 13];
+        answers.push(BUSY);
+        let app = Harness::start(FakeApi::answer(name, answers)).await;
+
+        app.write(name, &ranked());
+        seconds(3_600).await;
+
+        let calls = app.calls();
+        assert_eq!(calls.len(), 15);
+        assert_eq!(
+            calls.iter().filter(|call| *call == "send a.replay").count(),
+            1
+        );
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn signing_in_anew_leaves_the_old_list_behind() {
+        let app = Harness::start(FakeApi::default()).await;
+
+        app.account.send_replace(AccountState::Starting);
+        seconds(1).await;
+
+        assert!(!app.directory.path().join("uploads.json").exists());
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_list_that_opens_only_after_a_while_is_taken_up_again() {
+        let directory = tempfile::tempdir().unwrap();
+        let list = directory.path().join("uploads.json");
+        std::fs::create_dir(&list).unwrap();
+        let app = Harness::start_in(directory, FakeApi::default());
+        app.write("a.replay", &ranked());
+        seconds(600).await;
+        assert_eq!(app.calls(), [""; 0]);
+
+        std::fs::remove_dir(&list).unwrap();
+        std::fs::write(&list, r#"{"sinceMs":1,"replays":[]}"#).unwrap();
+        seconds(600).await;
+
+        assert_eq!(app.calls(), ["send a.replay"]);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn one_that_always_fails_is_given_up_in_the_end() {
+        let app = Harness::start(FakeApi::answer("a.replay", vec![BUSY; 3_000])).await;
+
+        app.write("a.replay", &ranked());
+        seconds(60 * 24 * 3_600).await;
+
+        let tries = app.calls().len();
+        assert!(tries < 200, "{tries} tries");
+        let list = std::fs::read_to_string(app.directory.path().join("uploads.json")).unwrap();
+        assert!(list.contains(r#""state":"leftOut""#), "{list}");
     }
 
     #[tokio::test(start_paused = true)]

@@ -1,12 +1,29 @@
 // the rust side serializes the same shape
 
-export type SignInProblem = 'cancelled' | 'expired' | 'offline' | 'unavailable' | 'updateRequired' | 'signedOut'
+export type SignInProblem =
+  | 'cancelled'
+  | 'expired'
+  | 'offline'
+  | 'unavailable'
+  | 'updateRequired'
+  | 'signedOut'
+  | 'unreadable'
 
 export type Account =
+  | { state: 'loading' }
   | { state: 'signedOut'; problem: SignInProblem | null }
   | { state: 'starting' }
   | { state: 'waitingForApproval'; userCode: string }
   | { state: 'signedIn'; name: string; canUpload: boolean }
+
+export type NotSignedIn = Exclude<Account, { state: 'signedIn' }>
+
+export type AccountActions = {
+  // while one waits for its approval, this opens the browser again
+  onSignIn: () => void
+  onCancelSignIn: () => void
+  onSignOut: () => void
+}
 
 const problemTexts: Record<SignInProblem, string> = {
   cancelled: 'Cancelled in the browser',
@@ -15,6 +32,7 @@ const problemTexts: Record<SignInProblem, string> = {
   unavailable: "Couldn't sign in, try again in a minute",
   updateRequired: 'Update first, with Brawlhalla closed',
   signedOut: 'You were signed out',
+  unreadable: "Couldn't read your sign-in",
 }
 
 export function problemText(problem: SignInProblem): string {

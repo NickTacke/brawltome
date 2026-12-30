@@ -48,6 +48,8 @@ pub enum Card {
     rename_all_fields = "camelCase"
 )]
 pub enum StatusView {
+    /// nobody is signed in to BrawlTome, and the overlay needs that
+    SignedOut,
     Connecting,
     Ready {
         patch: String,

@@ -38,6 +38,7 @@ export type TeamData =
 export type TeamPlayer = PlayerHead & { known: Known | null; oneVsOneRating: number | null }
 
 export type StatusView =
+  | { state: 'signedOut' }
   | { state: 'connecting' }
   | { state: 'ready'; patch: string }
   | { state: 'accountNotFound' }

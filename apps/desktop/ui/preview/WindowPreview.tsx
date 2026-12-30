@@ -51,19 +51,26 @@ type PreviewWindowProps = { status: AppStatus; account: Account; nowMs: number }
 
 // the picker and the toggle work in the preview; nothing is saved
 function PreviewWindow({ status, account, nowMs }: PreviewWindowProps) {
-  const [settings, setSettings] = useState<Settings>({ overlayPosition: 'middleRight', startsWithWindows: true })
+  const [settings, setSettings] = useState<Settings>({
+    overlayPosition: 'middleRight',
+    startsWithWindows: true,
+    uploadsMatches: true,
+    uploadsCustomRooms: false,
+  })
 
   return (
     <MainWindow
       status={status}
       settings={settings}
       account={account}
-      accountActions={previewAccountActions}
+      {...previewAccountActions}
       nowMs={nowMs}
       onOpenProfile={(brawlhallaId) => console.info(`open profile ${brawlhallaId}`)}
       onResume={() => console.info('resume the overlay')}
       onOverlayPositionChange={(overlayPosition) => setSettings({ ...settings, overlayPosition })}
       onStartsWithWindowsChange={(startsWithWindows) => setSettings({ ...settings, startsWithWindows })}
+      onUploadsMatchesChange={(uploadsMatches) => setSettings({ ...settings, uploadsMatches })}
+      onUploadsCustomRoomsChange={(uploadsCustomRooms) => setSettings({ ...settings, uploadsCustomRooms })}
       onMinimize={() => console.info('minimise')}
       onClose={() => console.info('close')}
     />

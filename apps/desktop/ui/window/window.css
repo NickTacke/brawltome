@@ -24,7 +24,7 @@ body {
   display: flex;
   flex-direction: column;
   width: 400px;
-  height: 620px;
+  height: 684px;
   overflow: hidden;
   border: 1px solid hsl(var(--line) / 0.9);
   background: hsl(var(--ink));
@@ -52,6 +52,11 @@ body {
   align-items: center;
   height: 36px;
   padding-left: 128px;
+}
+
+/* no banner hangs beside it */
+.window.is-signed-out .title-bar {
+  padding-left: 16px;
 }
 
 /* the bar itself takes the drag, so its text lets the pointer through */
@@ -457,11 +462,6 @@ body {
   color: hsl(var(--text));
 }
 
-/* as tall as its two lines, so the list above keeps its size while the browser opens */
-.window .account-row {
-  min-height: 36px;
-}
-
 .window .account-text {
   display: flex;
   flex-direction: column;
@@ -482,20 +482,67 @@ body {
   color: hsl(var(--soft));
 }
 
-.window .account-text .sign-in-code {
+.window .setting-row.is-disabled {
+  opacity: 0.4;
+}
+
+/* fills the window above the settings; the note keeps its line, so nothing moves between the steps */
+.window .sign-in {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0 24px 24px;
+  text-align: center;
+}
+
+.window .sign-in-logo {
+  width: 96px;
+  height: 96px;
+}
+
+.window .sign-in-text {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 20px 0 16px;
+}
+
+.window .sign-in-title {
+  margin: 0;
+  font-size: 20px;
   font-weight: 700;
-  letter-spacing: 0.04em;
+  line-height: 26px;
   color: hsl(var(--strong));
 }
 
-.window .account-text .sign-in-problem {
+.window .sign-in-note {
+  min-height: 22px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 22px;
+}
+
+.window .sign-in-code {
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: hsl(var(--text));
+}
+
+.window .sign-in-problem {
   color: hsl(var(--warn));
 }
 
-.window .account-buttons {
+.window .sign-in-buttons {
   display: flex;
-  flex: none;
-  gap: 6px;
+  gap: 8px;
+}
+
+.window .sign-in-buttons .text-button {
+  padding: 8px 20px;
+  font-size: 14px;
 }
 
 .window .toggle {
@@ -513,6 +560,10 @@ body {
   border-radius: 50%;
   background: hsl(var(--soft));
   transition: margin-left 120ms ease-out;
+}
+
+.window .toggle:disabled {
+  cursor: default;
 }
 
 .window .toggle[aria-checked="true"] {

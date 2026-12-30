@@ -16,6 +16,15 @@ use crate::session_runner::LinkOpener;
 /// the api leaves an approval in the last second two more minutes for the token to be fetched
 const APPROVAL_GRACE: Duration = Duration::from_secs(150);
 
+/// at login, windows may still be starting what keeps the sign-in
+const LOAD_RETRIES: [Duration; 5] = [
+    Duration::from_secs(1),
+    Duration::from_secs(4),
+    Duration::from_secs(10),
+    Duration::from_secs(15),
+    Duration::from_secs(30),
+];
+
 const SESSION_RETRY_INTERVAL: Duration = Duration::from_secs(600);
 
 /// the app runs for weeks, and the account page can end its sign-in at any time
@@ -35,11 +44,7 @@ pub struct AccountPorts<A, S> {
 
 pub fn spawn<A: AccountApi, S: TokenStore>(ports: AccountPorts<A, S>) -> AccountHandle {
     let (command_sender, commands) = mpsc::unbounded_channel();
-    let stored = ports.store.load().unwrap_or_else(|error| {
-        log::warn!("{error}");
-        None
-    });
-    let (state_sender, state) = watch::channel(stored.map_or(signed_out(None), signed_in));
+    let (state_sender, state) = watch::channel(load(&ports.store));
 
     let runner = Runner {
         ports,
@@ -75,6 +80,8 @@ enum WaitEnd {
 
 impl<A: AccountApi, S: TokenStore> Runner<A, S> {
     async fn run(mut self, mut commands: mpsc::UnboundedReceiver<AccountCommand>) {
+        self.finish_loading().await;
+
         loop {
             tokio::select! {
                 command = commands.recv() => match command {
@@ -89,6 +96,22 @@ impl<A: AccountApi, S: TokenStore> Runner<A, S> {
                     self.follow_session(session);
                 }
             }
+        }
+    }
+
+    /// a sign-in that can't be read for this long is taken for none, so the player can sign in again
+    async fn finish_loading(&self) {
+        for wait in LOAD_RETRIES {
+            if *self.state.borrow() != AccountState::Loading {
+                return;
+            }
+
+            sleep(wait).await;
+            self.show(load(&self.ports.store));
+        }
+
+        if *self.state.borrow() == AccountState::Loading {
+            self.show(signed_out(Some(SignInProblem::Unreadable)));
         }
     }
 
@@ -313,6 +336,16 @@ async fn end_on_server<A: AccountApi>(api: Arc<A>, token: Token) {
     }
 }
 
+fn load(store: &impl TokenStore) -> AccountState {
+    match store.load() {
+        Ok(stored) => stored.map_or(signed_out(None), signed_in),
+        Err(error) => {
+            log::warn!("{error}");
+            AccountState::Loading
+        }
+    }
+}
+
 fn signed_out(problem: Option<SignInProblem>) -> AccountState {
     AccountState::SignedOut { problem }
 }
@@ -328,6 +361,7 @@ fn signed_in(StoredAccount { name, token }: StoredAccount) -> AccountState {
 #[cfg(test)]
 mod tests {
     use std::collections::VecDeque;
+    use std::sync::atomic::{AtomicBool, Ordering};
     use std::sync::Mutex;
 
     use super::*;
@@ -414,12 +448,12 @@ mod tests {
     #[derive(Default, Clone)]
     struct FakeStore {
         account: Arc<Mutex<Option<StoredAccount>>>,
-        is_broken: bool,
+        is_broken: Arc<AtomicBool>,
     }
 
     impl FakeStore {
         fn fail_when_broken(&self) -> Result<(), String> {
-            if self.is_broken {
+            if self.is_broken.load(Ordering::Relaxed) {
                 return Err("the store is broken".to_string());
             }
 
@@ -471,7 +505,7 @@ mod tests {
         fn start(api: FakeApi, stored: Option<StoredAccount>) -> Self {
             let store = FakeStore {
                 account: Arc::new(Mutex::new(stored)),
-                is_broken: false,
+                ..FakeStore::default()
             };
 
             Self::start_with(api, store)
@@ -771,7 +805,7 @@ mod tests {
     #[tokio::test(start_paused = true)]
     async fn a_broken_store_only_costs_the_next_start() {
         let store = FakeStore {
-            is_broken: true,
+            is_broken: Arc::new(AtomicBool::new(true)),
             ..FakeStore::default()
         };
         let mut app = Harness::start_with(api_that_polls([Ok(approved())]), store);
@@ -782,6 +816,69 @@ mod tests {
         app.account.send(AccountCommand::SignOut);
 
         assert_eq!(app.until_signed_out().await, signed_out(None));
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_sign_in_windows_gives_only_after_a_while_is_still_there() {
+        let store = FakeStore {
+            account: Arc::new(Mutex::new(Some(stored()))),
+            is_broken: Arc::new(AtomicBool::new(true)),
+        };
+        let mut app = Harness::start_with(FakeApi::default(), store.clone());
+        assert_eq!(*app.state.borrow(), AccountState::Loading);
+
+        sleep(Duration::from_secs(7)).await;
+        store.is_broken.store(false, Ordering::Relaxed);
+
+        app.until(|state| matches!(state, AccountState::SignedIn { .. }))
+            .await;
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_sign_in_windows_never_gives_lets_the_player_sign_in_again() {
+        let store = FakeStore {
+            account: Arc::new(Mutex::new(Some(stored()))),
+            is_broken: Arc::new(AtomicBool::new(true)),
+        };
+        let mut app = Harness::start_with(FakeApi::default(), store);
+        let started_at = Instant::now();
+
+        let expected = signed_out(Some(SignInProblem::Unreadable));
+        assert_eq!(app.until_signed_out().await, expected);
+        assert_eq!(started_at.elapsed(), Duration::from_secs(60));
+
+        app.until_waiting().await;
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn the_session_is_not_checked_before_the_app_knows_whether_a_match_runs() {
+        let app = Harness::start(FakeApi::default(), Some(stored()));
+        app.app_status.send_modify(|status| {
+            status.game = GameStatus::Running { game_version: None };
+            status.detection = DetectionStatus::Starting;
+        });
+
+        sleep(Duration::from_secs(120)).await;
+        assert_eq!(app.api.count("session"), 0);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn an_approval_that_is_in_wins_over_a_cancel() {
+        // without its order, the two take turns at random
+        for _ in 0..20 {
+            let mut app = Harness::start(api_that_polls([Ok(approved())]), None);
+            app.until_waiting().await;
+            let cancel = app.account.clone();
+            tokio::spawn(async move {
+                sleep(Duration::from_secs(3)).await;
+                cancel.send(AccountCommand::CancelSignIn);
+            });
+
+            sleep(Duration::from_secs(4)).await;
+            let state = app.state.borrow().clone();
+            let is_kept = state == signed_in(stored());
+            assert!(is_kept || app.api.count("sign out") == 1, "{state:?}");
+        }
     }
 
     #[tokio::test(start_paused = true)]

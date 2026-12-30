@@ -55,6 +55,32 @@ pub fn startup_action(
     StartupAction::Unregister
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WindowAtStart {
+    Open,
+    /// nobody asked for it, so it must not come up over the game
+    OpenUnlessGameRuns,
+    StayInTray,
+}
+
+/// a click opens the main window, a login doesn't. nor does the installer's restart after an update, whose arguments
+/// are the ones from before it, unless the player has yet to sign in
+pub fn window_at_start(
+    is_autostart: bool,
+    is_restart_after_update: bool,
+    is_signed_out: bool,
+) -> WindowAtStart {
+    if is_restart_after_update && is_signed_out {
+        return WindowAtStart::OpenUnlessGameRuns;
+    }
+
+    if is_restart_after_update || is_autostart {
+        return WindowAtStart::StayInTray;
+    }
+
+    WindowAtStart::Open
+}
+
 pub fn was_autostarted(arguments: &[String]) -> bool {
     arguments
         .iter()
@@ -75,10 +101,19 @@ pub fn sync_at_start(app: &AppHandle, store: &SettingsStore) -> Result<(), Strin
         return Ok(());
     }
 
-    let registration = read_registration(app)?;
-    let wants_autostart = store.get().starts_with_windows;
+    // what the player set isn't known yet, and the next start can still sync it
+    let settings = store.get();
+    if settings.is_unread {
+        return Ok(());
+    }
 
-    match startup_action(store.was_created_now(), wants_autostart, registration) {
+    let registration = read_registration(app)?;
+
+    match startup_action(
+        store.was_created_now(),
+        settings.starts_with_windows,
+        registration,
+    ) {
         StartupAction::Register => set_registration(app, true),
         StartupAction::Unregister => set_registration(app, false),
         StartupAction::AdoptSystemState => {
@@ -201,6 +236,20 @@ mod tests {
 
     fn arguments(values: &[&str]) -> Vec<String> {
         values.iter().map(|value| value.to_string()).collect()
+    }
+
+    #[test]
+    fn the_window_opens_for_a_click_and_after_an_update_only_to_sign_in() {
+        use WindowAtStart::{Open, OpenUnlessGameRuns, StayInTray};
+
+        assert_eq!(window_at_start(false, false, false), Open);
+        assert_eq!(window_at_start(false, false, true), Open);
+        assert_eq!(window_at_start(true, false, false), StayInTray);
+        assert_eq!(window_at_start(true, false, true), StayInTray);
+
+        assert_eq!(window_at_start(false, true, false), StayInTray);
+        assert_eq!(window_at_start(false, true, true), OpenUnlessGameRuns);
+        assert_eq!(window_at_start(true, true, true), OpenUnlessGameRuns);
     }
 
     #[test]

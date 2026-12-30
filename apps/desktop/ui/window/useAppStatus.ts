@@ -11,6 +11,8 @@ export type AppStatusState = {
   resumeOverlay: () => void
   changeOverlayPosition: (position: OverlayPosition) => void
   changeStartsWithWindows: (isEnabled: boolean) => void
+  changeUploadsMatches: (isEnabled: boolean) => void
+  changeUploadsCustomRooms: (isEnabled: boolean) => void
   minimize: () => void
   close: () => void
 }
@@ -34,11 +36,8 @@ export function useAppStatus(): AppStatusState {
   }, [])
 
   useEffect(() => follow<AppStatus>('app://status', 'get_app_status', showStatus), [showStatus])
+  useEffect(() => follow<Settings>('app://settings', 'get_settings', setSettings), [])
   useEffect(() => readTheClockOnFocus(setNowMs), [])
-
-  useEffect(() => {
-    void ask<Settings>('get_settings').then(keepSettings)
-  }, [keepSettings])
 
   const openProfile = useCallback((brawlhallaId: number) => {
     void ask('open_player_profile', { brawlhallaId })
@@ -62,6 +61,20 @@ export function useAppStatus(): AppStatusState {
     [keepSettings],
   )
 
+  const changeUploadsMatches = useCallback(
+    (isEnabled: boolean) => {
+      void ask<Settings>('set_uploads_matches', { isEnabled }).then(keepSettings)
+    },
+    [keepSettings],
+  )
+
+  const changeUploadsCustomRooms = useCallback(
+    (isEnabled: boolean) => {
+      void ask<Settings>('set_uploads_custom_rooms', { isEnabled }).then(keepSettings)
+    },
+    [keepSettings],
+  )
+
   const minimize = useCallback(() => {
     getCurrentWindow()
       .minimize()
@@ -80,6 +93,8 @@ export function useAppStatus(): AppStatusState {
     resumeOverlay,
     changeOverlayPosition,
     changeStartsWithWindows,
+    changeUploadsMatches,
+    changeUploadsCustomRooms,
     minimize,
     close,
   }
