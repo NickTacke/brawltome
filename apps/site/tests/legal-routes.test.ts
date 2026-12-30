@@ -41,6 +41,7 @@ describe('legal pages', () => {
     expect(text).toContain('the players you pin')
     expect(text).toContain('any themes you make')
     expect(text).toContain('the names of your API keys')
+    expect(text).toContain('the name of each PC')
   })
 
   test('cookies and storage name everything the site leaves in the browser', () => {
