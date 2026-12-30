@@ -1,6 +1,7 @@
 import { createPostgresAccounts, requireAccount } from '@brawltome/accounts'
 import type { DesktopLinkViewContract, SignedInPcContract } from '@brawltome/contracts'
 import {
+  approveDesktopLinkInputSchema,
   approvedDesktopLinkSchema,
   deniedDesktopLinkSchema,
   desktopLinkCodeInputSchema,
@@ -20,8 +21,8 @@ import { formatUserCode, parseUserCode } from '../domain/user-codes'
 const tags = ['accounts']
 
 function toLinkContract(link: LinkView): DesktopLinkViewContract {
-  if (link.status === 'expired') {
-    return { status: 'expired' }
+  if (link.status === 'expired' || link.status === 'takenByAnother') {
+    return { status: link.status }
   }
 
   const { status, userCode, deviceName, expiresAt } = link
@@ -49,11 +50,10 @@ export function createDesktopSignInProcedures({ database }: ModuleRuntime) {
     .input(desktopLinkCodeInputSchema)
     .output(desktopLinkViewSchema)
     .handler(async ({ context, input }) => {
-      await requireAccount(accounts, context.visitorSessionToken)
-
+      const { id: accountId } = await requireAccount(accounts, context.visitorSessionToken)
       const userCode = parseUserCode(input.code)
 
-      return toLinkContract(userCode ? await readLink(sql, userCode) : { status: 'expired' })
+      return toLinkContract(userCode ? await readLink(sql, { userCode, accountId }) : { status: 'expired' })
     })
 
   const approve = internalProcedure
@@ -64,11 +64,15 @@ export function createDesktopSignInProcedures({ database }: ModuleRuntime) {
       summary: 'Sign the Windows app in',
       tags,
     })
-    .input(desktopLinkCodeInputSchema)
+    .input(approveDesktopLinkInputSchema)
     .output(approvedDesktopLinkSchema)
     .handler(async ({ context, input }) => {
       const { id: accountId } = await requireAccount(accounts, context.visitorSessionToken)
       const userCode = parseUserCode(input.code)
+
+      if (input.accountId !== accountId) {
+        return { outcome: 'otherAccount' }
+      }
 
       return { outcome: userCode ? await approveLink(sql, { userCode, accountId }) : 'expired' }
     })

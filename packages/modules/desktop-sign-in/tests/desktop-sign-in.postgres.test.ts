@@ -79,11 +79,12 @@ describe.skipIf(!connectionString)('signing the app in', () => {
 
   describe('a link', () => {
     test('waits for ten minutes, with the name of the pc', async () => {
+      const accountId = await makeAccount()
       const { deviceSecret, userCode } = await desktop.startLink({ deviceName: ' ADA-PC ' })
 
       expect(await desktop.pollLink(deviceSecret)).toEqual({ status: 'waiting' })
 
-      expect(await readLink(database.sql, userCode)).toMatchObject({
+      expect(await readLink(database.sql, { userCode, accountId })).toMatchObject({
         status: 'waiting',
         userCode,
         deviceName: 'ADA-PC',
@@ -163,7 +164,7 @@ describe.skipIf(!connectionString)('signing the app in', () => {
 
       for (const { deviceSecret, userCode } of [waiting, approved]) {
         expect(await desktop.pollLink(deviceSecret)).toEqual({ status: 'expired' })
-        expect(await readLink(database.sql, userCode)).toEqual({ status: 'expired' })
+        expect(await readLink(database.sql, { userCode, accountId })).toEqual({ status: 'expired' })
         expect(await approveLink(database.sql, { userCode, accountId })).toBe('expired')
         expect(await denyLink(database.sql, { userCode, accountId })).toBe('expired')
       }
@@ -177,7 +178,7 @@ describe.skipIf(!connectionString)('signing the app in', () => {
 
       expect(await desktop.pollLink('a'.repeat(43))).toEqual({ status: 'expired' })
       expect(await desktop.pollLink('not a secret')).toEqual({ status: 'expired' })
-      expect(await readLink(database.sql, userCode)).toEqual({ status: 'expired' })
+      expect(await readLink(database.sql, { userCode, accountId })).toEqual({ status: 'expired' })
       expect(await approveLink(database.sql, { userCode, accountId })).toBe('expired')
     })
 
@@ -186,10 +187,27 @@ describe.skipIf(!connectionString)('signing the app in', () => {
       const second = await makeAccount()
       const { deviceSecret, userCode } = await approvedLink(first)
 
-      expect(await approveLink(database.sql, { userCode, accountId: second })).toBe('alreadyApproved')
-      expect(await denyLink(database.sql, { userCode, accountId: second })).toBe('alreadyApproved')
+      expect(await approveLink(database.sql, { userCode, accountId: second })).toBe('takenByAnother')
+      expect(await denyLink(database.sql, { userCode, accountId: second })).toBe('takenByAnother')
+      expect(await readLink(database.sql, { userCode, accountId: second })).toEqual({ status: 'takenByAnother' })
+      expect(await readLink(database.sql, { userCode, accountId: first })).toMatchObject({ status: 'approved' })
       expect(await desktop.pollLink(deviceSecret)).toMatchObject({ status: 'approved', account: { id: first } })
-      expect(await approveLink(database.sql, { userCode, accountId: first })).toBe('alreadyApproved')
+      expect(await approveLink(database.sql, { userCode, accountId: first })).toBe('approved')
+    })
+
+    test('still says that the app is signed in after its time', async () => {
+      const accountId = await makeAccount()
+      const { deviceSecret, userCode } = await approvedLink(accountId)
+
+      await desktop.pollLink(deviceSecret)
+      await endLinks()
+
+      expect(await readLink(database.sql, { userCode, accountId })).toMatchObject({ status: 'claimed' })
+      expect(await approveLink(database.sql, { userCode, accountId })).toBe('approved')
+
+      expect(await readLink(database.sql, { userCode, accountId: await makeAccount() })).toEqual({
+        status: 'takenByAnother',
+      })
     })
 
     test('can be taken back by who approved it, until the app has its token', async () => {

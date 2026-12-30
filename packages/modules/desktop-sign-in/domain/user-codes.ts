@@ -4,8 +4,8 @@ import { randomInt } from 'node:crypto'
 
 export type UserCode = string & { readonly brand: 'UserCode' }
 
-// no 0 and O, and no 1, I and L, which look alike
-const alphabet = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
+// no 0 and O, and no 1, I and L, which look alike. no E, as the site's router reads 234E-5678 in an address as a number
+const alphabet = 'ABCDFGHJKMNPQRSTUVWXYZ23456789'
 const codeLength = 8
 const codePattern = new RegExp(`^[${alphabet}]{${codeLength}}$`)
 

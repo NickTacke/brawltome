@@ -6,7 +6,7 @@ import { formatUserCode, generateUserCode, parseUserCode } from '../domain/user-
 describe('a user code', () => {
   test('is eight characters nobody mixes up', () => {
     for (let count = 0; count < 200; count++) {
-      expect(generateUserCode()).toMatch(/^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{8}$/)
+      expect(generateUserCode()).toMatch(/^[ABCDFGHJKMNPQRSTUVWXYZ23456789]{8}$/)
     }
   })
 
