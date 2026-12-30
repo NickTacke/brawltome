@@ -8,6 +8,15 @@ export type Account =
   | { state: 'waitingForApproval'; userCode: string }
   | { state: 'signedIn'; name: string; canUpload: boolean }
 
+export type NotSignedIn = Exclude<Account, { state: 'signedIn' }>
+
+export type AccountActions = {
+  // while one waits for its approval, this opens the browser again
+  onSignIn: () => void
+  onCancelSignIn: () => void
+  onSignOut: () => void
+}
+
 const problemTexts: Record<SignInProblem, string> = {
   cancelled: 'Cancelled in the browser',
   expired: 'The code ran out',

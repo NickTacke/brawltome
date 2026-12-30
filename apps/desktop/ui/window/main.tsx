@@ -24,12 +24,14 @@ function MainWindowPage() {
       status={app.status}
       settings={app.settings}
       account={account}
-      accountActions={accountActions}
+      {...accountActions}
       nowMs={app.nowMs}
       onOpenProfile={app.openProfile}
       onResume={app.resumeOverlay}
       onOverlayPositionChange={app.changeOverlayPosition}
       onStartsWithWindowsChange={app.changeStartsWithWindows}
+      onUploadsMatchesChange={app.changeUploadsMatches}
+      onUploadsCustomRoomsChange={app.changeUploadsCustomRooms}
       onMinimize={app.minimize}
       onClose={app.close}
     />

@@ -1,13 +1,14 @@
-//! The settings file: three fields in `settings.json` inside the app's config folder.
+//! The settings file: `settings.json` inside the app's config folder.
 
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::{Arc, Mutex, PoisonError};
 
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use tauri::State;
+use tokio::sync::watch;
 
 use crate::overlay_window::{OverlayPosition, OverlayWindow};
 
@@ -19,7 +20,8 @@ const TEMP_FILE_NAME: &str = "settings.json.tmp";
 pub struct Settings {
     pub overlay_position: OverlayPosition,
     pub starts_with_windows: bool,
-    /// matches from a queue always go up; a custom room is often a private one
+    pub uploads_matches: bool,
+    /// on their own, as a custom room is often a private one
     pub uploads_custom_rooms: bool,
 }
 
@@ -28,6 +30,7 @@ impl Default for Settings {
         Self {
             overlay_position: OverlayPosition::default(),
             starts_with_windows: true,
+            uploads_matches: true,
             uploads_custom_rooms: false,
         }
     }
@@ -35,7 +38,9 @@ impl Default for Settings {
 
 pub struct SettingsStore {
     path: PathBuf,
-    settings: Mutex<Settings>,
+    settings: watch::Sender<Settings>,
+    /// held through a write, so two updates can't write in the wrong order
+    writing: Mutex<()>,
     was_created_now: bool,
 }
 
@@ -62,7 +67,8 @@ impl SettingsStore {
 
         Self {
             path,
-            settings: Mutex::new(settings),
+            settings: watch::Sender::new(settings),
+            writing: Mutex::new(()),
             was_created_now,
         }
     }
@@ -73,27 +79,25 @@ impl SettingsStore {
     }
 
     pub fn get(&self) -> Settings {
-        self.lock().clone()
+        self.settings.borrow().clone()
+    }
+
+    /// follows every change
+    pub fn subscribe(&self) -> watch::Receiver<Settings> {
+        self.settings.subscribe()
     }
 
     /// changes, then writes a temp file and renames it over the old one
     pub fn update(&self, change: impl FnOnce(&mut Settings)) -> Result<Settings, String> {
-        // the lock is held through the write, so two updates can't write in the wrong order
-        let mut current = self.lock();
-        let mut changed = current.clone();
+        // a writer that panicked can't leave the settings half written: they are replaced whole
+        let _writing = self.writing.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut changed = self.get();
 
         change(&mut changed);
         write_settings(&self.path, &changed)?;
-        *current = changed.clone();
+        self.settings.send_replace(changed.clone());
 
         Ok(changed)
-    }
-
-    fn lock(&self) -> MutexGuard<'_, Settings> {
-        // a holder that panicked can't leave the settings half written: they are replaced whole
-        self.settings
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
     }
 }
 
@@ -121,6 +125,7 @@ fn parse_settings(text: &str) -> Settings {
     Settings {
         overlay_position: read_field(&file, "overlayPosition", defaults.overlay_position),
         starts_with_windows: read_field(&file, "startsWithWindows", defaults.starts_with_windows),
+        uploads_matches: read_field(&file, "uploadsMatches", defaults.uploads_matches),
         uploads_custom_rooms: read_field(
             &file,
             "uploadsCustomRooms",
@@ -171,6 +176,16 @@ pub fn set_overlay_position(
 }
 
 #[tauri::command]
+pub fn set_uploads_matches(
+    is_enabled: bool,
+    store: State<'_, SettingsStore>,
+) -> Result<Settings, String> {
+    store
+        .update(|settings| settings.uploads_matches = is_enabled)
+        .inspect_err(|error| log::warn!("set uploading of matches to {is_enabled}: {error}"))
+}
+
+#[tauri::command]
 pub fn set_uploads_custom_rooms(
     is_enabled: bool,
     store: State<'_, SettingsStore>,
@@ -191,6 +206,7 @@ mod tests {
     fn assert_defaults(settings: &Settings) {
         assert_eq!(settings.overlay_position, OverlayPosition::MiddleRight);
         assert!(settings.starts_with_windows);
+        assert!(settings.uploads_matches);
         assert!(!settings.uploads_custom_rooms);
     }
 
@@ -233,6 +249,7 @@ mod tests {
         store
             .update(|settings| {
                 settings.overlay_position = OverlayPosition::BottomRight;
+                settings.uploads_matches = false;
                 settings.uploads_custom_rooms = true;
             })
             .unwrap();
@@ -242,8 +259,23 @@ mod tests {
             reopened.get().overlay_position,
             OverlayPosition::BottomRight
         );
+        assert!(!reopened.get().uploads_matches);
         assert!(reopened.get().uploads_custom_rooms);
         assert!(!reopened.was_created_now());
+    }
+
+    #[test]
+    fn a_change_reaches_who_follows_the_settings() {
+        let directory = tempfile::tempdir().unwrap();
+        let store = SettingsStore::open(directory.path());
+        let mut followed = store.subscribe();
+
+        store
+            .update(|settings| settings.uploads_matches = false)
+            .unwrap();
+
+        assert!(followed.has_changed().unwrap());
+        assert!(!followed.borrow_and_update().uploads_matches);
     }
 
     #[test]

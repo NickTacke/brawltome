@@ -22,6 +22,7 @@ pub const POST_MATCH_VISIBLE_MS: u64 = 10_000;
 pub const CONNECTING_VISIBLE_MS: u64 = 30_000;
 pub const READY_VISIBLE_MS: u64 = 5_000;
 pub const UNSUPPORTED_VISIBLE_MS: u64 = 10_000;
+pub const SIGNED_OUT_VISIBLE_MS: u64 = 10_000;
 /// seen live, a lobby refresh lands 1 to 1.8 s after the first answer; the app asks only once more
 pub const REFRESH_REASK_DELAY_MS: u64 = 1_500;
 pub const RETRY_DELAYS_MS: [u64; 3] = [1_000, 2_000, 4_000];
@@ -60,6 +61,8 @@ pub enum Input {
         brawlhalla_id: u32,
     },
     OverlayPaused(bool),
+    /// whether nobody is signed in to BrawlTome
+    SignedOut(bool),
     UpdateStatusChanged(UpdateStatus),
     /// none when windows wouldn't give a reading; it comes back either way, so a match can't wait on it
     UsageSampled {
@@ -176,7 +179,14 @@ impl Session {
             Input::TimerFired { lobby_id, timer } => self.on_timer_fired(lobby_id, timer, now_ms),
             Input::RetryClicked => self.on_retry_clicked(),
             Input::ProfileClicked { brawlhalla_id } => self.on_profile_clicked(brawlhalla_id),
-            Input::OverlayPaused(is_paused) => self.on_overlay_paused(is_paused),
+            Input::OverlayPaused(is_paused) => {
+                self.status.is_overlay_paused = is_paused;
+                self.close_cards_if_off()
+            }
+            Input::SignedOut(is_signed_out) => {
+                self.status.is_signed_out = is_signed_out;
+                self.close_cards_if_off()
+            }
             Input::UpdateStatusChanged(update) => {
                 self.status.update = update;
                 Vec::new()
@@ -271,7 +281,7 @@ impl Session {
         let is_kept = self
             .valhallans_read_at_ms
             .is_some_and(|read_at_ms| now_ms.saturating_sub(read_at_ms) < VALHALLANS_KEPT_MS);
-        if is_kept {
+        if is_kept || self.status.is_signed_out {
             return None;
         }
 
@@ -327,6 +337,12 @@ impl Session {
             return Vec::new();
         }
 
+        // nothing else about the overlay matters until then
+        if self.status.is_signed_out {
+            let status = StatusView::SignedOut;
+            return self.show_notice(Card::Status { status }, SIGNED_OUT_VISIBLE_MS, true);
+        }
+
         self.show_notice(Card::Status { status }, visible_ms, true)
     }
 
@@ -364,7 +380,7 @@ impl Session {
 
         let was_loading = matches!(self.phase, Phase::Loading(_));
         let opponents = LobbyOpponents::read(snapshot, &self.valhallans)
-            .filter(|_| !self.status.is_overlay_paused);
+            .filter(|_| self.status.is_overlay_on());
 
         let Some(opponents) = opponents else {
             // the earlier preview never became a match, and this one isn't shown
@@ -543,9 +559,8 @@ impl Session {
         vec![Effect::OpenLinks(vec![profile_url(brawlhalla_id)])]
     }
 
-    fn on_overlay_paused(&mut self, is_paused: bool) -> Vec<Effect> {
-        self.status.is_overlay_paused = is_paused;
-        if !is_paused {
+    fn close_cards_if_off(&mut self) -> Vec<Effect> {
+        if self.status.is_overlay_on() {
             return Vec::new();
         }
 
@@ -665,7 +680,7 @@ impl Session {
             recent_match.rating_change = Some(card.rating_change);
         }
 
-        if self.status.is_overlay_paused {
+        if !self.status.is_overlay_on() {
             return Vec::new();
         }
 
@@ -1971,6 +1986,38 @@ mod tests {
         ];
         assert_eq!(paused, expected);
         assert!(loading_session.status().is_overlay_paused);
+    }
+
+    #[test]
+    fn a_signed_out_overlay_only_asks_to_sign_in() {
+        let mut session = Session::new();
+        session.handle(Input::SignedOut(true), 0);
+
+        let found = session.handle(detection(Event::GameFound { process_id: 7 }), 1_000);
+        let queued = session.handle(detection(Event::Queueing), 20_000);
+        let started = session.handle(started(ranked_1v1()), 30_000);
+
+        assert_eq!(status_of(shown(&found)[0]), &StatusView::SignedOut);
+        assert!(!queued.contains(&Effect::ReadValhallans));
+        assert_eq!(shown(&started).len(), 0);
+        assert_eq!(lookups(&started).len(), 0);
+        assert!(session.status().is_match_running);
+    }
+
+    #[test]
+    fn signing_out_closes_the_cards_and_signing_in_brings_the_next_ones() {
+        let mut session = Session::new();
+        start(&mut session, ranked_1v1(), 0);
+
+        let signed_out = session.handle(Input::SignedOut(true), 1_000);
+        assert!(signed_out.contains(&Effect::HideCards));
+        assert!(signed_out.contains(&Effect::DropLobbyWork));
+
+        session.handle(detection(Event::MatchEnded), 100_000);
+        session.handle(Input::SignedOut(false), 110_000);
+        let next = session.handle(started(ranked_1v1()), 120_000);
+        assert_eq!(shown(&next).len(), 1);
+        assert_eq!(lookups(&next).len(), 1);
     }
 
     #[test]

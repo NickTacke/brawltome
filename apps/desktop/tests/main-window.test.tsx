@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { AccountRow } from '../ui/window/AccountRow'
-import type { Account } from '../ui/window/account'
+import type { Account, NotSignedIn } from '../ui/window/account'
 import { createClickGuard } from '../ui/window/account'
 import type { AppStatus, OverlayPosition, Settings } from '../ui/window/app-status'
 import type { MainWindowProps } from '../ui/window/MainWindow'
@@ -11,16 +11,22 @@ import { MainWindow } from '../ui/window/MainWindow'
 import { menuAction, spotGroups, spotLabel } from '../ui/window/overlay-spots'
 import { PositionPicker } from '../ui/window/PositionPicker'
 import { RecentMatches } from '../ui/window/RecentMatches'
-import { SettingsSection } from '../ui/window/SettingsSection'
+import { ToggleRow } from '../ui/window/SettingsSection'
+import { SignInPanel } from '../ui/window/SignInPanel'
 import { percentText } from '../ui/window/usage-format'
 import { elementWithClass, partOf, textOf } from './markup'
 
 // twelve minutes after the newest match in the ready fixture
 const NOW_MS = 2_520_000
 
-const signedOut: Account = { state: 'signedOut', problem: null }
+const signedIn: Account = { state: 'signedIn', name: 'Ada', canUpload: true }
 
-const settings: Settings = { overlayPosition: 'middleRight', startsWithWindows: true }
+const settings: Settings = {
+  overlayPosition: 'middleRight',
+  startsWithWindows: true,
+  uploadsMatches: true,
+  uploadsCustomRooms: false,
+}
 
 function fixture(name: string): AppStatus {
   const file = path.join(import.meta.dir, 'fixtures', `app-status-${name}.json`)
@@ -35,13 +41,17 @@ function render(status: AppStatus, overrides: Partial<MainWindowProps> = {}): st
     <MainWindow
       status={status}
       settings={settings}
-      account={signedOut}
-      accountActions={{ onSignIn: ignore, onCancelSignIn: ignore, onSignOut: ignore }}
+      account={signedIn}
+      onSignIn={ignore}
+      onCancelSignIn={ignore}
+      onSignOut={ignore}
       nowMs={NOW_MS}
       onOpenProfile={ignore}
       onResume={ignore}
       onOverlayPositionChange={ignore}
       onStartsWithWindowsChange={ignore}
+      onUploadsMatchesChange={ignore}
+      onUploadsCustomRoomsChange={ignore}
       onMinimize={ignore}
       onClose={ignore}
       {...overrides}
@@ -176,25 +186,35 @@ describe('main window', () => {
     expect(settingsPart).not.toContain('role="listbox"')
   })
 
-  test('draws the start with Windows toggle in its stored state', () => {
-    const on = partOf(render(fixture('ready')), 'toggle')
-    const off = partOf(render(fixture('ready'), { settings: { ...settings, startsWithWindows: false } }), 'toggle')
+  // each switch by its label, and whether it is on
+  function switches(html: string): Record<string, string> {
+    const found = html.matchAll(/role="switch"[^>]*aria-label="([^"]*)" aria-checked="([^"]*)"( disabled)?/g)
 
-    expect(on).toContain('aria-label="Start with Windows"')
-    expect(on).toContain('aria-checked="true"')
-    expect(off).toContain('aria-checked="false"')
+    return Object.fromEntries([...found].map(([, label, isOn, disabled]) => [label, `${isOn}${disabled ?? ''}`]))
+  }
+
+  test('draws each switch in its stored state', () => {
+    expect(switches(render(fixture('ready')))).toEqual({
+      'Upload my matches': 'true',
+      'Custom rooms too': 'false',
+      'Start with Windows': 'true',
+    })
   })
 
-  test('the toggle asks for the opposite of its stored state', () => {
-    const asked: boolean[] = []
-
-    const section = SettingsSection({
-      settings,
-      onOverlayPositionChange: () => {},
-      onStartsWithWindowsChange: (isOn) => asked.push(isOn),
+  test('custom rooms wait for uploading to be on', () => {
+    const html = render(fixture('ready'), {
+      settings: { ...settings, uploadsMatches: false, uploadsCustomRooms: true },
     })
 
-    elementWithClass(section, 'toggle')?.onClick?.()
+    expect(switches(html)).toMatchObject({ 'Upload my matches': 'false', 'Custom rooms too': 'false disabled' })
+  })
+
+  test('a switch asks for the opposite of its stored state', () => {
+    const asked: boolean[] = []
+
+    const row = ToggleRow({ label: 'Start with Windows', isOn: true, onChange: (isOn) => asked.push(isOn) })
+
+    elementWithClass(row, 'toggle')?.onClick?.()
 
     expect(asked).toEqual([false])
   })
@@ -207,27 +227,41 @@ describe('main window', () => {
 })
 
 describe('account', () => {
-  function rowText(account: Account): string {
-    return textOf(partOf(render(fixture('ready'), { account }), 'account-row'))
-  }
-
   // the rust tests compare against the same file
-  test('has words for every state the app sends', () => {
-    const file = path.join(import.meta.dir, 'fixtures', 'account-states.json')
-    const accounts: Account[] = JSON.parse(readFileSync(file, 'utf8'))
+  const accounts: Account[] = JSON.parse(
+    readFileSync(path.join(import.meta.dir, 'fixtures', 'account-states.json'), 'utf8'),
+  )
 
-    expect(accounts.map(rowText)).toEqual([
-      'Upload my matchesSign in',
-      'Upload my matchesCancelled in the browserSign in',
-      'Upload my matchesThe code ran outSign in',
-      'Upload my matchesNo connection to BrawlTomeSign in',
-      'Upload my matchesCouldn&#x27;t sign in, try again in a minuteSign in',
-      'Upload my matchesUpdate first, with Brawlhalla closedSign in',
-      'Upload my matchesYou were signed outSign in',
+  const notSignedIn = accounts.filter((account): account is NotSignedIn => account.state !== 'signedIn')
+
+  test('has words for every state before someone is signed in', () => {
+    const panels = notSignedIn.map((account) => textOf(partOf(render(fixture('ready'), { account }), 'sign-in')))
+
+    expect(panels).toEqual([
+      'Sign in to use the overlaySign in',
+      'Sign in to use the overlayCancelled in the browserSign in',
+      'Sign in to use the overlayThe code ran outSign in',
+      'Sign in to use the overlayNo connection to BrawlTomeSign in',
+      'Sign in to use the overlayCouldn&#x27;t sign in, try again in a minuteSign in',
+      'Sign in to use the overlayUpdate first, with Brawlhalla closedSign in',
+      'Sign in to use the overlayYou were signed outSign in',
       'Opening your browserCancel',
       'Approve in your browserABCD-2345Open againCancel',
-      'AdaSigned inSign out',
     ])
+  })
+
+  test('nothing of the overlay shows until someone is signed in, except that matches go up', () => {
+    for (const account of notSignedIn) {
+      const html = render(fixture('ready'), { account })
+
+      expect(html).not.toContain('Shinigami')
+      expect(html).not.toContain('Overlay spot')
+      expect(textOf(partOf(html, 'settings'))).toBe('Upload my matches')
+    }
+  })
+
+  test('names who is signed in above the settings', () => {
+    expect(textOf(partOf(render(fixture('ready')), 'account-row'))).toBe('AdaSigned inSign out')
   })
 
   test('the second click of a double click does not press the next button', () => {
@@ -249,22 +283,20 @@ describe('account', () => {
     expect(clicks).toEqual(['sign in', 'cancel'])
   })
 
-  test('each button asks for its own action', () => {
+  test('each step asks for its own action', () => {
     const asked: string[] = []
 
-    const actions = {
-      onSignIn: () => asked.push('sign in'),
-      onCancelSignIn: () => asked.push('cancel'),
-      onSignOut: () => asked.push('sign out'),
-    }
+    const actions = { onSignIn: () => asked.push('sign in'), onCancelSignIn: () => asked.push('cancel') }
 
-    const accounts: Account[] = [signedOut, { state: 'starting' }, { state: 'signedIn', name: 'Ada', canUpload: true }]
+    const pressFirst = (element: Parameters<typeof elementWithClass>[0]) =>
+      elementWithClass(element, 'text-button')?.onClick?.()
 
-    for (const account of accounts) {
-      elementWithClass(AccountRow({ account, ...actions }), 'text-button')?.onClick?.()
-    }
+    pressFirst(SignInPanel({ account: { state: 'signedOut', problem: null }, ...actions }))
+    pressFirst(SignInPanel({ account: { state: 'starting' }, ...actions }))
+    pressFirst(SignInPanel({ account: { state: 'waitingForApproval', userCode: 'ABCD-2345' }, ...actions }))
+    pressFirst(AccountRow({ name: 'Ada', onSignOut: () => asked.push('sign out') }))
 
-    expect(asked).toEqual(['sign in', 'cancel', 'sign out'])
+    expect(asked).toEqual(['sign in', 'cancel', 'sign in', 'sign out'])
   })
 })
 

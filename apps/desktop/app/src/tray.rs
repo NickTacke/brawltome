@@ -36,8 +36,12 @@ pub fn tray_effect(menu_id: &str, is_overlay_paused: bool) -> TrayEffect {
     }
 }
 
-/// the most pressing state wins: paused, then an update the service demands, then an unknown patch
+/// the most pressing state wins: nobody signed in, paused, then an update the service demands, then an unknown patch
 pub fn tray_tooltip(status: &AppStatus) -> String {
+    if status.is_signed_out {
+        return "BrawlTome: sign in to use the overlay".to_string();
+    }
+
     if status.is_overlay_paused {
         return "BrawlTome: overlay paused".to_string();
     }
@@ -207,5 +211,11 @@ mod tests {
 
         status.is_overlay_paused = true;
         assert_eq!(tray_tooltip(&status), "BrawlTome: overlay paused");
+
+        status.is_signed_out = true;
+        assert_eq!(
+            tray_tooltip(&status),
+            "BrawlTome: sign in to use the overlay"
+        );
     }
 }

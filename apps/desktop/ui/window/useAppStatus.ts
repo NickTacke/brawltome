@@ -11,6 +11,8 @@ export type AppStatusState = {
   resumeOverlay: () => void
   changeOverlayPosition: (position: OverlayPosition) => void
   changeStartsWithWindows: (isEnabled: boolean) => void
+  changeUploadsMatches: (isEnabled: boolean) => void
+  changeUploadsCustomRooms: (isEnabled: boolean) => void
   minimize: () => void
   close: () => void
 }
@@ -62,6 +64,20 @@ export function useAppStatus(): AppStatusState {
     [keepSettings],
   )
 
+  const changeUploadsMatches = useCallback(
+    (isEnabled: boolean) => {
+      void ask<Settings>('set_uploads_matches', { isEnabled }).then(keepSettings)
+    },
+    [keepSettings],
+  )
+
+  const changeUploadsCustomRooms = useCallback(
+    (isEnabled: boolean) => {
+      void ask<Settings>('set_uploads_custom_rooms', { isEnabled }).then(keepSettings)
+    },
+    [keepSettings],
+  )
+
   const minimize = useCallback(() => {
     getCurrentWindow()
       .minimize()
@@ -80,6 +96,8 @@ export function useAppStatus(): AppStatusState {
     resumeOverlay,
     changeOverlayPosition,
     changeStartsWithWindows,
+    changeUploadsMatches,
+    changeUploadsCustomRooms,
     minimize,
     close,
   }

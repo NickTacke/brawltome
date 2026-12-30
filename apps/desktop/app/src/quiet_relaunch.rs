@@ -1,4 +1,4 @@
-//! A marker the updater leaves before the installer restarts the app, so that restart keeps the window closed.
+//! A marker the updater leaves before the installer restarts the app, so that restart can keep the window closed.
 
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};

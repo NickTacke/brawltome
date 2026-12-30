@@ -30,12 +30,13 @@ use std::time::SystemTime;
 use brawltome_detection::Event;
 use tauri::{AppHandle, Manager, RunEvent};
 use tauri_plugin_opener::OpenerExt;
-use tokio::sync::mpsc;
+use tokio::sync::{mpsc, watch};
 
-use account::{AccountClient, AccountHandle, AccountPorts};
-use autostart::was_autostarted;
+use account::{AccountClient, AccountHandle, AccountPorts, AccountState};
+use autostart::{opens_window, was_autostarted};
 use lobby_client::LobbyClient;
 use overlay_window::{OverlayPosition, OverlayWindow};
+use session::Input;
 use session_runner::{LinkOpener, OverlaySurface, SessionHandle};
 use settings::SettingsStore;
 use uploads::{UploadClient, UploadPorts};
@@ -100,6 +101,7 @@ pub fn run() {
             overlay_window::retry_lookup,
             settings::get_settings,
             settings::set_overlay_position,
+            settings::set_uploads_matches,
             settings::set_uploads_custom_rooms,
             autostart::set_starts_with_windows,
             main_window::get_app_status,
@@ -137,7 +139,11 @@ pub fn run() {
             let launch_arguments: Vec<String> = std::env::args().collect();
             // the marker is taken at every start, so a stale one can't close the window of a later start
             let is_restart_after_update = is_restart_after_update(app.handle());
-            let should_open = !was_autostarted(&launch_arguments) && !is_restart_after_update;
+            let should_open = opens_window(
+                was_autostarted(&launch_arguments),
+                is_restart_after_update,
+                is_signed_out(&app.state::<AccountHandle>().state().borrow()),
+            );
             start_main_window(app.handle(), should_open);
 
             // Open devtools automatically in dev builds. Tauri compiles devtools
@@ -230,9 +236,29 @@ fn start_account(app: &AppHandle) -> Result<(), String> {
     });
 
     account::forward_state(app, account.state());
+    tokio::spawn(report_sign_in(
+        account.state(),
+        app.state::<SessionHandle>().inner().clone(),
+    ));
     app.manage(account);
 
     Ok(())
+}
+
+/// the overlay needs an account, so the session follows whether there is one
+async fn report_sign_in(mut account: watch::Receiver<AccountState>, session: SessionHandle) {
+    loop {
+        let is_signed_out = is_signed_out(&account.borrow_and_update());
+        session.send(Input::SignedOut(is_signed_out));
+
+        if account.changed().await.is_err() {
+            return;
+        }
+    }
+}
+
+fn is_signed_out(account: &AccountState) -> bool {
+    !matches!(account, AccountState::SignedIn { .. })
 }
 
 /// between matches only, for a player who is signed in
@@ -247,7 +273,6 @@ fn start_uploads(app: &AppHandle) -> Result<(), String> {
         .path()
         .app_local_data_dir()
         .map_err(|error| format!("find the folder for the uploads list: {error}"))?;
-    let settings_app = app.clone();
 
     let runtime = tauri::async_runtime::handle();
     let _runtime_context = runtime.inner().enter();
@@ -257,18 +282,13 @@ fn start_uploads(app: &AppHandle) -> Result<(), String> {
         app_status: app.state::<SessionHandle>().status(),
         folder: home.join(REPLAYS_FOLDER),
         queue_path: data_directory.join("uploads.json"),
-        uploads_custom_rooms: Arc::new(move || {
-            settings_app
-                .state::<SettingsStore>()
-                .get()
-                .uploads_custom_rooms
-        }),
+        settings: app.state::<SettingsStore>().subscribe(),
     });
 
     Ok(())
 }
 
-/// the installer's restart after a background update, which keeps the window in the tray
+/// the installer's restart after a background update
 fn is_restart_after_update(app: &AppHandle) -> bool {
     let Some(directory) = quiet_relaunch::directory(app) else {
         return false;
@@ -277,7 +297,7 @@ fn is_restart_after_update(app: &AppHandle) -> bool {
     quiet_relaunch::take(&directory, SystemTime::now())
 }
 
-/// the window follows the session's status; a start at login or after an update doesn't build it at all
+/// the window follows the session's status; a start that doesn't show it doesn't build it at all
 fn start_main_window(app: &AppHandle, should_open: bool) {
     let status = app.state::<SessionHandle>().status();
 

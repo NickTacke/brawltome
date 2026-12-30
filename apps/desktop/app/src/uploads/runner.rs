@@ -1,4 +1,4 @@
-//! scans the folder and sends what it finds, one replay at a time, whenever a player is signed in and no match runs
+//! scans the folder and sends what it finds, one replay at a time, whenever a signed-in player wants it and no match runs
 
 use std::io;
 use std::path::PathBuf;
@@ -14,6 +14,7 @@ use super::replay_file::{read_replay_kind, ReplayKind, UnreadableReplay};
 use super::replay_folder::find_replays;
 use crate::account::{AccountCommand, AccountHandle, AccountState, Token};
 use crate::app_status::AppStatus;
+use crate::settings::Settings;
 
 /// detection needs a moment after the start to say that a match runs already
 const FIRST_LOOK_HOLD_OFF: Duration = Duration::from_secs(10);
@@ -70,7 +71,7 @@ pub struct UploadPorts<A> {
     pub folder: PathBuf,
     /// where the list of replays is kept
     pub queue_path: PathBuf,
-    pub uploads_custom_rooms: Arc<dyn Fn() -> bool + Send + Sync>,
+    pub settings: watch::Receiver<Settings>,
 }
 
 /// runs for as long as the app does
@@ -78,6 +79,7 @@ pub fn spawn<A: UploadApi>(ports: UploadPorts<A>) {
     let gate = Gate {
         account: ports.account.state(),
         app_status: ports.app_status.clone(),
+        settings: ports.settings.clone(),
         opens_at: Instant::now() + FIRST_LOOK_HOLD_OFF,
     };
     let uploader = Uploader {
@@ -105,6 +107,7 @@ async fn run<A: UploadApi>(mut uploader: Uploader<A>, mut gate: Gate) {
 struct Gate {
     account: watch::Receiver<AccountState>,
     app_status: watch::Receiver<AppStatus>,
+    settings: watch::Receiver<Settings>,
     opens_at: Instant,
 }
 
@@ -123,14 +126,20 @@ impl Gate {
             let changed = tokio::select! {
                 changed = self.account.changed() => changed,
                 changed = self.app_status.changed() => changed,
+                changed = self.settings.changed() => changed,
                 () = sleep_until(self.opens_at), if !is_open => Ok(()),
             };
             changed.ok()?;
         }
     }
 
-    /// what a player plays counts from the moment they are signed in, also during a match
+    /// what a player plays counts from the moment they are signed in with uploading on, also during a match
     fn follow_account(&mut self, queue: &mut UploadQueue) -> Option<Token> {
+        if !self.settings.borrow_and_update().uploads_matches {
+            queue.clear();
+            return None;
+        }
+
         match &*self.account.borrow_and_update() {
             AccountState::SignedIn { token, .. } => {
                 queue.begin(epoch_ms_now());
@@ -156,6 +165,7 @@ impl Gate {
         tokio::select! {
             _ = self.account.wait_for(is_other_account) => {}
             _ = self.app_status.wait_for(|status| !status.is_free_for_work()) => {}
+            _ = self.settings.wait_for(|settings| !settings.uploads_matches) => {}
         }
     }
 }
@@ -248,7 +258,7 @@ impl<A: UploadApi> Uploader<A> {
 
     fn accept(&mut self, replay: &QueuedReplay, bytes: Vec<u8>) -> Option<ReplayToSend> {
         match read_replay_kind(&bytes) {
-            Ok(ReplayKind::CustomRoom) if !(self.ports.uploads_custom_rooms)() => {
+            Ok(ReplayKind::CustomRoom) if !self.takes_custom_rooms() => {
                 self.leave_out(replay, "it is from a custom room");
             }
             Ok(ReplayKind::Queue | ReplayKind::CustomRoom) => {
@@ -264,6 +274,10 @@ impl<A: UploadApi> Uploader<A> {
         }
 
         None
+    }
+
+    fn takes_custom_rooms(&self) -> bool {
+        self.ports.settings.borrow().uploads_custom_rooms
     }
 
     fn read_again_later(&mut self, replay: &QueuedReplay) {
@@ -360,7 +374,6 @@ fn epoch_ms_now() -> u64 {
 #[cfg(test)]
 mod tests {
     use std::collections::{HashMap, VecDeque};
-    use std::sync::atomic::{AtomicBool, Ordering};
     use std::sync::Mutex;
 
     use tokio::sync::mpsc;
@@ -441,7 +454,7 @@ mod tests {
         account: watch::Sender<AccountState>,
         account_commands: mpsc::UnboundedReceiver<AccountCommand>,
         app_status: watch::Sender<AppStatus>,
-        uploads_custom_rooms: Arc<AtomicBool>,
+        settings: watch::Sender<Settings>,
     }
 
     impl Harness {
@@ -459,8 +472,7 @@ mod tests {
             let (account, account_state) = watch::channel(signed_in());
             let (command_sender, account_commands) = mpsc::unbounded_channel();
             let (app_status, app_status_receiver) = watch::channel(AppStatus::default());
-            let uploads_custom_rooms = Arc::new(AtomicBool::new(false));
-            let is_on = Arc::clone(&uploads_custom_rooms);
+            let (settings, settings_receiver) = watch::channel(Settings::default());
 
             spawn(UploadPorts {
                 api: Arc::clone(&api),
@@ -468,7 +480,7 @@ mod tests {
                 app_status: app_status_receiver,
                 folder: directory.path().to_path_buf(),
                 queue_path: directory.path().join("uploads.json"),
-                uploads_custom_rooms: Arc::new(move || is_on.load(Ordering::Relaxed)),
+                settings: settings_receiver,
             });
 
             Self {
@@ -477,7 +489,7 @@ mod tests {
                 account,
                 account_commands,
                 app_status,
-                uploads_custom_rooms,
+                settings,
             }
         }
 
@@ -572,11 +584,30 @@ mod tests {
 
         app.write("before.replay", &custom_room());
         seconds(600).await;
-        app.uploads_custom_rooms.store(true, Ordering::Relaxed);
+        app.settings
+            .send_modify(|settings| settings.uploads_custom_rooms = true);
         app.write("after.replay", &custom_room());
         seconds(600).await;
 
         assert_eq!(app.calls(), ["send after.replay"]);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn matches_played_with_uploading_off_stay_out_for_good() {
+        let app = Harness::start(FakeApi::default()).await;
+
+        app.settings
+            .send_modify(|settings| settings.uploads_matches = false);
+        seconds(1).await;
+        app.write("off.replay", &ranked());
+        seconds(3_600).await;
+        assert_eq!(app.calls(), [""; 0]);
+        assert!(!app.directory.path().join("uploads.json").exists());
+
+        app.settings
+            .send_modify(|settings| settings.uploads_matches = true);
+        seconds(1).await;
+        assert!(app.directory.path().join("uploads.json").exists());
     }
 
     #[tokio::test(start_paused = true)]

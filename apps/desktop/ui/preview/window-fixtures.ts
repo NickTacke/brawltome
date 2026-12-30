@@ -103,6 +103,7 @@ export function windowVariantCells(): WindowCell[] {
     cell('Browser about to open', evening, { state: 'starting' }),
     cell('Waiting for approval', evening, { state: 'waitingForApproval', userCode: 'ABCD-2345' }),
     cell('Cancelled on the page', evening, { state: 'signedOut', problem: 'cancelled' }),
+    cell('Offline while signing in', evening, { state: 'signedOut', problem: 'unavailable' }),
     cell('Long account name', evening, {
       state: 'signedIn',
       name: 'the longest name anyone ever had on Discord',

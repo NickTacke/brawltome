@@ -9,6 +9,10 @@ function render(status: StatusView): string {
 }
 
 describe('status card', () => {
+  test('without an account it asks to sign in', () => {
+    expect(textOf(render({ state: 'signedOut' }))).toBe('BrawlTomeSign in to use the overlay')
+  })
+
   test('connecting spins until the app can read the game', () => {
     const html = render({ state: 'connecting' })
 

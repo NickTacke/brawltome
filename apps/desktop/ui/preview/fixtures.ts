@@ -209,6 +209,7 @@ export function tierCells(): StateCell[] {
 
 export function statusCells(): StateCell[] {
   const statuses: Array<{ title: string; status: StatusView }> = [
+    { title: 'No BrawlTome account', status: { state: 'signedOut' } },
     { title: 'Connecting', status: { state: 'connecting' } },
     { title: 'Ready', status: { state: 'ready', patch: '11.01' } },
     { title: 'Not signed in', status: { state: 'accountNotFound' } },

@@ -55,6 +55,20 @@ pub fn startup_action(
     StartupAction::Unregister
 }
 
+/// whether this start shows the main window: a click does, a login stays in the tray. so does the installer's restart
+/// after an update, whose arguments are the ones from before it, unless the player has yet to sign in
+pub fn opens_window(
+    is_autostart: bool,
+    is_restart_after_update: bool,
+    is_signed_out: bool,
+) -> bool {
+    if is_restart_after_update {
+        return is_signed_out;
+    }
+
+    !is_autostart
+}
+
 pub fn was_autostarted(arguments: &[String]) -> bool {
     arguments
         .iter()
@@ -201,6 +215,17 @@ mod tests {
 
     fn arguments(values: &[&str]) -> Vec<String> {
         values.iter().map(|value| value.to_string()).collect()
+    }
+
+    #[test]
+    fn the_window_opens_for_a_click_and_after_an_update_only_to_sign_in() {
+        assert!(opens_window(false, false, false));
+        assert!(!opens_window(true, false, false));
+        assert!(!opens_window(true, false, true));
+
+        assert!(!opens_window(false, true, false));
+        assert!(opens_window(false, true, true));
+        assert!(opens_window(true, true, true));
     }
 
     #[test]

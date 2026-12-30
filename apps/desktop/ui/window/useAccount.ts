@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { AccountActions } from './AccountRow'
-import type { Account } from './account'
+import type { Account, AccountActions } from './account'
 import { createClickGuard } from './account'
 import { ask, follow } from './app-bridge'
 

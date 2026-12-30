@@ -158,6 +158,9 @@ pub struct AppStatus {
     pub service: ServiceStatus,
     pub update: UpdateStatus,
     pub is_overlay_paused: bool,
+    /// the overlay stays off without a BrawlTome account; the page reads the account itself
+    #[serde(skip)]
+    pub is_signed_out: bool,
     /// also one the app has no cards for
     pub is_match_running: bool,
     #[serde(skip)]
@@ -178,6 +181,11 @@ impl AppStatus {
         }
 
         self.detection == DetectionStatus::Ready && !self.is_match_loading && !self.is_match_running
+    }
+
+    /// whether a lobby gets its cards and a match its result
+    pub fn is_overlay_on(&self) -> bool {
+        !self.is_overlay_paused && !self.is_signed_out
     }
 }
 
