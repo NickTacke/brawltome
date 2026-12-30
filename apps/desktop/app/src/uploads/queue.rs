@@ -1,11 +1,13 @@
 //! the replays since sign-in and how far each has come, kept on disk so a restart goes on where it stopped
 
+use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 use tokio::time::Instant;
 
+use super::clock::epoch_ms_now;
 use super::replay_folder::FoundReplay;
 
 /// finished ones are only kept so the folder's scan doesn't take them for new
@@ -14,6 +16,9 @@ const REPLAYS_LEFT_AFTER_CLEANUP: usize = 200;
 
 /// the server reads this many of an account at most, times two
 const MAX_BEING_READ: usize = 10;
+
+/// a changed clock can't hold a replay back for longer
+const MAX_HOLD: Duration = Duration::from_secs(24 * 3_600);
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(
@@ -57,10 +62,13 @@ pub struct QueuedReplay {
     /// how often its next step was put off
     #[serde(skip)]
     pub delays: u32,
-    /// how often the server couldn't take it yet
-    #[serde(skip)]
-    pub refusals: u32,
-    /// none is right away, as after a restart
+    /// how often it couldn't be taken in yet and was held back
+    #[serde(default)]
+    pub holds: u32,
+    /// kept for after a restart, as `due_at` can't be
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    held_until_ms: Option<u64>,
+    /// none is right away
     #[serde(skip)]
     pub due_at: Option<Instant>,
 }
@@ -70,6 +78,10 @@ impl QueuedReplay {
         self.file_name == found.file_name
             && self.modified_ms == found.modified_ms
             && self.size_bytes == found.size_bytes
+    }
+
+    fn is_being_read(&self) -> bool {
+        matches!(self.state, ReplayState::Sent { .. })
     }
 
     fn is_due(&self, now: Instant) -> bool {
@@ -90,19 +102,55 @@ pub struct UploadQueue {
     path: PathBuf,
     /// none while nobody is signed in
     file: Option<QueueFile>,
+    /// something held the file open at the start, so what is in it isn't known yet
+    is_unread: bool,
 }
 
 impl UploadQueue {
     pub fn open(path: PathBuf) -> Self {
-        let file = read_file(&path);
+        let mut queue = Self {
+            path,
+            file: None,
+            is_unread: true,
+        };
+        queue.read();
 
-        Self { path, file }
+        queue
+    }
+
+    fn read(&mut self) {
+        match std::fs::read_to_string(&self.path) {
+            Ok(text) => self.file = parse_file(&text, &self.path),
+            Err(error) if error.kind() == ErrorKind::NotFound => {}
+            Err(error) => {
+                log::warn!("read the uploads list {}: {error}", self.path.display());
+                return;
+            }
+        }
+
+        self.is_unread = false;
     }
 
     /// takes in what is played from now on, unless it already does since an earlier start
     pub fn begin(&mut self, now_ms: u64) {
-        if self.file.is_some() {
+        if self.is_unread {
+            self.read();
+        }
+        if self.is_unread {
             return;
+        }
+
+        // a start in the future comes from a clock that was set back since
+        let has_begun = self
+            .file
+            .as_ref()
+            .is_some_and(|file| file.since_ms <= now_ms);
+        if has_begun {
+            return;
+        }
+        if let Some(file) = &mut self.file {
+            file.since_ms = now_ms;
+            return self.save();
         }
 
         self.file = Some(QueueFile {
@@ -114,10 +162,11 @@ impl UploadQueue {
 
     /// the next account starts with nothing of the last one
     pub fn clear(&mut self) {
-        if self.file.take().is_none() {
+        if self.file.take().is_none() && !self.is_unread {
             return;
         }
 
+        self.is_unread = false;
         if let Err(error) = std::fs::remove_file(&self.path) {
             log::warn!("remove the uploads list {}: {error}", self.path.display());
         }
@@ -156,7 +205,8 @@ impl UploadQueue {
                 size_bytes: found.size_bytes,
                 state: ReplayState::Waiting,
                 delays: 0,
-                refusals: 0,
+                holds: 0,
+                held_until_ms: None,
                 due_at: None,
             });
         }
@@ -168,12 +218,11 @@ impl UploadQueue {
     /// what to do next: ask after a sent one first, then send the newest, as that is the match just played
     pub fn next_due(&self, now: Instant) -> Option<QueuedReplay> {
         let mut due = self.replays().iter().filter(|replay| replay.is_due(now));
-        let is_sent = |replay: &&QueuedReplay| matches!(replay.state, ReplayState::Sent { .. });
 
         due.clone()
-            .find(is_sent)
+            .find(|replay| replay.is_being_read())
             .or_else(|| {
-                let can_send = self.being_read() < MAX_BEING_READ;
+                let can_send = self.can_send();
                 due.rfind(|replay| can_send && replay.state == ReplayState::Waiting)
             })
             .cloned()
@@ -181,9 +230,15 @@ impl UploadQueue {
 
     /// when the next one is due, for a queue in which none is now
     pub fn next_due_at(&self) -> Option<Instant> {
+        // while no more may be sent, a waiting one can't be due
+        let can_send = self.can_send();
+        let can_move = |replay: &&QueuedReplay| {
+            replay.is_being_read() || can_send && replay.state == ReplayState::Waiting
+        };
+
         self.replays()
             .iter()
-            .filter(|replay| !replay.state.is_finished())
+            .filter(can_move)
             .filter_map(|replay| replay.due_at)
             .min()
     }
@@ -192,6 +247,7 @@ impl UploadQueue {
         self.change(replay, |kept| {
             kept.state = state;
             kept.delays = 0;
+            kept.held_until_ms = None;
             kept.due_at = None;
         });
         self.save();
@@ -204,11 +260,15 @@ impl UploadQueue {
         });
     }
 
-    pub fn send_again_after(&mut self, replay: &QueuedReplay, wait: Duration) {
+    /// sent again after a wait that a restart doesn't end
+    pub fn hold(&mut self, replay: &QueuedReplay, wait: Duration) {
+        let wait_ms = u64::try_from(wait.as_millis()).unwrap_or(u64::MAX);
+
         self.change(replay, |kept| {
             kept.state = ReplayState::Waiting;
             kept.delays = 0;
-            kept.refusals += 1;
+            kept.holds += 1;
+            kept.held_until_ms = Some(epoch_ms_now().saturating_add(wait_ms));
             kept.due_at = Some(Instant::now() + wait);
         });
         self.save();
@@ -235,11 +295,14 @@ impl UploadQueue {
         }
     }
 
-    fn being_read(&self) -> usize {
-        self.replays()
+    fn can_send(&self) -> bool {
+        let being_read = self
+            .replays()
             .iter()
-            .filter(|replay| matches!(replay.state, ReplayState::Sent { .. }))
-            .count()
+            .filter(|replay| replay.is_being_read())
+            .count();
+
+        being_read < MAX_BEING_READ
     }
 
     /// a list that can't be saved only costs a second upload after a restart, which the server recognises
@@ -255,7 +318,8 @@ impl UploadQueue {
 }
 
 impl QueueFile {
-    /// moves the start past the oldest finished ones, so the scan doesn't find those again
+    /// moves the start past the oldest ones, so the scan doesn't find those that finished again. the others stay on
+    /// the list, which is all they need
     fn forget_oldest(&mut self) {
         if self.replays.len() <= MAX_REPLAYS_KEPT {
             return;
@@ -263,30 +327,40 @@ impl QueueFile {
 
         self.replays.sort_by_key(|replay| replay.modified_ms);
         let spare = self.replays.len() - REPLAYS_LEFT_AFTER_CLEANUP;
-        let forgotten = self
-            .replays
-            .iter()
-            .take(spare)
-            .take_while(|replay| replay.state.is_finished())
-            .count();
+        let kept_from_ms = self.replays[spare].modified_ms;
 
-        if let Some(newest) = self.replays.drain(..forgotten).next_back() {
-            self.since_ms = newest.modified_ms + 1;
+        self.replays
+            .retain(|replay| replay.modified_ms >= kept_from_ms || !replay.state.is_finished());
+        self.since_ms = self.since_ms.max(kept_from_ms);
+    }
+
+    /// what was held back before a restart still is
+    fn hold_again(&mut self) {
+        let now_ms = epoch_ms_now();
+
+        for replay in &mut self.replays {
+            let wait_ms = replay.held_until_ms.unwrap_or(0).saturating_sub(now_ms);
+            let wait = Duration::from_millis(wait_ms).min(MAX_HOLD);
+
+            replay.due_at = (wait_ms > 0).then(|| Instant::now() + wait);
         }
     }
 }
 
 fn is_same(kept: &QueuedReplay, other: &QueuedReplay) -> bool {
-    kept.file_name == other.file_name && kept.modified_ms == other.modified_ms
+    kept.file_name == other.file_name
+        && kept.modified_ms == other.modified_ms
+        && kept.size_bytes == other.size_bytes
 }
 
-/// none without a list, and for one this version can't read
-fn read_file(path: &Path) -> Option<QueueFile> {
-    let text = std::fs::read_to_string(path).ok()?;
+/// none for a list this version can't read
+fn parse_file(text: &str, path: &Path) -> Option<QueueFile> {
+    let mut file: QueueFile = serde_json::from_str(text)
+        .inspect_err(|error| log::warn!("parse the uploads list {}: {error}", path.display()))
+        .ok()?;
+    file.hold_again();
 
-    serde_json::from_str(&text)
-        .inspect_err(|error| log::warn!("read the uploads list {}: {error}", path.display()))
-        .ok()
+    Some(file)
 }
 
 /// a temp file renamed over the old one, so a crash can't leave half a file
@@ -454,6 +528,100 @@ mod tests {
         assert_eq!(queue.next_due(Instant::now()), None);
     }
 
+    #[tokio::test(start_paused = true)]
+    async fn a_waiting_one_is_not_due_while_no_more_can_be_sent() {
+        let mut queue = Folder::new().queue_of(1..=11);
+        let all: Vec<QueuedReplay> = queue.replays().into();
+        for replay in &all[..10] {
+            queue.set_state(replay, sent());
+            queue.put_off(replay, Duration::from_secs(60));
+        }
+        queue.hold(&all[10], Duration::from_secs(1));
+
+        tokio::time::sleep(Duration::from_secs(2)).await;
+
+        assert_eq!(
+            queue.next_due_at(),
+            Some(Instant::now() + Duration::from_secs(58))
+        );
+    }
+
+    #[test]
+    fn two_files_of_one_name_and_time_keep_their_own_state() {
+        let mut queue = Folder::new().queue_of([1]);
+        let empty = queue.replays()[0].clone();
+        queue.set_state(&empty, ReplayState::LeftOut);
+        queue.add(vec![FoundReplay {
+            size_bytes: 200,
+            ..found(1)
+        }]);
+
+        let written = queue.next_due(Instant::now()).expect("the written one");
+        queue.set_state(&written, done());
+
+        assert_eq!(queue.next_due(Instant::now()), None);
+        assert_eq!(queue.replays()[0].state, ReplayState::LeftOut);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_held_one_is_still_held_after_a_restart() {
+        let folder = Folder::new();
+        let mut queue = folder.queue_of([1]);
+        let replay = queue.replays()[0].clone();
+        queue.hold(&replay, Duration::from_secs(3_600));
+
+        let reopened = folder.queue();
+
+        assert_eq!(reopened.next_due(Instant::now()), None);
+        assert_eq!(reopened.replays()[0].holds, 1);
+        let an_hour_on = Instant::now() + Duration::from_secs(3_600);
+        assert!(reopened.next_due(an_hour_on).is_some());
+    }
+
+    #[test]
+    fn a_list_that_cannot_be_opened_yet_is_not_replaced() {
+        let folder = Folder::new();
+        let path = folder.0.path().join("app").join("uploads.json");
+        folder.queue_of([1]);
+        let text = std::fs::read(&path).unwrap();
+        // not text at all, which reads as an error and not as a missing file
+        std::fs::write(&path, [0xff, 0xfe]).unwrap();
+
+        let mut queue = folder.queue();
+        queue.begin(9_000);
+        assert_eq!(queue.since_ms(), None);
+
+        std::fs::write(&path, text).unwrap();
+        queue.begin(9_000);
+        assert_eq!(queue.since_ms(), Some(1_000));
+        assert_eq!(numbers(&queue), [1]);
+    }
+
+    #[test]
+    fn a_start_in_the_future_moves_back_to_now() {
+        let mut queue = Folder::new().queue_of([1]);
+
+        queue.begin(500);
+
+        assert_eq!(queue.since_ms(), Some(500));
+        assert_eq!(numbers(&queue), [1]);
+    }
+
+    #[test]
+    fn an_old_unfinished_one_does_not_keep_the_finished_ones() {
+        let mut queue = Folder::new().queue_of(1..=400);
+        let all: Vec<QueuedReplay> = queue.replays().into();
+        for replay in &all[1..] {
+            queue.set_state(replay, done());
+        }
+
+        queue.add(vec![found(401)]);
+
+        assert_eq!(queue.replays().len(), 201);
+        assert_eq!(numbers(&queue)[0], 1);
+        assert_eq!(queue.since_ms(), Some(1_202));
+    }
+
     #[test]
     fn old_finished_ones_are_forgotten_without_being_found_again() {
         let folder = Folder::new();
@@ -466,6 +634,6 @@ mod tests {
         queue.add(vec![found(401)]);
 
         assert_eq!(numbers(&queue), (151..=401).collect::<Vec<u64>>());
-        assert_eq!(queue.since_ms(), Some(1_151));
+        assert_eq!(queue.since_ms(), Some(1_202));
     }
 }

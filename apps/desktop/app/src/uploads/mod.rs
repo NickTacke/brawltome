@@ -2,6 +2,7 @@
 //! it has its match page
 
 mod client;
+mod clock;
 mod queue;
 mod replay_file;
 mod replay_folder;

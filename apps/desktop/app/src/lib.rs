@@ -46,6 +46,13 @@ const DEFAULT_API_URL: &str = "https://api.brawltome.app";
 /// in the user folder, where the game writes a replay of every online match
 const REPLAYS_FOLDER: &str = "BrawlhallaReplays";
 
+/// a development build uploads to another server, so it keeps off the installed app's list
+const UPLOADS_LIST: &str = if cfg!(debug_assertions) {
+    "uploads-development.json"
+} else {
+    "uploads.json"
+};
+
 /// Build the log plugin with our standard config: rotating per-launch files
 /// in the platform log dir, plus stdout + webview targets in dev only.
 fn build_log_plugin() -> tauri::plugin::TauriPlugin<tauri::Wry> {
@@ -281,7 +288,7 @@ fn start_uploads(app: &AppHandle) -> Result<(), String> {
         account: app.state::<AccountHandle>().inner().clone(),
         app_status: app.state::<SessionHandle>().status(),
         folder: home.join(REPLAYS_FOLDER),
-        queue_path: data_directory.join("uploads.json"),
+        queue_path: data_directory.join(UPLOADS_LIST),
         settings: app.state::<SettingsStore>().subscribe(),
     });
 
