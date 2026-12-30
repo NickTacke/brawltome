@@ -158,12 +158,27 @@ pub struct AppStatus {
     pub service: ServiceStatus,
     pub update: UpdateStatus,
     pub is_overlay_paused: bool,
+    /// also one the app has no cards for
     pub is_match_running: bool,
+    #[serde(skip)]
+    pub is_match_loading: bool,
     /// none until the first ranked 1v1 of this run
     pub you: Option<OwnStanding>,
     pub recent_matches: Vec<RecentMatch>,
     /// none until a match of this run is measured, which only windows can
     pub last_match_usage: Option<MatchUsage>,
+}
+
+impl AppStatus {
+    /// whether the app may do something heavier by itself. no while it can't tell: a game it can't read may be in a
+    /// match
+    pub fn is_free_for_work(&self) -> bool {
+        if self.game == GameStatus::NotRunning {
+            return true;
+        }
+
+        self.detection == DetectionStatus::Ready && !self.is_match_loading && !self.is_match_running
+    }
 }
 
 /// "Patch 11.01 isn't supported yet" for game version 11.01.36258

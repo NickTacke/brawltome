@@ -1,5 +1,7 @@
 //! how a request to `/desktop/v1` failed, the same for every client of it
 
+use std::time::Duration;
+
 use brawltome_contracts::generated::types::DesktopUpdateRequired;
 use brawltome_contracts::generated::Error;
 
@@ -21,6 +23,21 @@ pub enum ApiFailure {
     Rejected,
     /// not the contract, or a requested player is missing
     InvalidAnswer,
+}
+
+impl ApiFailure {
+    /// how long the server asked to wait
+    pub fn retry_after(&self) -> Option<Duration> {
+        match self {
+            Self::RateLimited {
+                retry_after_seconds,
+            }
+            | Self::Unavailable {
+                retry_after_seconds,
+            } => retry_after_seconds.map(|seconds| Duration::from_secs(u64::from(seconds))),
+            _ => None,
+        }
+    }
 }
 
 /// a failure plus the http status it came with, for the log line only

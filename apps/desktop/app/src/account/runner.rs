@@ -154,6 +154,8 @@ impl<A: AccountApi, S: TokenStore> Runner<A, S> {
 
         loop {
             tokio::select! {
+                // an approval that is already in wins, as nothing would end its token otherwise
+                biased;
                 answer = &mut answer => return WaitEnd::Answered(answer),
                 command = commands.recv() => match command {
                     Some(AccountCommand::SignIn) => self.ports.links.open(&link.approve_url),
@@ -179,7 +181,7 @@ impl<A: AccountApi, S: TokenStore> Runner<A, S> {
             wait = match self.poll_link(&link.secret).await {
                 Ok(LinkAnswer::Waiting) => link.interval,
                 Ok(answer) => return answer,
-                Err(failure) => retry_after(&failure).max(link.interval),
+                Err(failure) => failure.retry_after().unwrap_or_default().max(link.interval),
             };
         }
 
@@ -247,7 +249,7 @@ impl<A: AccountApi, S: TokenStore> Runner<A, S> {
         sleep_until(self.session_check_at).await;
 
         loop {
-            self.wait_out_match().await;
+            self.wait_until_free().await;
 
             match self.ports.api.read_session(&token).await {
                 Ok(session) => return session,
@@ -286,6 +288,13 @@ impl<A: AccountApi, S: TokenStore> Runner<A, S> {
         let _ = status.wait_for(|status| !status.is_match_running).await;
     }
 
+    /// for what the player isn't waiting for: also not while the app can't tell whether a match runs
+    async fn wait_until_free(&self) {
+        let mut status = self.ports.app_status.clone();
+
+        let _ = status.wait_for(AppStatus::is_free_for_work).await;
+    }
+
     fn token(&self) -> Option<Token> {
         match &*self.state.borrow() {
             AccountState::SignedIn { token, .. } => Some(token.clone()),
@@ -316,26 +325,13 @@ fn signed_in(StoredAccount { name, token }: StoredAccount) -> AccountState {
     }
 }
 
-fn retry_after(failure: &ApiFailure) -> Duration {
-    let seconds = match failure {
-        ApiFailure::RateLimited {
-            retry_after_seconds,
-        }
-        | ApiFailure::Unavailable {
-            retry_after_seconds,
-        } => retry_after_seconds.unwrap_or_default(),
-        _ => 0,
-    };
-
-    Duration::from_secs(u64::from(seconds))
-}
-
 #[cfg(test)]
 mod tests {
     use std::collections::VecDeque;
     use std::sync::Mutex;
 
     use super::*;
+    use crate::app_status::{DetectionStatus, GameStatus};
 
     const NAME: &str = "Ada";
 
@@ -522,8 +518,11 @@ mod tests {
         }
 
         fn set_match_running(&self, is_match_running: bool) {
-            self.app_status
-                .send_modify(|status| status.is_match_running = is_match_running);
+            self.app_status.send_modify(|status| {
+                status.game = GameStatus::Running { game_version: None };
+                status.detection = DetectionStatus::Ready;
+                status.is_match_running = is_match_running;
+            });
         }
     }
 

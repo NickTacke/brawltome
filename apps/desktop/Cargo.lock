@@ -405,6 +405,7 @@ dependencies = [
  "brawltome-contracts",
  "brawltome-detection",
  "chrono",
+ "flate2",
  "log",
  "minisign-verify 0.2.5",
  "reqwest",

@@ -30,6 +30,11 @@ impl Token {
     pub fn as_str(&self) -> &str {
         &self.0
     }
+
+    /// the authorization header it goes in
+    pub fn bearer(&self) -> String {
+        format!("Bearer {}", self.0)
+    }
 }
 
 impl fmt::Debug for Token {
@@ -107,6 +112,14 @@ pub struct AccountHandle {
 }
 
 impl AccountHandle {
+    #[cfg(test)]
+    pub fn for_test(
+        commands: mpsc::UnboundedSender<AccountCommand>,
+        state: watch::Receiver<AccountState>,
+    ) -> Self {
+        Self { commands, state }
+    }
+
     pub fn send(&self, command: AccountCommand) {
         if self.commands.send(command).is_err() {
             log::warn!("{command:?} dropped: the account task has stopped");

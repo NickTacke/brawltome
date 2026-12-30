@@ -1,4 +1,4 @@
-//! The settings file: two fields in `settings.json` inside the app's config folder.
+//! The settings file: three fields in `settings.json` inside the app's config folder.
 
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
@@ -19,6 +19,8 @@ const TEMP_FILE_NAME: &str = "settings.json.tmp";
 pub struct Settings {
     pub overlay_position: OverlayPosition,
     pub starts_with_windows: bool,
+    /// matches from a queue always go up; a custom room is often a private one
+    pub uploads_custom_rooms: bool,
 }
 
 impl Default for Settings {
@@ -26,6 +28,7 @@ impl Default for Settings {
         Self {
             overlay_position: OverlayPosition::default(),
             starts_with_windows: true,
+            uploads_custom_rooms: false,
         }
     }
 }
@@ -118,6 +121,11 @@ fn parse_settings(text: &str) -> Settings {
     Settings {
         overlay_position: read_field(&file, "overlayPosition", defaults.overlay_position),
         starts_with_windows: read_field(&file, "startsWithWindows", defaults.starts_with_windows),
+        uploads_custom_rooms: read_field(
+            &file,
+            "uploadsCustomRooms",
+            defaults.uploads_custom_rooms,
+        ),
     }
 }
 
@@ -162,6 +170,16 @@ pub fn set_overlay_position(
     Ok(settings)
 }
 
+#[tauri::command]
+pub fn set_uploads_custom_rooms(
+    is_enabled: bool,
+    store: State<'_, SettingsStore>,
+) -> Result<Settings, String> {
+    store
+        .update(|settings| settings.uploads_custom_rooms = is_enabled)
+        .inspect_err(|error| log::warn!("set uploading of custom rooms to {is_enabled}: {error}"))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -173,6 +191,7 @@ mod tests {
     fn assert_defaults(settings: &Settings) {
         assert_eq!(settings.overlay_position, OverlayPosition::MiddleRight);
         assert!(settings.starts_with_windows);
+        assert!(!settings.uploads_custom_rooms);
     }
 
     #[test]
@@ -212,7 +231,10 @@ mod tests {
         let store = SettingsStore::open(directory.path());
 
         store
-            .update(|settings| settings.overlay_position = OverlayPosition::BottomRight)
+            .update(|settings| {
+                settings.overlay_position = OverlayPosition::BottomRight;
+                settings.uploads_custom_rooms = true;
+            })
             .unwrap();
         let reopened = SettingsStore::open(directory.path());
 
@@ -220,6 +242,7 @@ mod tests {
             reopened.get().overlay_position,
             OverlayPosition::BottomRight
         );
+        assert!(reopened.get().uploads_custom_rooms);
         assert!(!reopened.was_created_now());
     }
 
