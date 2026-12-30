@@ -63,6 +63,9 @@ pub struct QueuedReplay {
     /// how often its next step was put off
     #[serde(skip)]
     pub delays: u32,
+    /// how many requests for it failed in a row
+    #[serde(skip)]
+    pub failures: u32,
     /// how often it couldn't be taken in yet and was held back
     #[serde(default)]
     pub holds: u32,
@@ -198,6 +201,7 @@ impl UploadQueue {
                 size_bytes: found.size_bytes,
                 state: ReplayState::Waiting,
                 delays: 0,
+                failures: 0,
                 holds: 0,
                 held_until_ms: None,
                 due_at: None,
@@ -240,6 +244,7 @@ impl UploadQueue {
         self.change(replay, |kept| {
             kept.state = state;
             kept.delays = 0;
+            kept.failures = 0;
             kept.held_until_ms = None;
             kept.due_at = None;
         });
@@ -249,6 +254,14 @@ impl UploadQueue {
     pub fn put_off(&mut self, replay: &QueuedReplay, wait: Duration) {
         self.change(replay, |kept| {
             kept.delays += 1;
+            kept.failures = 0;
+            kept.due_at = Some(Instant::now() + wait);
+        });
+    }
+
+    pub fn put_off_failed(&mut self, replay: &QueuedReplay, wait: Duration) {
+        self.change(replay, |kept| {
+            kept.failures += 1;
             kept.due_at = Some(Instant::now() + wait);
         });
     }
@@ -260,6 +273,7 @@ impl UploadQueue {
         self.change(replay, |kept| {
             kept.state = ReplayState::Waiting;
             kept.delays = 0;
+            kept.failures = 0;
             kept.holds += 1;
             kept.held_until_ms = Some(epoch_ms_now().saturating_add(wait_ms));
             kept.due_at = Some(Instant::now() + wait);

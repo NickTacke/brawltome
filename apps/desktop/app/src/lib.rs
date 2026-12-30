@@ -143,6 +143,7 @@ pub fn run() {
                 log::warn!("{error}");
             }
 
+            settings::forward_changes(app.handle(), settings.subscribe());
             app.manage(settings);
             read_settings_again(app.handle());
             start_uploads(app.handle())?;

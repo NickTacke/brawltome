@@ -146,23 +146,26 @@ impl Gate {
 
     /// what a player plays counts from the moment they are signed in with uploading on, also during a match
     fn follow_account(&mut self, queue: &mut UploadQueue) -> Option<Token> {
-        {
-            let settings = self.settings.borrow_and_update();
-            if settings.is_unread {
-                return None;
-            }
-            if !settings.uploads_matches {
-                queue.clear();
-                return None;
-            }
+        // first, as a sign-out ends the list also while the settings can't be read
+        let token = self.follow_sign_in(queue)?;
+        let settings = self.settings.borrow_and_update();
+
+        if settings.is_unread {
+            return None;
+        }
+        if !settings.uploads_matches {
+            queue.clear();
+            return None;
         }
 
-        match &*self.account.borrow_and_update() {
-            AccountState::SignedIn { token, .. } => {
-                begin(queue);
+        begin(queue);
 
-                Some(token.clone())
-            }
+        Some(token)
+    }
+
+    fn follow_sign_in(&mut self, queue: &mut UploadQueue) -> Option<Token> {
+        match &*self.account.borrow_and_update() {
+            AccountState::SignedIn { token, .. } => Some(token.clone()),
             // the sign-in may be there again at the next start, and the list with it
             AccountState::Loading
             | AccountState::SignedOut {
@@ -388,7 +391,7 @@ impl<A: UploadApi> Uploader<A> {
 
     fn wait_out_failure(&mut self, replay: &QueuedReplay, retry_after: Option<Duration>) {
         // with nothing else to send, the others' pauses would never let on that only this one fails
-        if replay.delays >= MAX_FAILED_TRIES {
+        if replay.failures >= MAX_FAILED_TRIES {
             return self.hold_back(replay, "it keeps failing");
         }
 
@@ -398,8 +401,9 @@ impl<A: UploadApi> Uploader<A> {
         let wait = own_wait.max(retry_after.unwrap_or_default());
         self.pause(wait);
 
-        let replay_wait = wait.max(FAILED_REQUEST.after(replay.delays));
-        self.queue.put_off(replay, replay_wait + BEHIND_THE_OTHERS);
+        let replay_wait = wait.max(FAILED_REQUEST.after(replay.failures));
+        self.queue
+            .put_off_failed(replay, replay_wait + BEHIND_THE_OTHERS);
     }
 
     fn pause(&mut self, wait: Duration) {
@@ -789,6 +793,39 @@ mod tests {
         seconds(60).await;
         assert!(list.exists());
         assert_eq!(app.calls(), [""; 0]);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn signing_out_ends_the_list_also_while_the_settings_cannot_be_read() {
+        let app = Harness::start(FakeApi::default()).await;
+        app.settings.send_modify(|settings| {
+            settings.uploads_matches = false;
+            settings.is_unread = true;
+        });
+
+        app.account
+            .send_replace(AccountState::SignedOut { problem: None });
+        seconds(1).await;
+
+        assert!(!app.directory.path().join("uploads.json").exists());
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn one_failure_after_a_long_read_does_not_send_it_again() {
+        let name = "a.replay";
+        let mut answers = vec![being_read(name); 13];
+        answers.push(BUSY);
+        let app = Harness::start(FakeApi::answer(name, answers)).await;
+
+        app.write(name, &ranked());
+        seconds(3_600).await;
+
+        let calls = app.calls();
+        assert_eq!(calls.len(), 15);
+        assert_eq!(
+            calls.iter().filter(|call| *call == "send a.replay").count(),
+            1
+        );
     }
 
     #[tokio::test(start_paused = true)]
