@@ -123,6 +123,25 @@ async fn reads_every_kind_of_refusal() {
 }
 
 #[tokio::test]
+async fn a_match_that_was_removed_is_no_reason_to_ask_again() {
+    let without_match = r#"{"uploadId":"0193f7a0-0000-7000-8000-000000000001","status":"done","matchId":null,"rejection":null,"canSendAgain":false}"#;
+
+    let answer = send("200 OK", "", without_match).await;
+
+    assert!(matches!(answer, Ok(ReplayAnswer::Refused { .. })));
+}
+
+#[tokio::test]
+async fn an_upload_the_server_does_not_know_is_no_verdict_on_the_replay() {
+    let server = serve_once("404 Not Found", "", "404 page not found");
+
+    let answer = client(&server).read(&token(), UPLOAD_ID).await;
+
+    assert_eq!(answer, Err(UploadFailure::NotFound));
+    server.request_text();
+}
+
+#[tokio::test]
 async fn a_status_added_later_counts_as_being_read() {
     let answer = send("200 OK", "", &body(Some(UPLOAD_ID), "drawing", None, false)).await;
 
@@ -141,6 +160,9 @@ async fn failures_say_whether_the_replay_or_the_moment_is_wrong() {
         ("401 Unauthorized", "", Err(UploadFailure::SignedOut)),
         ("403 Forbidden", "", Err(UploadFailure::Closed)),
         ("400 Bad Request", "", Err(UploadFailure::Refused)),
+        // a proxy answers this while the api is away for a moment
+        ("404 Not Found", "", later(None)),
+        ("426 Upgrade Required", "", later(None)),
         ("413 Payload Too Large", "", Err(UploadFailure::Refused)),
         (
             "429 Too Many Requests",

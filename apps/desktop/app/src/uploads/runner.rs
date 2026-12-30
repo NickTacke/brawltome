@@ -3,12 +3,13 @@
 use std::io;
 use std::path::PathBuf;
 use std::sync::Arc;
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::Duration;
 
 use tokio::sync::watch;
 use tokio::time::{sleep_until, Instant};
 
 use super::client::{ReplayAnswer, ReplayToSend, UploadApi, UploadFailure};
+use super::clock::epoch_ms_now;
 use super::queue::{QueuedReplay, ReplayState, UploadQueue};
 use super::replay_file::{read_replay_kind, ReplayKind, UnreadableReplay};
 use super::replay_folder::find_replays;
@@ -32,15 +33,20 @@ const MAX_REPLAY_BYTES: u64 = 2 * 1024 * 1024;
 
 /// a file the game is still writing, or that something else holds open
 const UNFINISHED_FILE: Backoff = Backoff::seconds(2, 300);
-const MAX_READ_TRIES: u32 = 10;
+/// one that is still cut off by then never gets its end
+const CUT_OFF_FOR_GOOD_MS: u64 = 3_600_000;
 
 const BEING_READ: Backoff = Backoff::seconds(5, 60);
 /// each try is read again and counts towards the day's uploads
-const REFUSED_FOR_NOW: Backoff = Backoff::seconds(6 * 3_600, 24 * 3_600);
+const HELD_BACK: Backoff = Backoff::seconds(6 * 3_600, 24 * 3_600);
+/// about two weeks, in which a new patch is long supported
+const MAX_HOLDS: u32 = 14;
 
 const FAILED_REQUEST: Backoff = Backoff::seconds(30, 1_800);
 const ACCOUNT_FULL_WAIT: Duration = Duration::from_secs(1_800);
 const CLOSED_WAIT: Duration = Duration::from_secs(3_600);
+/// lets another replay go first after a pause, in case only the failed one can't get through
+const BEHIND_THE_OTHERS: Duration = Duration::from_secs(5);
 
 /// a wait that doubles each time, up to a longest one
 struct Backoff {
@@ -109,9 +115,12 @@ struct Gate {
 }
 
 impl Gate {
-    /// none once the app stops
+    /// none once the app stops, or no longer hears whether a match runs
     async fn wait_for_turn(&mut self, queue: &mut UploadQueue) -> Option<Token> {
         loop {
+            self.account.has_changed().ok()?;
+            self.app_status.has_changed().ok()?;
+
             let token = self.follow_account(queue);
             let is_free = self.app_status.borrow_and_update().is_free_for_work();
             let is_open = self.opens_at <= Instant::now();
@@ -181,6 +190,9 @@ impl<A: UploadApi> Uploader<A> {
     }
 
     async fn look_into_folder(&mut self) {
+        // begun at the sign-in already, unless the list couldn't be read then
+        self.queue.begin(epoch_ms_now());
+
         let Some(since_ms) = self.queue.since_ms() else {
             return;
         };
@@ -240,7 +252,7 @@ impl<A: UploadApi> Uploader<A> {
             Ok(bytes) if bytes.len() as u64 != replay.size_bytes => self.queue.remove(replay),
             Ok(bytes) => return self.accept(replay, bytes),
             Err(error) if error.kind() == io::ErrorKind::NotFound => self.queue.remove(replay),
-            Err(_) => self.read_again_later(replay),
+            Err(_) => self.open_again_later(replay),
         }
 
         None
@@ -258,21 +270,34 @@ impl<A: UploadApi> Uploader<A> {
                     bytes,
                 });
             }
-            Ok(ReplayKind::Unknown) => self.leave_out(replay, "its queue can't be read"),
+            // a patch may have moved it, and an app update may read it again
+            Ok(ReplayKind::Unknown) => self.hold_back(replay, "its queue can't be read"),
             Err(UnreadableReplay::NotAReplay) => self.leave_out(replay, "it is no replay"),
-            Err(UnreadableReplay::CutOff) => self.read_again_later(replay),
+            Err(UnreadableReplay::CutOff) if is_cut_off_for_good(replay) => {
+                self.leave_out(replay, "it was never finished");
+            }
+            Err(UnreadableReplay::CutOff) => self.open_again_later(replay),
         }
 
         None
     }
 
-    fn read_again_later(&mut self, replay: &QueuedReplay) {
-        if replay.delays >= MAX_READ_TRIES {
-            return self.leave_out(replay, "it was never finished");
-        }
-
+    fn open_again_later(&mut self, replay: &QueuedReplay) {
         self.queue
             .put_off(replay, UNFINISHED_FILE.after(replay.delays));
+    }
+
+    fn hold_back(&mut self, replay: &QueuedReplay, reason: &str) {
+        self.hold_back_for(replay, HELD_BACK.after(replay.holds), reason);
+    }
+
+    fn hold_back_for(&mut self, replay: &QueuedReplay, wait: Duration, reason: &str) {
+        if replay.holds >= MAX_HOLDS {
+            return self.leave_out(replay, reason);
+        }
+
+        log::info!("{} waits: {reason}", replay.file_name);
+        self.queue.hold(replay, wait);
     }
 
     fn leave_out(&mut self, replay: &QueuedReplay, reason: &str) {
@@ -295,9 +320,7 @@ impl<A: UploadApi> Uploader<A> {
                     .set_state(replay, ReplayState::Refused { reason });
             }
             ReplayAnswer::RefusedForNow => {
-                let wait = REFUSED_FOR_NOW.after(replay.refusals);
-                log::info!("{} can't be read yet", replay.file_name);
-                self.queue.send_again_after(replay, wait);
+                self.hold_back(replay, "the server can't take it in yet");
             }
             ReplayAnswer::AccountIsFull => self.pause(ACCOUNT_FULL_WAIT),
         }
@@ -326,13 +349,23 @@ impl<A: UploadApi> Uploader<A> {
                 self.queue
                     .set_state(replay, ReplayState::Refused { reason });
             }
-            UploadFailure::Later { retry_after } => {
-                let own_wait = FAILED_REQUEST.after(self.failed_requests);
-                self.failed_requests += 1;
-                // the server's own wait stays short through a long outage
-                self.pause(own_wait.max(retry_after.unwrap_or_default()));
+            UploadFailure::NotFound => {
+                let wait = FAILED_REQUEST.after(replay.holds);
+                self.hold_back_for(replay, wait, "the server doesn't know it");
             }
+            UploadFailure::Later { retry_after } => self.wait_out_failure(replay, *retry_after),
         }
+    }
+
+    fn wait_out_failure(&mut self, replay: &QueuedReplay, retry_after: Option<Duration>) {
+        let own_wait = FAILED_REQUEST.after(self.failed_requests);
+        self.failed_requests += 1;
+        // the server's own wait stays short through a long outage
+        let wait = own_wait.max(retry_after.unwrap_or_default());
+        self.pause(wait);
+
+        let replay_wait = wait.max(FAILED_REQUEST.after(replay.delays));
+        self.queue.put_off(replay, replay_wait + BEHIND_THE_OTHERS);
     }
 
     fn pause(&mut self, wait: Duration) {
@@ -349,12 +382,8 @@ async fn on_file_thread<T: Send + 'static>(
         .unwrap_or_else(|error| Err(io::Error::other(error)))
 }
 
-fn epoch_ms_now() -> u64 {
-    let since_epoch = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .unwrap_or_default();
-
-    u64::try_from(since_epoch.as_millis()).unwrap_or(u64::MAX)
+fn is_cut_off_for_good(replay: &QueuedReplay) -> bool {
+    epoch_ms_now().saturating_sub(replay.modified_ms) > CUT_OFF_FOR_GOOD_MS
 }
 
 #[cfg(test)]
@@ -362,11 +391,12 @@ mod tests {
     use std::collections::{HashMap, VecDeque};
     use std::sync::atomic::{AtomicBool, Ordering};
     use std::sync::Mutex;
+    use std::time::SystemTime;
 
     use tokio::sync::mpsc;
     use tokio::time::sleep;
 
-    use super::super::replay_file::test_files::{custom_room, ranked};
+    use super::super::replay_file::test_files::{custom_room, ranked, replay};
     use super::*;
 
     type Answer = Result<ReplayAnswer, UploadFailure>;
@@ -454,8 +484,11 @@ mod tests {
         }
 
         fn start_now(api: FakeApi) -> Self {
+            Self::start_in(tempfile::tempdir().unwrap(), api)
+        }
+
+        fn start_in(directory: tempfile::TempDir, api: FakeApi) -> Self {
             let api = Arc::new(api);
-            let directory = tempfile::tempdir().unwrap();
             let (account, account_state) = watch::channel(signed_in());
             let (command_sender, account_commands) = mpsc::unbounded_channel();
             let (app_status, app_status_receiver) = watch::channel(AppStatus::default());
@@ -482,13 +515,18 @@ mod tests {
         }
 
         fn write(&self, name: &str, bytes: &[u8]) {
+            // the folder's clock is the real one, and the test's clock stands still beside it
+            let later = SystemTime::now() + Duration::from_secs(60);
+
+            self.write_at(name, bytes, later);
+        }
+
+        fn write_at(&self, name: &str, bytes: &[u8], modified: SystemTime) {
             let path = self.directory.path().join(name);
             std::fs::write(&path, bytes).unwrap();
 
-            // the folder's clock is the real one, and the test's clock stands still beside it
-            let later = SystemTime::now() + Duration::from_secs(60);
             let file = std::fs::File::options().write(true).open(&path).unwrap();
-            file.set_modified(later).unwrap();
+            file.set_modified(modified).unwrap();
         }
 
         fn calls(&self) -> Vec<String> {
@@ -502,6 +540,14 @@ mod tests {
                 status.is_match_running = is_running;
             });
         }
+    }
+
+    #[cfg(unix)]
+    fn set_readable(path: &std::path::Path, is_readable: bool) {
+        use std::os::unix::fs::PermissionsExt;
+
+        let mode = if is_readable { 0o600 } else { 0 };
+        std::fs::set_permissions(path, std::fs::Permissions::from_mode(mode)).unwrap();
     }
 
     async fn seconds(seconds: u64) {
@@ -600,10 +646,10 @@ mod tests {
         app.write(name, &ranked());
         app.set_match_running(false);
 
-        // tries after 0, 30 and 90 seconds
+        // tries after 0, 35 and 100 seconds
         seconds(80).await;
         assert_eq!(app.calls().len(), 2);
-        seconds(20).await;
+        seconds(30).await;
         assert_eq!(app.calls().len(), 3);
 
         seconds(3_600).await;
@@ -656,5 +702,150 @@ mod tests {
 
         assert_eq!(app.calls(), ["send a.replay"]);
         assert!(!app.directory.path().join("uploads.json").exists());
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_replay_that_keeps_failing_lets_the_others_through() {
+        let app = Harness::start(FakeApi::answer("b.replay", vec![BUSY; 200])).await;
+
+        app.write("a.replay", &ranked());
+        app.write("b.replay", &ranked());
+        app.set_match_running(false);
+        seconds(600).await;
+
+        assert!(app.calls().contains(&"send a.replay".to_string()));
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn an_upload_the_server_does_not_know_is_sent_again() {
+        let name = "a.replay";
+        let answers = [being_read(name), Err(UploadFailure::NotFound)];
+        let app = Harness::start(FakeApi::answer(name, answers)).await;
+
+        app.write(name, &ranked());
+        seconds(600).await;
+
+        assert_eq!(
+            app.calls(),
+            ["send a.replay", "ask a.replay", "send a.replay"]
+        );
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn one_the_server_never_takes_is_given_up_after_two_weeks() {
+        let answers = vec![Ok(ReplayAnswer::RefusedForNow); 100];
+        let app = Harness::start(FakeApi::answer("a.replay", answers)).await;
+
+        app.write("a.replay", &ranked());
+        seconds(60 * 24 * 3_600).await;
+
+        assert_eq!(app.calls().len(), 15);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn an_unknown_queue_is_held_back_and_not_left_out() {
+        let app = Harness::start(FakeApi::default()).await;
+
+        app.write("a.replay", &replay(4, 1, "PlaylistType_Ranked1v1"));
+        seconds(600).await;
+
+        assert_eq!(app.calls(), [""; 0]);
+        let list = std::fs::read_to_string(app.directory.path().join("uploads.json")).unwrap();
+        assert!(list.contains(r#""state":"waiting""#), "{list}");
+        assert!(list.contains("heldUntilMs"), "{list}");
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_file_cut_off_for_over_an_hour_is_left_out() {
+        let directory = tempfile::tempdir().unwrap();
+        let list = directory.path().join("uploads.json");
+        std::fs::write(&list, r#"{"sinceMs":1,"replays":[]}"#).unwrap();
+        let app = Harness::start_in(directory, FakeApi::default());
+
+        let two_hours_ago = SystemTime::now() - Duration::from_secs(7_200);
+        app.write_at("old.replay", &ranked()[..20], two_hours_ago);
+        app.write("new.replay", &ranked()[..20]);
+        seconds(7_200).await;
+
+        let text = std::fs::read_to_string(list).unwrap();
+        assert!(text.contains(r#""state":"leftOut""#), "{text}");
+        assert!(text.contains(r#""state":"waiting""#), "{text}");
+    }
+
+    // only unix lets a test take the right to read away
+    #[cfg(unix)]
+    #[tokio::test(start_paused = true)]
+    async fn a_file_that_opens_only_after_a_while_still_goes() {
+        let app = Harness::start(FakeApi::default()).await;
+        let path = app.directory.path().join("a.replay");
+        app.write("a.replay", &ranked());
+        set_readable(&path, false);
+
+        seconds(7_200).await;
+        assert_eq!(app.calls(), [""; 0]);
+
+        set_readable(&path, true);
+        seconds(600).await;
+        assert_eq!(app.calls(), ["send a.replay"]);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn one_over_the_size_limit_is_never_sent() {
+        let app = Harness::start(FakeApi::default()).await;
+
+        app.write("a.replay", &vec![0; 2 * 1024 * 1024 + 1]);
+        seconds(600).await;
+
+        assert_eq!(app.calls(), [""; 0]);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_full_account_a_closed_server_and_a_busy_one_each_get_their_time() {
+        let waits = [
+            (Ok(ReplayAnswer::AccountIsFull), 1_800),
+            (Err(UploadFailure::Closed), 3_600),
+            (
+                Err(UploadFailure::Later {
+                    retry_after: Some(Duration::from_secs(900)),
+                }),
+                900,
+            ),
+        ];
+
+        for (answer, wait_seconds) in waits {
+            let app = Harness::start(FakeApi::answer("a.replay", [answer.clone()])).await;
+            app.write("a.replay", &ranked());
+            app.set_match_running(false);
+            seconds(wait_seconds - 10).await;
+            assert_eq!(app.calls().len(), 1, "{answer:?}");
+
+            seconds(60).await;
+            assert_eq!(app.calls().len(), 2, "{answer:?}");
+        }
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_refusal_of_the_request_is_final() {
+        let app = Harness::start(FakeApi::answer("a.replay", [Err(UploadFailure::Refused)])).await;
+
+        app.write("a.replay", &ranked());
+        seconds(24 * 3_600).await;
+
+        assert_eq!(app.calls(), ["send a.replay"]);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn nothing_runs_once_nobody_says_whether_a_match_runs() {
+        let mut app = Harness::start(FakeApi::default()).await;
+        app.write("a.replay", &ranked());
+        drop(std::mem::replace(
+            &mut app.app_status,
+            watch::Sender::new(AppStatus::default()),
+        ));
+
+        // hangs if the uploader spins
+        seconds(3_600).await;
+
+        assert_eq!(app.calls(), [""; 0]);
     }
 }
