@@ -6,6 +6,7 @@ use serde::Serialize;
 use crate::match_usage::MatchUsage;
 use crate::overlay_view::{LobbyOpponents, PlayerHead};
 use crate::post_match::{is_win, signed_change};
+use crate::valhallans::Valhallans;
 
 #[derive(Serialize, Clone, Debug, PartialEq, Default)]
 #[serde(
@@ -89,10 +90,14 @@ pub const OWN_RESULTS_KEPT_MS: u64 = 36 * 60 * 60 * 1_000;
 #[derive(Serialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct OwnStanding {
+    #[serde(skip)]
+    pub brawlhalla_id: u32,
     pub name: String,
     pub legend: Option<String>,
     pub rating: u32,
     pub games: u32,
+    /// from the official boards; the page only says it while the elo is a Diamond one
+    pub is_valhallan: bool,
     /// the ranked 1v1 results of this run, oldest first; the page adds up the ones of today
     pub recent_results: Vec<OwnResult>,
 }
@@ -108,21 +113,23 @@ pub struct OwnResult {
 
 impl OwnStanding {
     /// the local player of a ranked 1v1 that reads cleanly; none for any other lobby
-    pub fn read(snapshot: &MatchSnapshot) -> Option<Self> {
+    pub fn read(snapshot: &MatchSnapshot, valhallans: &Valhallans) -> Option<Self> {
         if snapshot.match_type != MatchType::Ranked1v1 {
             return None;
         }
 
         // the same rule as the cards: a lobby that doesn't read cleanly gives nothing
-        LobbyOpponents::read(snapshot)?;
+        LobbyOpponents::read(snapshot, valhallans)?;
         let local_player = snapshot.players.iter().find(|player| player.is_local)?;
         let ranked = local_player.ranked.as_ref()?;
 
         Some(Self {
+            brawlhalla_id: local_player.brawlhalla_id,
             name: local_player.name.clone(),
             legend: local_player.legend.clone(),
             rating: ranked.rating,
             games: ranked.games,
+            is_valhallan: valhallans.lists_own_side(snapshot),
             recent_results: Vec::new(),
         })
     }

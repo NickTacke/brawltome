@@ -4,7 +4,7 @@ import path from 'node:path'
 import { renderToStaticMarkup } from 'react-dom/server'
 import type { BannerSide } from '../ui/overlay/Overlay'
 import { Overlay } from '../ui/overlay/Overlay'
-import type { CardData, Known, OverlayView } from '../ui/overlay/overlay-view'
+import type { Card, CardData, Known, OverlayView } from '../ui/overlay/overlay-view'
 import { SoloCard } from '../ui/overlay/SoloCard'
 import { TeammateCard } from '../ui/overlay/TeammateCard'
 import { elementWithClass, partOf, textOf } from './markup'
@@ -90,16 +90,58 @@ describe('cards from memory', () => {
   })
 
   test('a player in placement shows how far, and no banner', () => {
-    const html = render(withKnown(fixture('solo-loading'), { rating: 1186, games: 3 }))
+    const html = render(withKnown(fixture('solo-loading'), { rating: 1186, games: 3, isValhallan: false }))
 
     expect(textOf(partOf(html, 'sub'))).toBe('Placement 3/10')
     expect(html).toContain('banner-empty')
   })
 
   test('the Elo from memory wins over an older one from the lookup', () => {
-    const html = render(withKnown(fixture('solo-ranked'), { rating: 2141, games: 1205 }))
+    const html = render(withKnown(fixture('solo-ranked'), { rating: 2141, games: 1205, isValhallan: false }))
 
     expect(textOf(partOf(html, 'figures'))).toContain('2141/ 2204')
+  })
+
+  test('a Valhallan is Valhallan before the lookup answers, in a 1v1 and in every 2v2 row', () => {
+    const known = { rating: 2240, games: 180, isValhallan: true }
+    const solo = render(withKnown(fixture('solo-loading'), known))
+    const team = fixture('team')
+
+    const cards = team.cards.map((card) =>
+      card.kind === 'team' ? { ...card, players: card.players.map((player) => ({ ...player, known })) } : card,
+    )
+
+    const teammate = { kind: 'teammate' as const, player: { brawlhallaId: 7, name: 'Fox', legend: 'Ember' }, known }
+    const twoVsTwo = render({ ...team, cards: [...cards, teammate] })
+
+    expect(textOf(partOf(solo, 'sub'))).toBe('Valhallan')
+    expect(solo).toContain('src="/banners/Valhallan.png"')
+    expect(textOf(twoVsTwo).match(/Valhallan·2240/g)).toHaveLength(2)
+    expect(textOf(partOf(twoVsTwo, 'teammate-card'))).toContain('Your teammate·Valhallan')
+  })
+
+  test('the banner beside two Valhallans without a team of their own is a Valhallan one', () => {
+    const bannerWith = (areValhallan: [boolean, boolean]) => {
+      const team = fixture('team')
+
+      const cards = team.cards.map((card): Card => {
+        if (card.kind !== 'team' || card.data.state !== 'ready') {
+          return card
+        }
+
+        const players = card.players.map((player, index) => ({
+          ...player,
+          known: { rating: 2400, games: 180, isValhallan: areValhallan[index] ?? false },
+        }))
+
+        return { ...card, data: { ...card.data, standing: null }, players }
+      })
+
+      return render({ ...team, cards })
+    }
+
+    expect(bannerWith([true, true])).toContain('src="/banners/Valhallan.png"')
+    expect(bannerWith([true, false])).toContain('src="/banners/Diamond.png"')
   })
 
   test('a random teammate gets a card under the opponents', () => {
@@ -112,7 +154,7 @@ describe('cards from memory', () => {
         {
           kind: 'teammate',
           player: { brawlhallaId: 7, name: 'Fox', legend: 'Ember' },
-          known: { rating: 1987, games: 117 },
+          known: { rating: 1987, games: 117, isValhallan: false },
         },
       ],
     }
@@ -156,7 +198,7 @@ describe('profile links', () => {
 
     const teammateCard = TeammateCard({
       player: { brawlhallaId: 7, name: 'Fox', legend: 'Ember' },
-      known: { rating: 1987, games: 117 },
+      known: { rating: 1987, games: 117, isValhallan: false },
       onOpenProfile: (brawlhallaId) => opened.push(brawlhallaId),
     })
 

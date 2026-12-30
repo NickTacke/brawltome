@@ -8,6 +8,7 @@ import {
   shownPeak,
   teamAverage,
   tierBannerPath,
+  tierOf,
   winRateClass,
   winRatePercent,
 } from '../ui/overlay/card-format'
@@ -76,19 +77,25 @@ describe('card format', () => {
     expect(baseTierFor(700)).toBe('Tin')
   })
 
+  test('a listed Valhallan is one only above the Diamond floor', () => {
+    expect(tierOf({ rating: 2093, isValhallan: true })).toBe('Valhallan')
+    expect(tierOf({ rating: 1989, isValhallan: true })).toBe('Platinum')
+    expect(tierOf({ rating: 2614, isValhallan: false })).toBe('Diamond')
+  })
+
   test('a team average needs every personal 2v2 elo', () => {
     const player = { brawlhallaId: 1, name: 'a', legend: null, oneVsOneRating: null }
 
     expect(
       teamAverage([
-        { ...player, known: { rating: 2244, games: 40 } },
-        { ...player, known: { rating: 2208, games: 40 } },
+        { ...player, known: { rating: 2244, games: 40, isValhallan: false } },
+        { ...player, known: { rating: 2208, games: 40, isValhallan: false } },
       ]),
     ).toBe(2226)
 
     expect(
       teamAverage([
-        { ...player, known: { rating: 2244, games: 40 } },
+        { ...player, known: { rating: 2244, games: 40, isValhallan: false } },
         { ...player, known: null },
       ]),
     ).toBeNull()

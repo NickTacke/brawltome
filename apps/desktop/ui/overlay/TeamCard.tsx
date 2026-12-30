@@ -1,5 +1,5 @@
 import { BannerSlot, LegendPortrait, Spinner } from './CardHead'
-import { baseTierFor, failureText, shownPeak, teamAverage } from './card-format'
+import { failureText, shownPeak, teamAverage, tierOf } from './card-format'
 import type { TeamData, TeamPlayer } from './overlay-view'
 import { RetryRow, retryCountdown } from './RetryRow'
 import { WinRate } from './WinRate'
@@ -16,7 +16,7 @@ export function TeamCard({ data, players, onOpenProfile, onRetry }: TeamCardProp
 
   return (
     <div className={teamCardClass(data)}>
-      <BannerSlot tier={bannerTier(data, estimate)} />
+      <BannerSlot tier={bannerTier(data, players, estimate)} />
       <span className="main">
         <span className="players">
           {players.map((player) => (
@@ -44,7 +44,7 @@ function teamCardClass(data: TeamData): string {
   return 'card'
 }
 
-function bannerTier(data: TeamData, estimate: number | null): string | null {
+function bannerTier(data: TeamData, players: TeamPlayer[], estimate: number | null): string | null {
   if (data.state !== 'ready') {
     return null
   }
@@ -53,7 +53,13 @@ function bannerTier(data: TeamData, estimate: number | null): string | null {
     return data.standing.tier
   }
 
-  return estimate === null ? null : baseTierFor(estimate)
+  if (estimate === null) {
+    return null
+  }
+
+  const isValhallan = players.every((player) => player.known?.isValhallan)
+
+  return tierOf({ rating: estimate, isValhallan })
 }
 
 type TeamFiguresProps = { data: TeamData; estimate: number | null }
@@ -124,7 +130,7 @@ function PlayerRow({ player, onOpenProfile }: PlayerRowProps) {
 // an empty line without a rating, so both rows keep their height
 function PlayerStanding({ player }: { player: TeamPlayer }) {
   if (player.known !== null) {
-    return <RatingLine lead={baseTierFor(player.known.rating)} rating={player.known.rating} />
+    return <RatingLine lead={tierOf(player.known)} rating={player.known.rating} />
   }
 
   if (player.oneVsOneRating !== null) {

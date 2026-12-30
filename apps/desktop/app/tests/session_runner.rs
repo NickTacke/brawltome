@@ -1,4 +1,4 @@
-use std::collections::VecDeque;
+use std::collections::{HashSet, VecDeque};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -9,6 +9,7 @@ use brawltome_desktop::lobby_client::{
 use brawltome_desktop::overlay_view::{Card, CardData, OverlayView};
 use brawltome_desktop::session::{Input, REFRESH_REASK_DELAY_MS};
 use brawltome_desktop::session_runner::{self, LinkOpener, OverlaySurface, SessionHandle};
+use brawltome_desktop::valhallans::Valhallans;
 use brawltome_detection::{
     Change, Event, MatchResult, MatchSnapshot, MatchType, Player, RankedStanding,
 };
@@ -97,6 +98,13 @@ struct FakeLookup {
     answers: Mutex<VecDeque<Scripted>>,
     started_at_ms: Mutex<Vec<u64>>,
     finished_count: Mutex<usize>,
+    /// how the next reads of the Valhallan list go; at once when none are left
+    list_reads: Mutex<VecDeque<ListRead>>,
+}
+
+enum ListRead {
+    After { delay_ms: u64 },
+    Panic,
 }
 
 impl FakeLookup {
@@ -106,6 +114,7 @@ impl FakeLookup {
             answers: Mutex::new(answers.into()),
             started_at_ms: Mutex::new(Vec::new()),
             finished_count: Mutex::new(0),
+            list_reads: Mutex::new(VecDeque::new()),
         })
     }
 
@@ -130,6 +139,22 @@ impl LobbyLookup for FakeLookup {
         *self.finished_count.lock().unwrap() += 1;
 
         scripted.result
+    }
+
+    async fn read_valhallans(&self) -> Option<Valhallans> {
+        let list_read = self.list_reads.lock().unwrap().pop_front();
+        match list_read {
+            Some(ListRead::After { delay_ms }) => {
+                tokio::time::sleep(Duration::from_millis(delay_ms)).await;
+            }
+            Some(ListRead::Panic) => panic!("the test asked for a broken read"),
+            None => {}
+        }
+
+        Some(Valhallans {
+            one_vs_one: HashSet::from([SHINIGAMI]),
+            ..Valhallans::default()
+        })
     }
 }
 
@@ -230,6 +255,10 @@ impl Harness {
         settle().await;
     }
 
+    fn read_list_as(&self, list_read: ListRead) {
+        self.lookup.list_reads.lock().unwrap().push_back(list_read);
+    }
+
     fn shown_views(&self) -> Vec<OverlayView> {
         self.surface
             .calls()
@@ -298,6 +327,74 @@ async fn a_ranked_lobby_shows_loading_then_the_answer_then_hides_after_twelve_se
     assert_eq!(view_while_up.as_ref(), Some(ranked));
     assert_eq!(harness.handle.overlay_view(), None);
     assert_eq!(harness.lookup.calls_at_ms(), vec![0]);
+}
+
+/// Shinigami with the elo from the game's memory, which is what a Valhallan mark goes on
+fn lobby_with_known_opponent() -> Event {
+    let mut lobby = ranked_1v1_against(SHINIGAMI);
+    if let Event::MatchStarted(snapshot) = &mut lobby {
+        snapshot.players[1].ranked = Some(RankedStanding {
+            rating: 2431,
+            games: 243,
+        });
+    }
+
+    lobby
+}
+
+fn valhallan_marks(views: &[OverlayView]) -> Vec<bool> {
+    views
+        .iter()
+        .filter_map(|view| match view.cards.first() {
+            Some(Card::Solo {
+                known: Some(known), ..
+            }) => Some(known.is_valhallan),
+            _ => None,
+        })
+        .collect()
+}
+
+fn slow_answer() -> Scripted {
+    Scripted {
+        delay_ms: 5_000,
+        result: Ok(answer_for(SHINIGAMI, false)),
+    }
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_valhallan_from_the_list_is_one_on_the_loading_card() {
+    let harness = Harness::start(vec![slow_answer()]);
+
+    harness.detect(Event::Queueing).await;
+    harness.detect(lobby_with_known_opponent()).await;
+
+    assert_eq!(valhallan_marks(&harness.shown_views()), vec![true]);
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_lobby_that_starts_during_the_read_is_marked_when_it_is_done() {
+    let harness = Harness::start(vec![slow_answer()]);
+    harness.read_list_as(ListRead::After { delay_ms: 2_000 });
+
+    harness.detect(Event::Queueing).await;
+    harness.detect(lobby_with_known_opponent()).await;
+    let before = valhallan_marks(&harness.shown_views());
+    wait_ms(2_000).await;
+
+    assert_eq!(before, vec![false]);
+    assert_eq!(valhallan_marks(&harness.shown_views()), vec![false, true]);
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_read_that_panics_is_asked_again_at_the_next_queue() {
+    let harness = Harness::start(vec![slow_answer()]);
+    harness.read_list_as(ListRead::Panic);
+
+    harness.detect(Event::Queueing).await;
+    harness.detect(Event::Queueing).await;
+    harness.detect(lobby_with_known_opponent()).await;
+
+    assert_eq!(valhallan_marks(&harness.shown_views()), vec![true]);
 }
 
 #[tokio::test(start_paused = true)]

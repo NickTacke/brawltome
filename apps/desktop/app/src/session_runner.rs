@@ -67,6 +67,7 @@ pub fn spawn<L: LobbyLookup>(
         surface,
         links,
         lobby_work: JoinSet::new(),
+        list_work: JoinSet::new(),
         status: status_sender,
         overlay_view: overlay_view_sender,
     };
@@ -115,6 +116,8 @@ struct Runner<L> {
     links: Arc<dyn LinkOpener>,
     /// lookups and timers of the lobby on screen; each one ends in the input it feeds back
     lobby_work: JoinSet<Input>,
+    /// the read of the Valhallan list, which outlives a lobby
+    list_work: JoinSet<Input>,
     status: watch::Sender<AppStatus>,
     overlay_view: watch::Sender<Option<OverlayView>>,
 }
@@ -137,6 +140,10 @@ impl<L: LobbyLookup> Runner<L> {
                         Some(input) => input,
                         None => continue,
                     }
+                }
+                Some(finished) = self.list_work.join_next(), if !self.list_work.is_empty() => {
+                    // a panicked read counts as a failed one, so the session asks again
+                    fed_back_input(finished).unwrap_or(Input::ValhallansRead(None))
                 }
             };
 
@@ -163,6 +170,7 @@ impl<L: LobbyLookup> Runner<L> {
             // dropping the old set aborts its tasks and discards what they already returned
             Effect::DropLobbyWork => self.lobby_work = JoinSet::new(),
             Effect::LookUp { lobby_id, request } => self.look_up(lobby_id, request),
+            Effect::ReadValhallans => self.read_valhallans(),
             Effect::StartTimer {
                 lobby_id,
                 timer,
@@ -211,6 +219,13 @@ impl<L: LobbyLookup> Runner<L> {
         });
     }
 
+    fn read_valhallans(&mut self) {
+        let lookup = Arc::clone(&self.lookup);
+
+        self.list_work
+            .spawn(async move { Input::ValhallansRead(lookup.read_valhallans().await) });
+    }
+
     fn start_timer(&mut self, lobby_id: u64, timer: Timer, after_ms: u64) {
         self.lobby_work.spawn(async move {
             tokio::time::sleep(Duration::from_millis(after_ms)).await;
@@ -245,7 +260,7 @@ fn fed_back_input(finished: Result<Input, JoinError>) -> Option<Input> {
     };
 
     if error.is_panic() {
-        log::error!("a lookup or timer of the lobby on screen panicked: {error}");
+        log::error!("a lookup or timer panicked: {error}");
     }
 
     None
