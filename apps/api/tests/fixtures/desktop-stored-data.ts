@@ -1,7 +1,7 @@
 import type { DesktopStandingContract } from '@brawltome/contracts'
 import type { LeaderboardRankedStanding, LeaderboardTeamStanding, RankedPlayerProfile } from '@brawltome/player'
 import type { RegionalLeaderboardScope } from '@brawltome/ranking'
-import type { LobbyReads } from '../../src/desktop/read-lobby'
+import type { LobbyReads, ValhallanEvidence } from '../../src/desktop/read-lobby'
 
 type ProfileSnapshot = NonNullable<RankedPlayerProfile['snapshot']>
 type SnapshotFixedTeam = ProfileSnapshot['fixedTeams'][number]
@@ -48,6 +48,7 @@ export type StoredData = {
   standings?: LeaderboardRankedStanding[]
   teams?: LeaderboardTeamStanding[]
   regionRanks?: Record<number, number>
+  valhallans?: ValhallanEvidence
 }
 
 export type ReadCalls = {
@@ -98,6 +99,7 @@ export function fakeLobbyReads(data: StoredData): { reads: LobbyReads; calls: Re
 
       return { regionRank: data.regionRanks?.[input.brawlhallaId] ?? null }
     },
+    readValhallans: async () => data.valhallans ?? new Map(),
   }
 
   return { reads, calls }

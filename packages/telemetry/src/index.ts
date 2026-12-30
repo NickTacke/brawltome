@@ -333,12 +333,15 @@ const buildMetricsCatalog = (
   desktop_requests_total: {
     kind: 'counter',
     help: 'Desktop api requests by endpoint and outcome',
-    labels: { endpoint: ['lobby'], outcome: ['ok', 'update_required', 'rate_limited', 'invalid', 'failed'] },
+    labels: {
+      endpoint: ['lobby', 'valhallans'],
+      outcome: ['ok', 'update_required', 'rate_limited', 'invalid', 'failed'],
+    },
   },
   desktop_request_duration_ms: {
     kind: 'histogram',
     help: 'Desktop api request duration in milliseconds',
-    labels: { endpoint: ['lobby'] },
+    labels: { endpoint: ['lobby', 'valhallans'] },
     buckets: [5, 10, 25, 50, 100, 250, 500, 1000, 2500],
   },
   desktop_lobby_cards_total: {

@@ -224,6 +224,58 @@
           "minimumVersion"
         ],
         "type": "object"
+      },
+      "DesktopValhallans": {
+        "properties": {
+          "fixedTwoVsTwoTeams": {
+            "items": {
+              "properties": {
+                "brawlhallaIdOne": {
+                  "exclusiveMinimum": true,
+                  "maximum": 2147483647,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "brawlhallaIdTwo": {
+                  "exclusiveMinimum": true,
+                  "maximum": 2147483647,
+                  "minimum": 0,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "brawlhallaIdOne",
+                "brawlhallaIdTwo"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "oneVsOne": {
+            "items": {
+              "exclusiveMinimum": true,
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "soloTwoVsTwo": {
+            "items": {
+              "exclusiveMinimum": true,
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "oneVsOne",
+          "fixedTwoVsTwoTeams",
+          "soloTwoVsTwo"
+        ],
+        "type": "object"
       }
     }
   },
@@ -267,6 +319,44 @@
               }
             },
             "description": "Opponent cards for the lobby"
+          },
+          "426": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DesktopUpdateRequired"
+                }
+              }
+            },
+            "description": "The desktop app is older than the minimum version this API supports"
+          }
+        }
+      }
+    },
+    "/desktop/v1/valhallans": {
+      "get": {
+        "operationId": "getDesktopValhallans",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "x-desktop-version",
+            "required": true,
+            "schema": {
+              "pattern": "^\\d{1,5}\\.\\d{1,5}\\.\\d{1,5}(-[0-9A-Za-z.-]{1,20})?$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DesktopValhallans"
+                }
+              }
+            },
+            "description": "Everyone the official boards list as Valhallan"
           },
           "426": {
             "content": {

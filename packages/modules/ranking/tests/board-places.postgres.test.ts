@@ -3,7 +3,7 @@ import type { TestDatabase } from '@brawltome/foundation/testing'
 import { captureStatements, createTestDatabase } from '@brawltome/foundation/testing'
 import { playerTestModules } from '@brawltome/player/testing'
 import { leaderboardSourcePageSize } from '../domain/leaderboard-source'
-import { rankingModule, readBoardPlaces } from '../index'
+import { rankingModule, readBoardPlaces, readValhallanList } from '../index'
 import type { Listed } from './day-board-fixtures'
 import { publishBoard } from './day-board-fixtures'
 
@@ -135,5 +135,21 @@ describe('readBoardPlaces', () => {
 
     expect(await statementsFor(1)).toHaveLength(2)
     expect(await statementsFor(100)).toHaveLength(2)
+  })
+})
+
+describe('readValhallanList', () => {
+  test('lists everyone the newest finished boards have as Valhallan', async () => {
+    const list = await readValhallanList(database.sql)
+
+    expect(new Set(list.oneVsOne)).toEqual(new Set([1, 3]))
+    expect(list.soloTwoVsTwo).toEqual([6])
+
+    expect(new Set(list.fixedTwoVsTwoTeams)).toEqual(
+      new Set([
+        { brawlhallaIdOne: 1, brawlhallaIdTwo: 2 },
+        { brawlhallaIdOne: 2, brawlhallaIdTwo: 5 },
+      ]),
+    )
   })
 })

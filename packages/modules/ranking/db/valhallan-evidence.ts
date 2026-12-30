@@ -1,10 +1,12 @@
 import type { Sql } from '@brawltome/foundation'
-import type { PlayerValhallanEvidence } from '../domain/leaderboard-views'
+import type { PlayerValhallanEvidence, ValhallanList } from '../domain/leaderboard-views'
 
 type ValhallanRow = { mode: '1v1' | '2v2' | 'solo2v2'; player_one_id: number; player_two_id: number | null }
 
-function readValhallanRows(sql: Sql, brawlhallaIds: readonly number[]) {
-  const asked = sql`ANY(${[...brawlhallaIds]}::integer[])`
+// everyone the boards list, or only the players asked
+function readValhallanRows(sql: Sql, brawlhallaIds?: readonly number[]) {
+  const asked = sql`ANY(${[...(brawlhallaIds ?? [])]}::integer[])`
+  const isAsked = brawlhallaIds ? sql`AND (row.player_one_id = ${asked} OR row.player_two_id = ${asked})` : sql``
 
   return sql<ValhallanRow[]>`
     WITH latest_global AS (
@@ -24,19 +26,38 @@ function readValhallanRows(sql: Sql, brawlhallaIds: readonly number[]) {
       ON row.snapshot_id = snapshot.id
       AND row.mode = snapshot.mode
     WHERE row.tier LIKE 'Valhallan%'
-      AND (row.player_one_id = ${asked} OR row.player_two_id = ${asked})
+      ${isAsked}
   `
+}
+
+function teamsIn(rows: readonly ValhallanRow[]) {
+  return rows.flatMap(({ mode, player_one_id, player_two_id }) =>
+    mode === '2v2' && player_two_id !== null
+      ? [{ brawlhallaIdOne: player_one_id, brawlhallaIdTwo: player_two_id }]
+      : [],
+  )
+}
+
+function playersIn(rows: readonly ValhallanRow[], mode: '1v1' | 'solo2v2'): number[] {
+  return rows.filter((row) => row.mode === mode).map((row) => row.player_one_id)
 }
 
 function evidenceIn(rows: readonly ValhallanRow[]): PlayerValhallanEvidence {
   return {
-    oneVsOne: rows.some((row) => row.mode === '1v1'),
-    fixedTwoVsTwoTeams: rows.flatMap(({ mode, player_one_id, player_two_id }) =>
-      mode === '2v2' && player_two_id !== null
-        ? [{ brawlhallaIdOne: player_one_id, brawlhallaIdTwo: player_two_id }]
-        : [],
-    ),
-    soloTwoVsTwo: rows.some((row) => row.mode === 'solo2v2'),
+    oneVsOne: playersIn(rows, '1v1').length > 0,
+    fixedTwoVsTwoTeams: teamsIn(rows),
+    soloTwoVsTwo: playersIn(rows, 'solo2v2').length > 0,
+  }
+}
+
+// everyone the newest boards list as Valhallan, some 80 rows
+export async function readValhallanList(sql: Sql): Promise<ValhallanList> {
+  const rows = await readValhallanRows(sql)
+
+  return {
+    oneVsOne: playersIn(rows, '1v1'),
+    fixedTwoVsTwoTeams: teamsIn(rows),
+    soloTwoVsTwo: playersIn(rows, 'solo2v2'),
   }
 }
 

@@ -1,6 +1,7 @@
 import type { DesktopLobbyContract, DesktopLobbyInputContract, DesktopStandingContract } from '@brawltome/contracts'
 import { parseDesktopLobbyOutput } from '@brawltome/contracts'
-import type { StoredLobby } from './read-lobby'
+import { officialTier } from '@brawltome/player'
+import type { StoredLobby, ValhallanEvidence } from './read-lobby'
 import { playersByTeam } from './read-lobby'
 import type { StoredPlayer } from './stored-player'
 import { desktopStanding, fixedTeamOf } from './stored-player'
@@ -8,12 +9,28 @@ import { desktopStanding, fixedTeamOf } from './stored-player'
 type LobbyCard = DesktopLobbyContract['cards'][number]
 type LobbyPlayer = LobbyCard['players'][number]
 
-function lobbyPlayer(player: StoredPlayer, regionRank: number | null): LobbyPlayer {
+// the game's API stops at Diamond, so a freshly refreshed Valhallan is Diamond until the boards say otherwise
+function withOfficialTier(
+  standing: DesktopStandingContract | null,
+  isListedValhallan: boolean,
+): DesktopStandingContract | null {
+  return standing && { ...standing, tier: officialTier(standing.tier, isListedValhallan) }
+}
+
+function isValhallanTeam([first, second]: StoredPlayer[], valhallans: ValhallanEvidence): boolean {
+  const teams = valhallans.get(first.brawlhallaId)?.fixedTwoVsTwoTeams ?? []
+
+  return teams.some((team) => [team.brawlhallaIdOne, team.brawlhallaIdTwo].includes(second.brawlhallaId))
+}
+
+function lobbyPlayer(player: StoredPlayer, regionRank: number | null, valhallans: ValhallanEvidence): LobbyPlayer {
+  const isValhallan = valhallans.get(player.brawlhallaId)?.oneVsOne ?? false
+
   return {
     brawlhallaId: player.brawlhallaId,
     name: player.name,
     known: player.oneVsOne !== null,
-    oneVsOne: player.oneVsOne,
+    oneVsOne: withOfficialTier(player.oneVsOne, isValhallan),
     region: player.region,
     regionRank,
     refreshedAt: player.refreshedAt?.toISOString() ?? null,
@@ -27,7 +44,7 @@ function oneVsOneCards(input: DesktopLobbyInputContract, stored: StoredLobby): L
     const player = stored.players[index]
     const regionRank = stored.regionRanks.get(player.brawlhallaId) ?? null
 
-    return { team: sent.team, players: [lobbyPlayer(player, regionRank)], teamStanding: null }
+    return { team: sent.team, players: [lobbyPlayer(player, regionRank, stored.valhallans)], teamStanding: null }
   })
 }
 
@@ -39,6 +56,7 @@ function lastSuccessMs(player: StoredPlayer): number {
 function teamStandingOf(
   members: StoredPlayer[],
   observedTeam: DesktopStandingContract | null,
+  valhallans: ValhallanEvidence,
 ): DesktopStandingContract | null {
   if (members.length !== 2) {
     return null
@@ -50,11 +68,9 @@ function teamStandingOf(
   const teammate = isSecondNewer ? first : second
   const fixedTeam = fixedTeamOf(latest, teammate.brawlhallaId)
 
-  if (fixedTeam) {
-    return desktopStanding(fixedTeam)
-  }
+  const standing = fixedTeam ? desktopStanding(fixedTeam) : observedTeam
 
-  return observedTeam
+  return withOfficialTier(standing, isValhallanTeam(members, valhallans))
 }
 
 function teamCards(input: DesktopLobbyInputContract, stored: StoredLobby): LobbyCard[] {
@@ -62,8 +78,8 @@ function teamCards(input: DesktopLobbyInputContract, stored: StoredLobby): Lobby
 
   return [...membersByTeam].map(([team, members]) => ({
     team,
-    players: members.map((member) => lobbyPlayer(member, null)),
-    teamStanding: teamStandingOf(members, stored.observedTeams.get(team) ?? null),
+    players: members.map((member) => lobbyPlayer(member, null, stored.valhallans)),
+    teamStanding: teamStandingOf(members, stored.observedTeams.get(team) ?? null, stored.valhallans),
   }))
 }
 

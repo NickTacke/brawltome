@@ -52,6 +52,7 @@ export {
   type DesktopLobbyContract,
   type DesktopLobbyInputContract,
   type DesktopStandingContract,
+  type DesktopValhallansContract,
   desktopLobbyInputSchema,
   desktopVersionHeader,
   desktopVersionSchema,

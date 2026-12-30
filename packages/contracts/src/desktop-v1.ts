@@ -64,6 +64,16 @@ const desktopLobbyCardSchema = z
 
 export const desktopLobbySchema = z.object({ cards: z.array(desktopLobbyCardSchema) }).meta({ id: 'DesktopLobby' })
 
+// who holds a Valhallan spot right now, by brawlhalla id: the game's memory stops at Diamond
+export const desktopValhallansSchema = z
+  .object({
+    oneVsOne: z.array(brawlhallaIdSchema),
+    fixedTwoVsTwoTeams: z.array(z.object({ brawlhallaIdOne: brawlhallaIdSchema, brawlhallaIdTwo: brawlhallaIdSchema })),
+    soloTwoVsTwo: z.array(brawlhallaIdSchema),
+  })
+  .meta({ id: 'DesktopValhallans' })
+
+export type DesktopValhallansContract = z.infer<typeof desktopValhallansSchema>
 export type DesktopLobbyInputContract = z.infer<typeof desktopLobbyInputSchema>
 export type DesktopLobbyContract = z.infer<typeof desktopLobbySchema>
 export type DesktopStandingContract = z.infer<typeof desktopStandingSchema>

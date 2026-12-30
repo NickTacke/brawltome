@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import type { VisitLimiter } from '@brawltome/analytics'
 import { createVisitLimiter } from '@brawltome/analytics'
-import type { DesktopLobbyContract } from '@brawltome/contracts'
+import type { DesktopLobbyContract, DesktopValhallansContract } from '@brawltome/contracts'
 import type { PlayerRefreshReservations } from '@brawltome/player'
 import type { Telemetry } from '@brawltome/telemetry'
 import { createMemorySink, createTelemetry } from '@brawltome/telemetry'
@@ -10,7 +10,7 @@ import { readMinimumDesktopVersion } from '../src/desktop/desktop-version'
 import type { LobbyReads } from '../src/desktop/read-lobby'
 import type { DesktopRefresher } from '../src/desktop/request-refresh'
 import { createDesktopRefresher } from '../src/desktop/request-refresh'
-import { createDesktopV1Routes, lobbiesPerMinute } from '../src/routes/desktop-v1.routes'
+import { createDesktopV1Routes, requestsPerMinute } from '../src/routes/desktop-v1.routes'
 import { fakeLobbyReads, rankedProfile } from './fixtures/desktop-stored-data'
 
 function contractFixture(name: '1v1' | 'no-data'): DesktopLobbyContract {
@@ -105,12 +105,19 @@ function fakeRefreshQueue({ usedV0Calls = 0, isUsageUnreadable = false }: QueueO
   return { playerRefreshReservations, requestAdmission, reserved, admittedActors }
 }
 
+const listed: DesktopValhallansContract = {
+  oneVsOne: [91913839],
+  fixedTwoVsTwoTeams: [{ brawlhallaIdOne: 40218877, brawlhallaIdTwo: 91913839 }],
+  soloTwoVsTwo: [],
+}
+
 type HarnessOptions = {
   reads?: LobbyReads
   refresher?: DesktopRefresher
-  lobbyLimiter?: VisitLimiter
+  limiter?: VisitLimiter
   telemetry?: Telemetry
   minimumVersion?: string
+  readValhallanList?: () => Promise<DesktopValhallansContract>
 }
 
 function createHarness(options: HarnessOptions = {}) {
@@ -119,8 +126,9 @@ function createHarness(options: HarnessOptions = {}) {
   const app = createDesktopV1Routes({
     minimumVersion: readMinimumDesktopVersion(options.minimumVersion ?? '0.2.0'),
     lobbyReads: options.reads ?? fakeLobbyReads({}).reads,
+    readValhallanList: options.readValhallanList ?? (async () => listed),
     refresher: options.refresher ?? fakeRefresher().refresher,
-    lobbyLimiter: options.lobbyLimiter ?? createVisitLimiter(lobbiesPerMinute, Date.now),
+    limiter: options.limiter ?? createVisitLimiter(requestsPerMinute, Date.now),
     telemetry,
   })
 
@@ -137,7 +145,11 @@ function createHarness(options: HarnessOptions = {}) {
     return app.request('/lobby', { method: 'POST', headers: requestHeaders, body: text })
   }
 
-  return { send }
+  function readValhallans(headers: Record<string, string> = {}) {
+    return app.request('/valhallans', { headers: { 'x-desktop-version': '0.3.0', ...headers } })
+  }
+
+  return { send, readValhallans }
 }
 
 function refresherOver(queue: ReturnType<typeof fakeRefreshQueue>, telemetry?: Telemetry) {
@@ -364,7 +376,7 @@ describe('desktop lobby route', () => {
       },
     }
 
-    const harness = createHarness({ reads: countingReads, lobbyLimiter: countingLimiter })
+    const harness = createHarness({ reads: countingReads, limiter: countingLimiter })
 
     const response = await harness.send(sandstormLobby, { 'x-desktop-version': '0.1.9' })
 
@@ -433,7 +445,7 @@ describe('desktop lobby route', () => {
       },
     }
 
-    const healthy = createHarness({ telemetry, lobbyLimiter: { allow: () => false } })
+    const healthy = createHarness({ telemetry, limiter: { allow: () => false } })
     const failing = createHarness({ telemetry, reads: failingReads })
 
     await healthy.send(sandstormLobby, { 'x-desktop-version': '0.1.0' })
@@ -445,5 +457,38 @@ describe('desktop lobby route', () => {
     const outcomes = requests?.series.map((series) => [series.labels.outcome, series.value])
 
     expect(Object.fromEntries(outcomes ?? [])).toEqual({ update_required: 1, rate_limited: 1, invalid: 1, failed: 1 })
+  })
+})
+
+describe('desktop valhallans route', () => {
+  test('answers everyone the boards list, by mode', async () => {
+    const response = await createHarness().readValhallans()
+
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual(listed)
+  })
+
+  test('answers 503 with retry-after when the boards cannot be read', async () => {
+    const readValhallanList = async () => {
+      throw new Error('database unavailable')
+    }
+
+    const response = await createHarness({ readValhallanList }).readValhallans()
+
+    expect(response.status).toBe(503)
+    expect(response.headers.get('retry-after')).toBe('5')
+  })
+
+  test('refuses an app older than the minimum version', async () => {
+    const response = await createHarness({ minimumVersion: '0.4.0' }).readValhallans()
+
+    expect(response.status).toBe(426)
+  })
+
+  test('counts toward the same limit as lobbies', async () => {
+    const harness = createHarness({ limiter: createVisitLimiter(1, Date.now) })
+
+    expect((await harness.readValhallans()).status).toBe(200)
+    expect((await harness.readValhallans()).status).toBe(429)
   })
 })
