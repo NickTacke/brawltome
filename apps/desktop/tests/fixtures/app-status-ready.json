@@ -10,6 +10,7 @@
     "legend": "Bodvar",
     "rating": 2130,
     "games": 313,
+    "isValhallan": false,
     "recentResults": [{ "atMs": 2001000, "isWin": true, "ratingChange": 18 }]
   },
   "recentMatches": [
