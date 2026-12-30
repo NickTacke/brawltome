@@ -119,6 +119,13 @@ export type PlayerValhallanEvidence = {
   soloTwoVsTwo: boolean
 }
 
+// by brawlhalla id, per mode
+export type ValhallanList = {
+  oneVsOne: number[]
+  fixedTwoVsTwoTeams: PlayerValhallanEvidence['fixedTwoVsTwoTeams']
+  soloTwoVsTwo: number[]
+}
+
 export type PlayerValhallanQueries = {
   playerValhallanEvidenceById(brawlhallaId: number): Promise<PlayerValhallanEvidence | null>
 }

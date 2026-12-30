@@ -1,5 +1,5 @@
 import type { VisitLimiter } from '@brawltome/analytics'
-import type { DesktopLobbyContract, DesktopLobbyInputContract } from '@brawltome/contracts'
+import type { DesktopLobbyContract, DesktopLobbyInputContract, DesktopValhallansContract } from '@brawltome/contracts'
 import { desktopLobbyInputSchema } from '@brawltome/contracts'
 import type { Telemetry } from '@brawltome/telemetry'
 import type { Context, MiddlewareHandler } from 'hono'
@@ -17,7 +17,7 @@ import { requireDesktopVersion } from '../desktop/require-desktop-version'
 import type { StoredPlayer } from '../desktop/stored-player'
 
 // far more than one app loads matches, so only a retry loop or many players behind one address reach it
-export const lobbiesPerMinute = 30
+export const requestsPerMinute = 30
 
 // a full lobby is well under 1 KiB, and without a limit Bun would buffer up to 128 MB before the schema refuses it
 const maxLobbyBodyBytes = 8 * 1024
@@ -25,22 +25,27 @@ const maxLobbyBodyBytes = 8 * 1024
 export type DesktopV1RouteDependencies = {
   minimumVersion: DesktopVersion
   lobbyReads: LobbyReads
+  readValhallanList(): Promise<DesktopValhallansContract>
   refresher: DesktopRefresher
-  lobbyLimiter: VisitLimiter
+  limiter: VisitLimiter
   telemetry: Pick<Telemetry, 'metrics' | 'logger'>
 }
 
 type DesktopEnvironment = { Variables: DesktopVariables }
-type LobbyOutcome = 'ok' | 'update_required' | 'rate_limited' | 'invalid' | 'failed'
+type DesktopEndpoint = 'lobby' | 'valhallans'
+type RequestOutcome = 'ok' | 'update_required' | 'rate_limited' | 'invalid' | 'failed'
 
-const outcomesByStatus = new Map<number, LobbyOutcome>([
+const outcomesByStatus = new Map<number, RequestOutcome>([
   [200, 'ok'],
   [426, 'update_required'],
   [429, 'rate_limited'],
   [400, 'invalid'],
 ])
 
-function observeLobby(telemetry: DesktopV1RouteDependencies['telemetry']): MiddlewareHandler<DesktopEnvironment> {
+function observeRequest(
+  telemetry: DesktopV1RouteDependencies['telemetry'],
+  endpoint: DesktopEndpoint,
+): MiddlewareHandler<DesktopEnvironment> {
   return async (context, next) => {
     const startedMs = performance.now()
     // stays 500 when a later handler throws instead of answering
@@ -52,8 +57,8 @@ function observeLobby(telemetry: DesktopV1RouteDependencies['telemetry']): Middl
     } finally {
       const outcome = outcomesByStatus.get(status) ?? 'failed'
 
-      telemetry.metrics.add('desktop_requests_total', 1, { endpoint: 'lobby', outcome })
-      telemetry.metrics.observe('desktop_request_duration_ms', performance.now() - startedMs, { endpoint: 'lobby' })
+      telemetry.metrics.add('desktop_requests_total', 1, { endpoint, outcome })
+      telemetry.metrics.observe('desktop_request_duration_ms', performance.now() - startedMs, { endpoint })
     }
   }
 }
@@ -152,6 +157,23 @@ function recordLobby(
   })
 }
 
+// a failed read asks the app to come back, never answers with less than there is
+function answerUnavailable(context: Context<DesktopEnvironment>) {
+  context.header('retry-after', '5')
+
+  return context.json({ error: 'temporarily_unavailable' }, 503)
+}
+
+async function answerValhallans(dependencies: DesktopV1RouteDependencies, context: Context<DesktopEnvironment>) {
+  try {
+    return context.json(await dependencies.readValhallanList())
+  } catch (error) {
+    dependencies.telemetry.logger.error('desktop.valhallans.failed', error)
+
+    return answerUnavailable(context)
+  }
+}
+
 async function answerLobby(dependencies: DesktopV1RouteDependencies, context: Context<DesktopEnvironment>) {
   const input = await readLobbyInput(context)
 
@@ -165,9 +187,8 @@ async function answerLobby(dependencies: DesktopV1RouteDependencies, context: Co
     stored = await readStoredLobby(dependencies.lobbyReads, input)
   } catch (error) {
     dependencies.telemetry.logger.error('desktop.lobby.failed', error)
-    context.header('retry-after', '5')
 
-    return context.json({ error: 'temporarily_unavailable' }, 503)
+    return answerUnavailable(context)
   }
 
   const lobby = buildLobbyCards(input, stored)
@@ -182,11 +203,22 @@ async function answerLobby(dependencies: DesktopV1RouteDependencies, context: Co
 export function createDesktopV1Routes(dependencies: DesktopV1RouteDependencies): Hono<DesktopEnvironment> {
   const routes = new Hono<DesktopEnvironment>()
 
+  const isSupportedVersion = requireDesktopVersion(dependencies.minimumVersion)
+  const isWithinLimit = limitByAddress(dependencies.limiter)
+
+  routes.get(
+    '/valhallans',
+    observeRequest(dependencies.telemetry, 'valhallans'),
+    isSupportedVersion,
+    isWithinLimit,
+    (context) => answerValhallans(dependencies, context),
+  )
+
   routes.post(
     '/lobby',
-    observeLobby(dependencies.telemetry),
-    requireDesktopVersion(dependencies.minimumVersion),
-    limitByAddress(dependencies.lobbyLimiter),
+    observeRequest(dependencies.telemetry, 'lobby'),
+    isSupportedVersion,
+    isWithinLimit,
     bodyLimit({ maxSize: maxLobbyBodyBytes, onError: (context) => context.json({ error: 'invalid_request' }, 400) }),
     (context) => answerLobby(dependencies, context),
   )

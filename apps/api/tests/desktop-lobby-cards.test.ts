@@ -45,6 +45,8 @@ function observedPair(standing: DesktopStandingContract) {
   return { brawlhallaIdOne: 40218877, brawlhallaIdTwo: 91913839, region: 'EU', ...standing, observedAt }
 }
 
+const unlisted = { oneVsOne: false, fixedTwoVsTwoTeams: [], soloTwoVsTwo: false }
+
 const pairLobby: DesktopLobbyInputContract = {
   matchType: '2v2',
   players: [
@@ -108,6 +110,42 @@ describe('desktop lobby cards from stored data', () => {
 
     expect(cards).toEqual(contractFixture('2v2'))
     expect(calls.readBoardRanks).toEqual([])
+  })
+
+  test('a player the 1v1 board lists as Valhallan is Valhallan, though a refresh says Diamond', async () => {
+    const { reads } = fakeLobbyReads({
+      profiles: [rankedProfile(sandstorm)],
+      names,
+      valhallans: new Map([[91913839, { ...unlisted, oneVsOne: true }]]),
+    })
+
+    // not the first of the lobby, so a read for the first player alone misses them
+    const cards = await lobbyCards(reads, {
+      matchType: '1v1',
+      players: [
+        { brawlhallaId: 60417325, team: 1 },
+        { brawlhallaId: 91913839, team: 2 },
+      ],
+    })
+
+    expect(cards.cards[1].players[0].oneVsOne).toEqual({ ...sandstorm.oneVsOne, tier: 'Valhallan' })
+  })
+
+  test('a team is Valhallan by its pair, not by what a member is with somebody else', async () => {
+    const diamondPair = { ...pairStanding, rating: 2190, tier: 'Diamond' }
+    const fixedTeams = [snapshotFixedTeam(40218877, 91913839, diamondPair)]
+    const profiles = [rankedProfile({ ...sandstorm, fixedTeams }), rankedProfile({ ...tidewater, fixedTeams })]
+
+    const teamTier = async (partnerId: number) => {
+      const team = { brawlhallaIdOne: partnerId, brawlhallaIdTwo: 91913839 }
+      const valhallans = new Map([[91913839, { ...unlisted, fixedTwoVsTwoTeams: [team] }]])
+      const cards = await lobbyCards(fakeLobbyReads({ profiles, names, valhallans }).reads, pairLobby)
+
+      return cards.cards[0].teamStanding?.tier
+    }
+
+    expect(await teamTier(40218877)).toBe('Valhallan')
+    expect(await teamTier(60417325)).toBe('Diamond')
   })
 
   test('takes the team standing from the member refreshed last', async () => {

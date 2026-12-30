@@ -3,6 +3,7 @@ import {
   desktopLobbyInputSchema,
   desktopLobbySchema,
   desktopUpdateRequiredSchema,
+  desktopValhallansSchema,
   desktopVersionHeader,
   desktopVersionSchema,
 } from './desktop-v1'
@@ -13,6 +14,27 @@ export function generateContractOpenApi() {
   const desktopLobbyResponseSchema = registry.register('DesktopLobby', desktopLobbySchema)
   const desktopUpdateRequiredResponseSchema = registry.register('DesktopUpdateRequired', desktopUpdateRequiredSchema)
   const desktopLobbyRequestSchema = registry.register('DesktopLobbyInput', desktopLobbyInputSchema)
+
+  const desktopValhallansResponseSchema = registry.register('DesktopValhallans', desktopValhallansSchema)
+
+  const updateRequiredResponse = {
+    description: 'The desktop app is older than the minimum version this API supports',
+    content: { 'application/json': { schema: desktopUpdateRequiredResponseSchema } },
+  }
+
+  registry.registerPath({
+    method: 'get',
+    path: '/desktop/v1/valhallans',
+    operationId: 'getDesktopValhallans',
+    request: { headers: z.object({ [desktopVersionHeader]: desktopVersionSchema }) },
+    responses: {
+      200: {
+        description: 'Everyone the official boards list as Valhallan',
+        content: { 'application/json': { schema: desktopValhallansResponseSchema } },
+      },
+      426: updateRequiredResponse,
+    },
+  })
 
   registry.registerPath({
     method: 'post',
@@ -27,10 +49,7 @@ export function generateContractOpenApi() {
         description: 'Opponent cards for the lobby',
         content: { 'application/json': { schema: desktopLobbyResponseSchema } },
       },
-      426: {
-        description: 'The desktop app is older than the minimum version this API supports',
-        content: { 'application/json': { schema: desktopUpdateRequiredResponseSchema } },
-      },
+      426: updateRequiredResponse,
     },
   })
 

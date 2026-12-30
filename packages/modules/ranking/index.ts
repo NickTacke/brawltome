@@ -27,6 +27,7 @@ export {
 export { readBoardPlaces } from './db/board-places'
 export { type BoardPlayer, readPlayerBoardRanks } from './db/player-board-ranks'
 export { createPostgresRanking } from './db/postgres-ranking'
+export { readValhallanEvidence, readValhallanList } from './db/valhallan-evidence'
 export type { LeaderboardOperationKind } from './domain/leaderboard-operation'
 export type {
   LeaderboardGenerationCandidate,

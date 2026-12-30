@@ -811,6 +811,190 @@ pub mod types {
                 })
         }
     }
+    ///`DesktopValhallans`
+    ///
+    /// <details><summary>JSON schema</summary>
+    ///
+    /// ```json
+    ///{
+    ///  "type": "object",
+    ///  "required": [
+    ///    "fixedTwoVsTwoTeams",
+    ///    "oneVsOne",
+    ///    "soloTwoVsTwo"
+    ///  ],
+    ///  "properties": {
+    ///    "fixedTwoVsTwoTeams": {
+    ///      "type": "array",
+    ///      "items": {
+    ///        "type": "object",
+    ///        "required": [
+    ///          "brawlhallaIdOne",
+    ///          "brawlhallaIdTwo"
+    ///        ],
+    ///        "properties": {
+    ///          "brawlhallaIdOne": {
+    ///            "type": "integer",
+    ///            "maximum": 2147483647.0,
+    ///            "exclusiveMinimum": 0.0
+    ///          },
+    ///          "brawlhallaIdTwo": {
+    ///            "type": "integer",
+    ///            "maximum": 2147483647.0,
+    ///            "exclusiveMinimum": 0.0
+    ///          }
+    ///        }
+    ///      }
+    ///    },
+    ///    "oneVsOne": {
+    ///      "type": "array",
+    ///      "items": {
+    ///        "type": "integer",
+    ///        "maximum": 2147483647.0,
+    ///        "exclusiveMinimum": 0.0
+    ///      }
+    ///    },
+    ///    "soloTwoVsTwo": {
+    ///      "type": "array",
+    ///      "items": {
+    ///        "type": "integer",
+    ///        "maximum": 2147483647.0,
+    ///        "exclusiveMinimum": 0.0
+    ///      }
+    ///    }
+    ///  }
+    ///}
+    /// ```
+    /// </details>
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+    pub struct DesktopValhallans {
+        #[serde(rename = "fixedTwoVsTwoTeams")]
+        pub fixed_two_vs_two_teams: ::std::vec::Vec<
+            DesktopValhallansFixedTwoVsTwoTeamsItem,
+        >,
+        #[serde(rename = "oneVsOne")]
+        pub one_vs_one: ::std::vec::Vec<::std::num::NonZeroU64>,
+        #[serde(rename = "soloTwoVsTwo")]
+        pub solo_two_vs_two: ::std::vec::Vec<::std::num::NonZeroU64>,
+    }
+    ///`DesktopValhallansFixedTwoVsTwoTeamsItem`
+    ///
+    /// <details><summary>JSON schema</summary>
+    ///
+    /// ```json
+    ///{
+    ///  "type": "object",
+    ///  "required": [
+    ///    "brawlhallaIdOne",
+    ///    "brawlhallaIdTwo"
+    ///  ],
+    ///  "properties": {
+    ///    "brawlhallaIdOne": {
+    ///      "type": "integer",
+    ///      "maximum": 2147483647.0,
+    ///      "exclusiveMinimum": 0.0
+    ///    },
+    ///    "brawlhallaIdTwo": {
+    ///      "type": "integer",
+    ///      "maximum": 2147483647.0,
+    ///      "exclusiveMinimum": 0.0
+    ///    }
+    ///  }
+    ///}
+    /// ```
+    /// </details>
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+    pub struct DesktopValhallansFixedTwoVsTwoTeamsItem {
+        #[serde(rename = "brawlhallaIdOne")]
+        pub brawlhalla_id_one: ::std::num::NonZeroU64,
+        #[serde(rename = "brawlhallaIdTwo")]
+        pub brawlhalla_id_two: ::std::num::NonZeroU64,
+    }
+    ///`GetDesktopValhallansXDesktopVersion`
+    ///
+    /// <details><summary>JSON schema</summary>
+    ///
+    /// ```json
+    ///{
+    ///  "type": "string",
+    ///  "pattern": "^\\d{1,5}\\.\\d{1,5}\\.\\d{1,5}(-[0-9A-Za-z.-]{1,20})?$"
+    ///}
+    /// ```
+    /// </details>
+    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[serde(transparent)]
+    pub struct GetDesktopValhallansXDesktopVersion(::std::string::String);
+    impl ::std::ops::Deref for GetDesktopValhallansXDesktopVersion {
+        type Target = ::std::string::String;
+        fn deref(&self) -> &::std::string::String {
+            &self.0
+        }
+    }
+    impl ::std::convert::From<GetDesktopValhallansXDesktopVersion>
+    for ::std::string::String {
+        fn from(value: GetDesktopValhallansXDesktopVersion) -> Self {
+            value.0
+        }
+    }
+    impl ::std::str::FromStr for GetDesktopValhallansXDesktopVersion {
+        type Err = self::error::ConversionError;
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            static PATTERN: ::std::sync::LazyLock<::regress::Regex> = ::std::sync::LazyLock::new(||
+            {
+                ::regress::Regex::new(
+                        "^\\d{1,5}\\.\\d{1,5}\\.\\d{1,5}(-[0-9A-Za-z.-]{1,20})?$",
+                    )
+                    .unwrap()
+            });
+            if PATTERN.find(value).is_none() {
+                return Err(
+                    "doesn't match pattern \"^\\d{1,5}\\.\\d{1,5}\\.\\d{1,5}(-[0-9A-Za-z.-]{1,20})?$\""
+                        .into(),
+                );
+            }
+            Ok(Self(value.to_string()))
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for GetDesktopValhallansXDesktopVersion {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<&::std::string::String>
+    for GetDesktopValhallansXDesktopVersion {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: &::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String>
+    for GetDesktopValhallansXDesktopVersion {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for GetDesktopValhallansXDesktopVersion {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            ::std::string::String::deserialize(deserializer)?
+                .parse()
+                .map_err(|e: self::error::ConversionError| {
+                    <D::Error as ::serde::de::Error>::custom(e.to_string())
+                })
+        }
+    }
     ///`PostDesktopLobbyXDesktopVersion`
     ///
     /// <details><summary>JSON schema</summary>
@@ -984,6 +1168,50 @@ impl Client {
             .build()?;
         let info = OperationInfo {
             operation_id: "post_desktop_lobby",
+        };
+        self.pre(&mut request, &info).await?;
+        let result = self.exec(request, &info).await;
+        self.post(&result, &info).await?;
+        let response = result?;
+        match response.status().as_u16() {
+            200u16 => ResponseValue::from_response(response).await,
+            426u16 => {
+                Err(Error::ErrorResponse(ResponseValue::from_response(response).await?))
+            }
+            _ => Err(Error::UnexpectedResponse(response)),
+        }
+    }
+    /**Sends a `GET` request to `/desktop/v1/valhallans`
+
+*/
+    pub async fn get_desktop_valhallans<'a>(
+        &'a self,
+        x_desktop_version: &'a types::GetDesktopValhallansXDesktopVersion,
+    ) -> Result<
+        ResponseValue<types::DesktopValhallans>,
+        Error<types::DesktopUpdateRequired>,
+    > {
+        let url = format!("{}/desktop/v1/valhallans", self.baseurl,);
+        let mut header_map = ::reqwest::header::HeaderMap::with_capacity(2usize);
+        header_map
+            .append(
+                ::reqwest::header::HeaderName::from_static("api-version"),
+                ::reqwest::header::HeaderValue::from_static(Self::api_version()),
+            );
+        header_map
+            .append("x-desktop-version", x_desktop_version.to_string().try_into()?);
+        #[allow(unused_mut)]
+        let mut request = self
+            .client
+            .get(url)
+            .header(
+                ::reqwest::header::ACCEPT,
+                ::reqwest::header::HeaderValue::from_static("application/json"),
+            )
+            .headers(header_map)
+            .build()?;
+        let info = OperationInfo {
+            operation_id: "get_desktop_valhallans",
         };
         self.pre(&mut request, &info).await?;
         let result = self.exec(request, &info).await;

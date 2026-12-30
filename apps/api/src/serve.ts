@@ -20,7 +20,7 @@ import {
   createPostgresRankedPlayers,
 } from '@brawltome/player'
 import { createPostgresRefreshOperations } from '@brawltome/queue'
-import { readBoardPlaces, readPlayerBoardRanks } from '@brawltome/ranking'
+import { readBoardPlaces, readPlayerBoardRanks, readValhallanEvidence, readValhallanList } from '@brawltome/ranking'
 import {
   createMatchArt,
   createReplayJobs,
@@ -59,7 +59,7 @@ import { createPostgresReadiness } from './postgres-readiness'
 import { createRefreshEventStreams } from './refresh-event-streams'
 import { MATCH_ART_PATH, readReplayStorageConfig } from './replay-storage-config'
 import { createDesktopRankedRoutes } from './routes/desktop-ranked.routes'
-import { createDesktopV1Routes, lobbiesPerMinute } from './routes/desktop-v1.routes'
+import { createDesktopV1Routes, requestsPerMinute } from './routes/desktop-v1.routes'
 import { createMatchArtRoutes } from './routes/match-art.routes'
 import { createRefreshEventRoutes } from './routes/refresh-events.routes'
 import { createReplayWorkerRoutes } from './routes/replay-worker.routes'
@@ -268,9 +268,11 @@ app.route(
       playerReferences: playerReferenceQueries,
       leaderboardStandings,
       readBoardRanks: (input) => readPlayerBoardRanks(database.sql, input),
+      readValhallans: (brawlhallaIds) => readValhallanEvidence(database.sql, brawlhallaIds),
     },
+    readValhallanList: () => readValhallanList(database.sql),
     refresher: createDesktopRefresher({ playerRefreshReservations, requestAdmission, telemetry }),
-    lobbyLimiter: createVisitLimiter(lobbiesPerMinute, Date.now),
+    limiter: createVisitLimiter(requestsPerMinute, Date.now),
     telemetry,
   }),
 )

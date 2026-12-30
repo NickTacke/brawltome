@@ -1,9 +1,12 @@
 import type { DesktopLobbyInputContract, DesktopStandingContract } from '@brawltome/contracts'
 import type { PostgresLeaderboardRanked } from '@brawltome/player'
-import type { RegionalLeaderboardScope } from '@brawltome/ranking'
+import type { RegionalLeaderboardScope, readValhallanEvidence } from '@brawltome/ranking'
 import { regionalLeaderboardScopes } from '@brawltome/ranking'
 import type { StoredPlayer, StoredPlayerReads } from './stored-player'
 import { desktopStanding, readStoredPlayer } from './stored-player'
+
+// by brawlhalla id, without the players no official board lists
+export type ValhallanEvidence = Awaited<ReturnType<typeof readValhallanEvidence>>
 
 export type LobbyReads = StoredPlayerReads & {
   leaderboardStandings: Pick<PostgresLeaderboardRanked, 'standingById' | 'teamStandingByPair'>
@@ -11,6 +14,7 @@ export type LobbyReads = StoredPlayerReads & {
     brawlhallaId: number
     region: RegionalLeaderboardScope
   }): Promise<{ regionRank: number | null }>
+  readValhallans(brawlhallaIds: readonly number[]): Promise<ValhallanEvidence>
 }
 
 export type StoredLobby = {
@@ -20,6 +24,7 @@ export type StoredLobby = {
   regionRanks: ReadonlyMap<number, number>
   // 2v2 only, by team value
   observedTeams: ReadonlyMap<number, DesktopStandingContract>
+  valhallans: ValhallanEvidence
 }
 
 function isRegionalScope(region: string | null): region is RegionalLeaderboardScope {
@@ -112,15 +117,18 @@ async function readObservedTeams(
 
 // any rejected read rejects the lobby, so the route answers 503 instead of cards built on missing data
 export async function readStoredLobby(reads: LobbyReads, input: DesktopLobbyInputContract): Promise<StoredLobby> {
-  const players = await Promise.all(input.players.map((player) => readStoredPlayer(reads, player.brawlhallaId)))
+  const [players, valhallans] = await Promise.all([
+    Promise.all(input.players.map((player) => readStoredPlayer(reads, player.brawlhallaId))),
+    reads.readValhallans(input.players.map((player) => player.brawlhallaId)),
+  ])
 
   if (input.matchType === '1v1') {
     const regionRanks = await readRegionRanks(reads, players)
 
-    return { players, regionRanks, observedTeams: new Map() }
+    return { players, regionRanks, observedTeams: new Map(), valhallans }
   }
 
   const observedTeams = await readObservedTeams(reads, players, input)
 
-  return { players, regionRanks: new Map(), observedTeams }
+  return { players, regionRanks: new Map(), observedTeams, valhallans }
 }

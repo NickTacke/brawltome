@@ -171,8 +171,9 @@ The desktop app has its own routes under `/desktop/v1` (`apps/api/src/routes/des
 `apps/api/src/desktop`). They are public, answer from stored data only and never wait on Brawlhalla. Every request
 names the app version in `X-Desktop-Version`; an app older than `DESKTOP_MINIMUM_VERSION` gets `426` with
 `{ minimumVersion }`. Their schemas are in `packages/contracts/src/desktop-v1.ts` and are open on purpose: fields
-are only added, and the generated Rust types ignore fields they don't know. `/api/overlay` is the route app 0.1.4
-uses and stays as it is until that version is gone.
+are only added, and the generated Rust types ignore fields they don't know. `/lobby` answers about a match's opponents,
+`/valhallans` lists everyone who is Valhallan, since the game's memory and its API stop at Diamond. `/api/overlay` is
+the route app 0.1.4 uses and stays as it is until that version is gone.
 
 The API's own procedures live in `apps/api/src/orpc`: `status`, the bot's `discord.*`, the visitor's `refresh.*` and
 `views.player`, and `visits.*`. The refresh and view procedures call the request handlers in `apps/api/src`

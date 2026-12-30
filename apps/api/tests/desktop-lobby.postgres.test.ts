@@ -11,12 +11,12 @@ import {
   createPostgresRankedPlayers,
 } from '@brawltome/player'
 import { playerTestModules } from '@brawltome/player/testing'
-import { rankingModule, readPlayerBoardRanks } from '@brawltome/ranking'
+import { rankingModule, readPlayerBoardRanks, readValhallanEvidence, readValhallanList } from '@brawltome/ranking'
 import { createPostgresRequestAdmission, requestAdmissionModule } from '@brawltome/request-admission'
 import { createTelemetry } from '@brawltome/telemetry'
 import { readMinimumDesktopVersion } from '../src/desktop/desktop-version'
 import { createDesktopRefresher } from '../src/desktop/request-refresh'
-import { createDesktopV1Routes, lobbiesPerMinute } from '../src/routes/desktop-v1.routes'
+import { createDesktopV1Routes, requestsPerMinute } from '../src/routes/desktop-v1.routes'
 
 let database: TestDatabase
 
@@ -60,9 +60,11 @@ function createLobbyApp() {
       playerReferences: createPostgresPlayerReferences(database),
       leaderboardStandings: createPostgresLeaderboardRanked(database),
       readBoardRanks: (input) => readPlayerBoardRanks(database.sql, input),
+      readValhallans: (brawlhallaIds) => readValhallanEvidence(database.sql, brawlhallaIds),
     },
+    readValhallanList: () => readValhallanList(database.sql),
     refresher,
-    lobbyLimiter: createVisitLimiter(lobbiesPerMinute, Date.now),
+    limiter: createVisitLimiter(requestsPerMinute, Date.now),
     telemetry,
   })
 }
