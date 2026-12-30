@@ -187,12 +187,12 @@ itself is a database error, so it takes the normal retries. Once every clan is d
 A week stops once the next weekly window is due, even if it never finished, and so does a dead letter of it replayed
 after that, since a replay keeps its window. The points V1 sends by then belong to the next week, so saving them
 under this one would leave Last week near zero. The job finishes the operation without fetching and leaves the week
-without a `completed_at`.
+without a `completed_at`, so the week after it has no figures.
 
 `week_ending` in `leaderboard_ranks` is the Thursday on which the week a board ranks ends. A board read on Wednesday ranks
 the week that ends the next day once most of its ranks differ from the board before it.
 
 Last week is a clan's points in the snapshot of that Thursday minus those of the week seven days before, which must have
 completed. A clan whose points went down gets no figure, since that isn't a week of earned points, and neither does one
-counted after that Thursday, whose points hold days of the next week.
+counted once the next week has started, on Thursday at 09:00 UTC, whose points hold some of that week.
 `clan.guild` and `clan.guilds` serve it as the points of `lastWeek`.

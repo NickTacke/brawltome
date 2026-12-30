@@ -299,7 +299,7 @@ describe('readClanBoardPage', () => {
       expect(await pointsByName()).toEqual({ Horns: '600', Rockwell: '20' })
     })
 
-    test('shows no points for a guild that gave no answer, or was counted days late', async () => {
+    test('shows no points for a guild that gave no answer, or was counted after the next week started', async () => {
       await saveNextBoard()
       await storeWeeklyPoints({ weekStarting: '2026-12-24', clanId: horns.clanId, points: null })
 
@@ -307,7 +307,7 @@ describe('readClanBoardPage', () => {
         weekStarting: '2026-12-24',
         clanId: rockwell.clanId,
         points: '30',
-        takenAt: '2026-12-25T00:00:00.000Z',
+        takenAt: '2026-12-24T09:00:00.000Z',
       })
 
       expect(await pointsByName()).toEqual({ Horns: null, Rockwell: null })

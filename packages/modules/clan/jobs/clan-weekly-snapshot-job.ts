@@ -285,7 +285,7 @@ async function completeOperation(lease: WeeklySnapshotLease, tools: JobTools): P
 }
 
 // the points fetched now belong to the next window, so filing them under this one would leave Last week near zero.
-// the week is left unfinished instead, which Last week reads as no figure, and the operation is done
+// the week is left unfinished instead, so no points of the next week start from it, and the operation is done
 async function abandonWeek(
   dependencies: ClanWeeklySnapshotJobDependencies,
   lease: WeeklySnapshotLease,

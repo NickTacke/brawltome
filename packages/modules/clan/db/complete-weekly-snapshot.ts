@@ -5,7 +5,7 @@ import { weeklySnapshotRuns } from './tables'
 import type { WeeklySnapshotWriteResult } from './weekly-snapshot-lease'
 import { writeUnderLease } from './weekly-snapshot-lease'
 
-// the Last week figure only ever reads finished weeks
+// the points of the next week only start from a finished one
 export async function completeWeeklySnapshot(
   database: Database,
   lease: HeldLease,
