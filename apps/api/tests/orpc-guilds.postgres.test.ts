@@ -131,19 +131,22 @@ describe.skipIf(!connectionString)('the public guild reads', () => {
     }
 
     await sql`
-      INSERT INTO clans.leaderboard_ranks (collected_on, clan_id, rank, previous_rank)
-      VALUES (current_date, ${neverFetched}, 1, 1), (current_date, ${rockwell}, 2, null), (current_date, ${horns}, 4, 2)
+      INSERT INTO clans.leaderboard_ranks (collected_on, week_ending, clan_id, rank, previous_rank)
+      VALUES
+        ('2026-12-26', '2026-12-24', ${neverFetched}, 1, 1),
+        ('2026-12-26', '2026-12-24', ${rockwell}, 2, null),
+        ('2026-12-26', '2026-12-24', ${horns}, 4, 2)
     `
 
-    // two weekly counts, which only count while they are recent
+    // the counts at both ends of the week the board ranks
     await sql`
       INSERT INTO clans.weekly_snapshot_runs (week_starting, completed_at)
-      VALUES (current_date - 8, now()), (current_date - 1, now())
+      VALUES ('2026-12-17', now()), ('2026-12-24', now())
     `
 
     await sql`
-      INSERT INTO clans.weekly_snapshots (week_starting, clan_id, guild_points)
-      VALUES (current_date - 8, ${horns}, 460), (current_date - 1, ${horns}, 500)
+      INSERT INTO clans.weekly_snapshots (week_starting, clan_id, guild_points, taken_at)
+      VALUES ('2026-12-17', ${horns}, 460, '2026-12-17'), ('2026-12-24', ${horns}, 500, '2026-12-24')
     `
 
     await sql`

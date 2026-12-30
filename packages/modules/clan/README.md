@@ -95,7 +95,8 @@ The site reads its guild pages and rankings from them.
 `clan.guilds` ranks by `lastWeek`, `allTime`, `xp` or `averageElo`. Last week shows the newest `leaderboard_ranks` as they
 are, with the game's gaps and ties. All-time ranks every stored clan that has guild points, xp all of them, and average
 elo those with at least 10 members on this season's ladder. A clan whose profile was never fetched has no name yet, so
-it is left out. The points of last week stay empty while the weekly snapshot of the week the board ranks is missing or still being counted.
+it is left out. The points of last week always belong to the week the board ranks. Each guild gets them once the weekly
+snapshot has counted it, so on Wednesday they fill in from the top while the count runs.
 
 A guild's lifetime xp is the stored `clan_lifetime_xp`, which is the source's `xp` plus `legacy_xp`. Its rank of last
 week, and the `weekRank` of `clan.membershipByPlayerId`, is the game's own from the newest `leaderboard_ranks`, null
@@ -151,7 +152,8 @@ A rate limit ends either run too, and pauses V1 for every caller as any 429 does
 ## Weekly snapshot
 
 The `clan-weekly-snapshot` job runs once a week in the maintenance work class. It fetches every stored clan's guild
-stats from V1, in clan id order with a pause between calls, and does two things with each answer:
+stats from V1 with a pause between calls, first the clans on the newest `leaderboard_ranks` by rank, then the others by
+id. It does two things with each answer:
 
 1. publishes the profile the same way a refresh does, so guild points and lifetime xp stay fresh for every clan
 2. saves the clan's guild points in `weekly_snapshots`, under the Thursday of the week they open, with the rank V1
@@ -163,15 +165,15 @@ the job comes due on Wednesday at 10:30 UTC. It takes about nine hours and finis
 30 December 2026 ran on Thursday and hold some points of the week they open.
 
 Both writes carry `trigger: 'weekly-snapshot'` in their provenance, so they can be told apart from a refresh. They
-share one transaction with moving the run past the clan, and that transaction first checks the operation's lease with
+share one transaction, and that transaction first checks the operation's lease with
 the queue's `acquire_active_lease` fence. Marking or clearing an outage and finishing the week check it the same way. A
 worker whose lease ran out while it waited on V1 writes nothing, so it can't overwrite the worker that took over.
 
-The run row in `weekly_snapshot_runs` remembers the last clan, so a yield, a failed attempt or a lost lease carries on
-after it. The job yields its slot after 100 clans, or after 20 s unless clans are failing in a row. One
+A clan with a row in `weekly_snapshots` is not asked again that week, so a yield, a failed attempt or a lost lease carries
+on with the rest. That also takes in the guilds of a new board while the count runs. The job yields its slot after 100 clans, or after 20 s unless clans are failing in a row. One
 failed call makes V1 answer 404 or 500 for every clan for the next 10 to 20 seconds. So a 404 counts as a failed
 call, and a failed call is retried in place after 2, 10 and 20 s. A clan that still fails, or whose stats don't parse,
-is skipped for that week and gets a failed profile check, as a refresh records one. Once a later clan answers, a
+is skipped for that week: its row has no points, and it gets a failed profile check, as a refresh records one. Once a later clan answers, a
 failed clan is asked for once more before it is skipped. Clans failing at the end of a slice are fetched again by the
 next one. Text holding U+0000, which Postgres can't store, is saved without it.
 
@@ -185,9 +187,12 @@ itself is a database error, so it takes the normal retries. Once every clan is d
 A week stops once the next weekly window is due, even if it never finished, and so does a dead letter of it replayed
 after that, since a replay keeps its window. The points V1 sends by then belong to the next week, so saving them
 under this one would leave Last week near zero. The job finishes the operation without fetching and leaves the week
-without a `completed_at`, which Last week reads as no figure.
+without a `completed_at`.
 
-Last week is the latest completed week's points minus the points of the week seven days before it, which must have
-completed too, so the first figure appears a week after the second run. A clan whose points went down gets no figure,
-since that isn't a week of earned points. No clan gets one once the latest completed week is more than 14 days old.
+`week_ending` in `leaderboard_ranks` is the Thursday on which the week a board ranks ends. A board read on Wednesday ranks
+the week that ends the next day once most of its ranks differ from the board before it.
+
+Last week is a clan's points in the snapshot of that Thursday minus those of the week seven days before, which must have
+completed. A clan whose points went down gets no figure, since that isn't a week of earned points, and neither does one
+counted after that Thursday, whose points hold days of the next week.
 `clan.guild` and `clan.guilds` serve it as the points of `lastWeek`.

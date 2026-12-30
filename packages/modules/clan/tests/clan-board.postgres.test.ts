@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import type { ClanBoardOrder } from '@brawltome/contracts'
 import { foundGuildsSchema } from '@brawltome/contracts'
 import type { TestDatabase } from '@brawltome/foundation/testing'
@@ -100,19 +100,37 @@ async function storeGuild(guild: Guild) {
   }
 }
 
-async function storeWeeklyPoints(weekStarting: Date, points: string) {
-  await database.sql`
-    INSERT INTO clans.weekly_snapshot_runs (week_starting, completed_at) VALUES (${weekStarting}, now())
-  `
+type WeeklyPoints = { weekStarting: string; clanId: number; points: string | null; takenAt?: string }
 
+async function startWeek(weekStarting: string, completedAt: Date | null) {
   await database.sql`
-    INSERT INTO clans.weekly_snapshots (week_starting, clan_id, guild_points)
-    VALUES (${weekStarting}, ${horns.clanId}, ${points})
+    INSERT INTO clans.weekly_snapshot_runs (week_starting, completed_at) VALUES (${weekStarting}, ${completedAt})
   `
 }
 
-function daysAgo(days: number): Date {
-  return new Date(Date.now() - days * 24 * 60 * 60 * 1000)
+async function storeWeeklyPoints({ weekStarting, clanId, points, takenAt = weekStarting }: WeeklyPoints) {
+  await database.sql`
+    INSERT INTO clans.weekly_snapshots (week_starting, clan_id, guild_points, taken_at)
+    VALUES (${weekStarting}, ${clanId}, ${points}, ${takenAt})
+  `
+}
+
+// the board of the week after, with both guilds on it
+async function saveNextBoard() {
+  await saveLeaderboard(database, {
+    collectedOn: '2026-12-23',
+    weekEnding: '2026-12-24',
+    entries: [
+      { clanId: horns.clanId, rank: 1, previousRank: 2 },
+      { clanId: rockwell.clanId, rank: 2, previousRank: 2 },
+    ],
+  })
+}
+
+async function pointsByName() {
+  const { rows } = await readBoard('lastWeek')
+
+  return Object.fromEntries(rows.map(({ clanName, lastWeekPoints }) => [clanName, lastWeekPoints]))
 }
 
 function readBoard(order: ClanBoardOrder, page = 1) {
@@ -141,6 +159,7 @@ beforeAll(async () => {
   // an older board, which no longer counts
   await saveLeaderboard(database, {
     collectedOn: '2026-12-21',
+    weekEnding: '2026-12-17',
     entries: [{ clanId: quiet.clanId, rank: 1, previousRank: null }],
   })
 
@@ -151,6 +170,7 @@ beforeAll(async () => {
   // a guild on the board whose profile was never fetched
   await saveLeaderboard(database, {
     collectedOn: '2026-12-22',
+    weekEnding: '2026-12-17',
     entries: [...ranked, { clanId: unnamedClanId, rank: 1, previousRank: null }],
   })
 
@@ -159,8 +179,11 @@ beforeAll(async () => {
   const unnamedRating = rateClan(memberRatings({ clanId: unnamedClanId, name: '', ratings: unnamedRatings }))
 
   await saveClanRatings(database, new Date(), [...ratedGuilds, { clanId: unnamedClanId, ...unnamedRating }])
-  await storeWeeklyPoints(daysAgo(11), '100')
-  await storeWeeklyPoints(daysAgo(4), '350')
+  await startWeek('2026-12-10', new Date())
+  await startWeek('2026-12-17', new Date())
+  await storeWeeklyPoints({ weekStarting: '2026-12-10', clanId: horns.clanId, points: '100' })
+  await storeWeeklyPoints({ weekStarting: '2026-12-17', clanId: horns.clanId, points: '350' })
+  await storeWeeklyPoints({ weekStarting: '2026-12-17', clanId: rockwell.clanId, points: '10' })
 }, 30_000)
 
 afterAll(async () => {
@@ -249,47 +272,46 @@ describe('readClanBoardPage', () => {
     ])
   })
 
-  test('shows no points of last week while the snapshot of the ranked week is missing', async () => {
-    // the newest snapshot is of 4 days ago, and a week later the board ranks the next one
-    const weekAfterSnapshot = daysAgo(-3).toISOString().slice(0, 10)
-
-    await saveLeaderboard(database, {
-      collectedOn: weekAfterSnapshot,
-      entries: [{ clanId: horns.clanId, rank: 1, previousRank: 2 }],
+  describe('while the next week is counted', () => {
+    beforeEach(async () => {
+      await startWeek('2026-12-24', null)
     })
 
-    const { rows } = await readBoard('lastWeek')
-
-    await database.sql`DELETE FROM clans.leaderboard_ranks WHERE collected_on = ${weekAfterSnapshot}`
-
-    expect(rows).toMatchObject([{ clanName: 'Horns', weekRank: 1, lastWeekPoints: null }])
-  })
-
-  test('shows no points of last week while the next week is being counted', async () => {
-    const weekAfterSnapshot = daysAgo(-3)
-
-    await database.sql`INSERT INTO clans.weekly_snapshot_runs (week_starting) VALUES (${weekAfterSnapshot})`
-
-    const { rows } = await readBoard('lastWeek')
-
-    await database.sql`DELETE FROM clans.weekly_snapshot_runs WHERE completed_at IS NULL`
-
-    expect(rows[0]).toMatchObject({ clanName: 'Horns', weekRank: 2, lastWeekPoints: null })
-  })
-
-  test('shows the points of last week until the day before the next week', async () => {
-    const sixDaysAfterSnapshot = daysAgo(-2).toISOString().slice(0, 10)
-
-    await saveLeaderboard(database, {
-      collectedOn: sixDaysAfterSnapshot,
-      entries: [{ clanId: horns.clanId, rank: 1, previousRank: 2 }],
+    afterEach(async () => {
+      await database.sql`DELETE FROM clans.weekly_snapshot_runs WHERE week_starting = '2026-12-24'`
+      await database.sql`DELETE FROM clans.leaderboard_ranks WHERE collected_on = '2026-12-23'`
     })
 
-    const { rows } = await readBoard('lastWeek')
+    test('keeps the points of the ranked week until the game ranks the next one', async () => {
+      await storeWeeklyPoints({ weekStarting: '2026-12-24', clanId: horns.clanId, points: '950' })
 
-    await database.sql`DELETE FROM clans.leaderboard_ranks WHERE collected_on = ${sixDaysAfterSnapshot}`
+      expect(await pointsByName()).toMatchObject({ Horns: '250' })
+    })
 
-    expect(rows).toMatchObject([{ clanName: 'Horns', weekRank: 1, lastWeekPoints: '250' }])
+    test('shows the points of each guild as soon as it is counted', async () => {
+      await saveNextBoard()
+      expect(await pointsByName()).toEqual({ Horns: null, Rockwell: null })
+
+      await storeWeeklyPoints({ weekStarting: '2026-12-24', clanId: horns.clanId, points: '950' })
+      expect(await pointsByName()).toEqual({ Horns: '600', Rockwell: null })
+
+      await storeWeeklyPoints({ weekStarting: '2026-12-24', clanId: rockwell.clanId, points: '30' })
+      expect(await pointsByName()).toEqual({ Horns: '600', Rockwell: '20' })
+    })
+
+    test('shows no points for a guild that gave no answer, or was counted days late', async () => {
+      await saveNextBoard()
+      await storeWeeklyPoints({ weekStarting: '2026-12-24', clanId: horns.clanId, points: null })
+
+      await storeWeeklyPoints({
+        weekStarting: '2026-12-24',
+        clanId: rockwell.clanId,
+        points: '30',
+        takenAt: '2026-12-25T00:00:00.000Z',
+      })
+
+      expect(await pointsByName()).toEqual({ Horns: null, Rockwell: null })
+    })
   })
 
   test('cuts pages by row, and has no rows past the last page', async () => {

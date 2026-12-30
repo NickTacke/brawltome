@@ -43,7 +43,7 @@ export async function storeWeeklyGuild(
   })
 }
 
-// moves the run past the clan, which misses the week
+// the clan misses the week, and the run doesn't ask for it again
 export async function skipWeeklyGuild(
   database: Database,
   lease: HeldLease,

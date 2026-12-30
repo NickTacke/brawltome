@@ -36,19 +36,16 @@ const ivy: StoredGuild = { clanId: 7006, guildPoints: '20', clanXp: '1', clanLif
 const identityOnlyClanId = 7005
 const unknownClanId = 7999
 
-const dayMs = 24 * 60 * 60 * 1000
-
-// weeks are dated from today, since a latest finished week more than 14 days old shows no figure
-function daysAgo(days: number): string {
-  return new Date(Date.now() - days * dayMs).toISOString().slice(0, 10)
-}
+// the newest board ranks the week that ended on this day
+const weekEnding = '2026-12-24'
+const weekBefore = '2026-12-17'
 
 // the guild points each guild had at each weekly snapshot; ember and frost both earn 60 above 2^53, gale's points
 // drop and haze has only the latest week
 const weeklySnapshots = [
-  { weekStarting: daysAgo(18), completed: true, points: [[ivy.clanId, '10']] },
+  { weekStarting: '2026-12-10', completed: true, points: [[ivy.clanId, '10']] },
   {
-    weekStarting: daysAgo(11),
+    weekStarting: weekBefore,
     completed: true,
     points: [
       [ember.clanId, '900719925474099300000'],
@@ -57,7 +54,7 @@ const weeklySnapshots = [
     ],
   },
   {
-    weekStarting: daysAgo(4),
+    weekStarting: weekEnding,
     completed: true,
     points: [
       [ember.clanId, '900719925474099300060'],
@@ -69,16 +66,10 @@ const weeklySnapshots = [
   },
 ] as const
 
-// the same two weeks as ember's, but the latest finished one is over two weeks old
-const staleSnapshots = [
-  { weekStarting: daysAgo(22), completed: true, points: [[ember.clanId, '100']] },
-  { weekStarting: daysAgo(15), completed: true, points: [[ember.clanId, '160']] },
-] as const
-
 // the same two weeks as ember's, but the earlier one never finished, so its points may be from any later day
 const partialSnapshots = [
-  { weekStarting: daysAgo(11), completed: false, points: [[ember.clanId, '100']] },
-  { weekStarting: daysAgo(4), completed: true, points: [[ember.clanId, '160']] },
+  { weekStarting: weekBefore, completed: false, points: [[ember.clanId, '100']] },
+  { weekStarting: weekEnding, completed: true, points: [[ember.clanId, '160']] },
 ] as const
 
 type WeeklySnapshotFixture = {
@@ -89,7 +80,6 @@ type WeeklySnapshotFixture = {
 
 let database: TestDatabase
 let emptyDatabase: TestDatabase
-let staleDatabase: TestDatabase
 let partialDatabase: TestDatabase
 
 async function storeGuild(guild: StoredGuild, target: TestDatabase = database): Promise<void> {
@@ -106,6 +96,11 @@ async function storeWeeklySnapshots(
   weeks: readonly WeeklySnapshotFixture[] = weeklySnapshots,
   target: TestDatabase = database,
 ): Promise<void> {
+  await target.sql`
+    INSERT INTO clans.leaderboard_ranks (collected_on, clan_id, rank, week_ending)
+    VALUES ('2026-12-26', ${ember.clanId}, 1, ${weekEnding})
+  `
+
   for (const week of weeks) {
     await target.sql`
       INSERT INTO clans.weekly_snapshot_runs (week_starting, completed_at)
@@ -114,8 +109,8 @@ async function storeWeeklySnapshots(
 
     for (const [clanId, guildPoints] of week.points) {
       await target.sql`
-        INSERT INTO clans.weekly_snapshots (week_starting, clan_id, guild_points)
-        VALUES (${week.weekStarting}, ${clanId}, ${guildPoints})
+        INSERT INTO clans.weekly_snapshots (week_starting, clan_id, guild_points, taken_at)
+        VALUES (${week.weekStarting}, ${clanId}, ${guildPoints}, ${week.weekStarting})
       `
     }
   }
@@ -132,7 +127,6 @@ async function lastWeekOf(clanId: number, target: TestDatabase = database) {
 beforeAll(async () => {
   database = await createTestDatabase({ label: 'clan_places', modules: clanTestModules })
   emptyDatabase = await createTestDatabase({ label: 'clan_places_empty', modules: clanTestModules })
-  staleDatabase = await createTestDatabase({ label: 'clan_places_stale', modules: clanTestModules })
   partialDatabase = await createTestDatabase({ label: 'clan_places_partial', modules: clanTestModules })
 
   for (const guild of [ember, frost, gale, haze, ivy]) {
@@ -141,8 +135,6 @@ beforeAll(async () => {
 
   await storeWeeklySnapshots()
   await storeGuild(ember, emptyDatabase)
-  await storeGuild(ember, staleDatabase)
-  await storeWeeklySnapshots(staleSnapshots, staleDatabase)
   await storeGuild(ember, partialDatabase)
   await storeWeeklySnapshots(partialSnapshots, partialDatabase)
 
@@ -152,7 +144,6 @@ beforeAll(async () => {
 afterAll(async () => {
   await database?.drop()
   await emptyDatabase?.drop()
-  await staleDatabase?.drop()
   await partialDatabase?.drop()
 }, 20_000)
 
@@ -181,7 +172,7 @@ describe('the places of a guild', () => {
 })
 
 describe('the last week of a guild', () => {
-  test('is what it earned between the two latest finished weeks', async () => {
+  test('is what it earned between the week the board ranks and the one before', async () => {
     expect(await lastWeekOf(ember.clanId)).toBe('60')
     expect(await lastWeekOf(frost.clanId)).toBe('60')
   })
@@ -190,7 +181,7 @@ describe('the last week of a guild', () => {
     expect(await lastWeekOf(gale.clanId)).toBeNull()
   })
 
-  test('is null for a guild with only the latest snapshot', async () => {
+  test('is null for a guild that was not counted the week before', async () => {
     expect(await lastWeekOf(haze.clanId)).toBeNull()
   })
 
@@ -198,11 +189,7 @@ describe('the last week of a guild', () => {
     expect(await lastWeekOf(ivy.clanId)).toBeNull()
   })
 
-  test('is null when the latest finished week is more than 14 days old', async () => {
-    expect(await lastWeekOf(ember.clanId, staleDatabase)).toBeNull()
-  })
-
-  test('is null when the week before the latest finished week never finished', async () => {
+  test('is null when the count of the week before never finished', async () => {
     expect(await lastWeekOf(ember.clanId, partialDatabase)).toBeNull()
   })
 
