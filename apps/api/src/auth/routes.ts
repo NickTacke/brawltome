@@ -114,13 +114,16 @@ export function createAuthRoutes(deps: CreateAuthRoutesDeps): Hono {
 
     const stateValid = secretsMatch(provided, expected)
 
-    if (!stateValid || !provided || !code) {
-      c.header('Set-Cookie', clearStateCookie())
+    c.header('Set-Cookie', clearStateCookie())
 
+    if (!stateValid || !provided) {
       return c.redirect(`${config.webOrigin}/account?error=state`)
     }
 
-    c.header('Set-Cookie', clearStateCookie())
+    // cancelled on discord
+    if (!code) {
+      return c.redirect(`${config.webOrigin}${startPathOfState(provided) ?? '/account?error=state'}`)
+    }
 
     let accessToken: string
 

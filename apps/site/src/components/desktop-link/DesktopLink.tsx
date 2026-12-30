@@ -17,10 +17,10 @@ export function DesktopLink({ page }: { page: DesktopLinkPage }) {
     return <LinkResultPanel result={page.kind} />
   }
 
-  const { code } = page.question
+  const { code, account } = page.question
 
   const ports = {
-    approve: () => approveDesktopLink({ data: code }),
+    approve: () => approveDesktopLink({ data: { code, accountId: account.id } }),
     deny: () => denyDesktopLink({ data: code }),
     leave: () => leaveAccount(router),
   }

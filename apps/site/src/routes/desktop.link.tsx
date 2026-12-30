@@ -14,8 +14,9 @@ export const Route = createFileRoute('/desktop/link')({
   loaderDeps: ({ search }) => ({ code: search.code ?? null }),
   loader: ({ deps }) => getDesktopLink({ data: deps.code }),
   head: () => ({ meta: [{ title: 'Sign in the Windows app | BrawlTome' }, { name: 'robots', content: 'noindex' }] }),
-  // about one visitor's account, so no cache between the browser and the site may keep the page
-  headers: () => ({ 'cache-control': 'private, no-store' }),
+  // about one visitor's account, so no cache between the browser and the site may keep the page. and no page may put it
+  // in a frame, where a click meant for something else could approve
+  headers: () => ({ 'cache-control': 'private, no-store', 'content-security-policy': "frame-ancestors 'none'" }),
   errorComponent: () => <LoadError title="This sign-in couldn't be loaded" />,
   component: DesktopLinkRoute,
 })

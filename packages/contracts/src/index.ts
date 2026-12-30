@@ -15,6 +15,7 @@ export {
   newApiKeyInputSchema,
 } from './account-api'
 export {
+  approveDesktopLinkInputSchema,
   approvedDesktopLinkSchema,
   type DesktopLinkViewContract,
   deniedDesktopLinkSchema,

@@ -16,13 +16,13 @@ import type { AccountPage, ApiState, PlayerFacts } from '../components/account/a
 import { toPinnedPlayerRow, toVerification } from '../components/account/account-model'
 import { accountLinks } from './account-links'
 import { readApi } from './api'
-import { readSignedInPcs } from './desktop-link-writes'
 import { readLastSkins } from './last-skins'
 import { optionalRead, readOptional } from './optional-read'
 import { readManyPlayers } from './read-players'
 import { readSeasonStarts } from './season-starts'
 import type { VisitorSession } from './session-cookie'
 import { sessionHeaders } from './session-headers'
+import { readSignedInPcs } from './signed-in-pcs'
 import { logFailure } from './telemetry'
 
 const rankedReadsAtOnce = 5

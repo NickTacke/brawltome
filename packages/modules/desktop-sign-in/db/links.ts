@@ -73,14 +73,24 @@ export async function claimLink(sql: Sql, deviceSecret: Secret): Promise<Secret 
   return stored.count > 0 ? token : null
 }
 
-export async function readLink(sql: Sql, userCode: UserCode): Promise<LinkView> {
-  const [link] = await sql<LinkView[]>`
-    SELECT status, user_code AS "userCode", device_name AS "deviceName", expires_at AS "expiresAt"
+type LinkRow = Extract<LinkView, { userCode: UserCode }> & { isOwn: boolean }
+
+// as this account sees it. one whose app has its token still says so after its time
+export async function readLink(sql: Sql, { userCode, accountId }: LinkDecision): Promise<LinkView> {
+  const [row] = await sql<LinkRow[]>`
+    SELECT status, user_code AS "userCode", device_name AS "deviceName", expires_at AS "expiresAt",
+      account_id IS NOT DISTINCT FROM ${accountId}::uuid AS "isOwn"
     FROM desktop_sign_in.link_requests
-    WHERE user_code = ${userCode} AND expires_at > clock_timestamp()
+    WHERE user_code = ${userCode} AND (expires_at > clock_timestamp() OR status = 'claimed')
   `
 
-  return link ?? { status: 'expired' }
+  if (!row) {
+    return { status: 'expired' }
+  }
+
+  const { isOwn, ...link } = row
+
+  return isApproved(link.status) && !isOwn ? { status: 'takenByAnother' } : link
 }
 
 export async function approveLink(sql: Sql, decision: LinkDecision): Promise<ApproveOutcome> {
@@ -96,13 +106,19 @@ export async function approveLink(sql: Sql, decision: LinkDecision): Promise<App
     return 'approved'
   }
 
-  const { status } = await readLink(sql, decision.userCode)
+  const { status } = await readLink(sql, decision)
 
-  return isApproved(status) ? 'alreadyApproved' : 'expired'
+  if (status === 'takenByAnother') {
+    return status
+  }
+
+  return isApproved(status) ? 'approved' : 'expired'
 }
 
 // also takes back the account's own approval, as long as the app hasn't fetched its token
-export async function denyLink(sql: Sql, { userCode, accountId }: LinkDecision): Promise<DenyOutcome> {
+export async function denyLink(sql: Sql, decision: LinkDecision): Promise<DenyOutcome> {
+  const { userCode, accountId } = decision
+
   const denied = await sql`
     UPDATE desktop_sign_in.link_requests SET status = 'denied', account_id = ${accountId}
     WHERE user_code = ${userCode} AND expires_at > clock_timestamp()
@@ -113,10 +129,10 @@ export async function denyLink(sql: Sql, { userCode, accountId }: LinkDecision):
     return 'denied'
   }
 
-  const { status } = await readLink(sql, userCode)
+  const { status } = await readLink(sql, decision)
 
-  if (status === 'denied') {
-    return 'denied'
+  if (status === 'denied' || status === 'takenByAnother') {
+    return status
   }
 
   return isApproved(status) ? 'alreadyApproved' : 'expired'

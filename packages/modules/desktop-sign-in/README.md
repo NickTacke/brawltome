@@ -18,8 +18,8 @@ The app's secret and its token are 32 random bytes each. Only their sha256 is st
 
 1. The app starts a link. It keeps the secret to itself and opens the approve page with the code in its address.
 2. The visitor, signed in on the site, approves or denies it. The first decision stands, also when somebody else
-   opens the same link. Only who approved can still take that back, until the app has its token. An approval leaves
-   the app at least 2 minutes to fetch it.
+   opens the same link, and they are told that another account approved it. Only who approved can still take that back,
+   until the app has its token. An approval leaves the app at least 2 minutes to fetch it.
 3. The app asks with its secret every few seconds. The first answer after the approval has the token, and the link is
    then claimed. Storing the token and claiming the link are one statement, so two questions at once get one token.
 
