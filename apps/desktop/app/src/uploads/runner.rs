@@ -160,7 +160,9 @@ impl Gate {
 
                 None
             }
-            AccountState::Starting | AccountState::WaitingForApproval { .. } => None,
+            AccountState::Loading
+            | AccountState::Starting
+            | AccountState::WaitingForApproval { .. } => None,
         }
     }
 
@@ -645,15 +647,18 @@ mod tests {
         app.settings
             .send_modify(|settings| settings.uploads_matches = false);
         seconds(1).await;
-        app.write("off.replay", &ranked());
+        app.write_at("off.replay", &ranked(), SystemTime::now());
         seconds(3_600).await;
         assert_eq!(app.calls(), [""; 0]);
         assert!(!app.directory.path().join("uploads.json").exists());
 
+        // files are timed by the real clock, which hardly moved since
+        std::thread::sleep(Duration::from_millis(5));
         app.settings
             .send_modify(|settings| settings.uploads_matches = true);
-        seconds(1).await;
-        assert!(app.directory.path().join("uploads.json").exists());
+        app.write("on.replay", &ranked());
+        seconds(3_600).await;
+        assert_eq!(app.calls(), ["send on.replay"]);
     }
 
     #[tokio::test(start_paused = true)]

@@ -55,18 +55,30 @@ pub fn startup_action(
     StartupAction::Unregister
 }
 
-/// whether this start shows the main window: a click does, a login stays in the tray. so does the installer's restart
-/// after an update, whose arguments are the ones from before it, unless the player has yet to sign in
-pub fn opens_window(
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WindowAtStart {
+    Open,
+    /// nobody asked for it, so it must not come up over the game
+    OpenUnlessGameRuns,
+    StayInTray,
+}
+
+/// a click opens the main window, a login doesn't. nor does the installer's restart after an update, whose arguments
+/// are the ones from before it, unless the player has yet to sign in
+pub fn window_at_start(
     is_autostart: bool,
     is_restart_after_update: bool,
     is_signed_out: bool,
-) -> bool {
-    if is_restart_after_update {
-        return is_signed_out;
+) -> WindowAtStart {
+    if is_restart_after_update && is_signed_out {
+        return WindowAtStart::OpenUnlessGameRuns;
     }
 
-    !is_autostart
+    if is_restart_after_update || is_autostart {
+        return WindowAtStart::StayInTray;
+    }
+
+    WindowAtStart::Open
 }
 
 pub fn was_autostarted(arguments: &[String]) -> bool {
@@ -219,13 +231,16 @@ mod tests {
 
     #[test]
     fn the_window_opens_for_a_click_and_after_an_update_only_to_sign_in() {
-        assert!(opens_window(false, false, false));
-        assert!(!opens_window(true, false, false));
-        assert!(!opens_window(true, false, true));
+        use WindowAtStart::{Open, OpenUnlessGameRuns, StayInTray};
 
-        assert!(!opens_window(false, true, false));
-        assert!(opens_window(false, true, true));
-        assert!(opens_window(true, true, true));
+        assert_eq!(window_at_start(false, false, false), Open);
+        assert_eq!(window_at_start(false, false, true), Open);
+        assert_eq!(window_at_start(true, false, false), StayInTray);
+        assert_eq!(window_at_start(true, false, true), StayInTray);
+
+        assert_eq!(window_at_start(false, true, false), StayInTray);
+        assert_eq!(window_at_start(false, true, true), OpenUnlessGameRuns);
+        assert_eq!(window_at_start(true, true, true), OpenUnlessGameRuns);
     }
 
     #[test]

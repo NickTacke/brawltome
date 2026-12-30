@@ -7,6 +7,9 @@ type SignInPanelProps = Omit<AccountActions, 'onSignOut'> & { account: NotSigned
 // what the window shows until someone is signed in, as the overlay needs an account
 export function SignInPanel({ account, onSignIn, onCancelSignIn }: SignInPanelProps) {
   switch (account.state) {
+    case 'loading':
+      return <Panel title="Signing in" note={null} />
+
     case 'signedOut':
       return (
         <Panel
@@ -34,7 +37,7 @@ export function SignInPanel({ account, onSignIn, onCancelSignIn }: SignInPanelPr
   }
 }
 
-function Panel({ title, note, children }: { title: string; note: ReactNode; children: ReactNode }) {
+function Panel({ title, note, children }: { title: string; note: ReactNode; children?: ReactNode }) {
   return (
     <section className="sign-in">
       <img className="sign-in-logo" src="/icon.png" alt="" />

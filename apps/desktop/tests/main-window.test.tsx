@@ -238,6 +238,7 @@ describe('account', () => {
     const panels = notSignedIn.map((account) => textOf(partOf(render(fixture('ready'), { account }), 'sign-in')))
 
     expect(panels).toEqual([
+      'Signing in',
       'Sign in to use the overlaySign in',
       'Sign in to use the overlayCancelled in the browserSign in',
       'Sign in to use the overlayThe code ran outSign in',
