@@ -1,6 +1,13 @@
 // the rust side serializes the same shape
 
-export type SignInProblem = 'cancelled' | 'expired' | 'offline' | 'unavailable' | 'updateRequired' | 'signedOut'
+export type SignInProblem =
+  | 'cancelled'
+  | 'expired'
+  | 'offline'
+  | 'unavailable'
+  | 'updateRequired'
+  | 'signedOut'
+  | 'unreadable'
 
 export type Account =
   | { state: 'loading' }
@@ -25,6 +32,7 @@ const problemTexts: Record<SignInProblem, string> = {
   unavailable: "Couldn't sign in, try again in a minute",
   updateRequired: 'Update first, with Brawlhalla closed',
   signedOut: 'You were signed out',
+  unreadable: "Couldn't read your sign-in",
 }
 
 export function problemText(problem: SignInProblem): string {

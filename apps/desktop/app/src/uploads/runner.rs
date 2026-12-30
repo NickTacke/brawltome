@@ -9,11 +9,11 @@ use tokio::sync::watch;
 use tokio::time::{sleep_until, Instant};
 
 use super::client::{ReplayAnswer, ReplayToSend, UploadApi, UploadFailure};
-use super::clock::epoch_ms_now;
+use super::clock::{epoch_ms_now, trusted_epoch_ms_now};
 use super::queue::{QueuedReplay, ReplayState, UploadQueue};
 use super::replay_file::{read_replay_kind, ReplayKind, UnreadableReplay};
 use super::replay_folder::find_replays;
-use crate::account::{AccountCommand, AccountHandle, AccountState, Token};
+use crate::account::{AccountCommand, AccountHandle, AccountState, SignInProblem, Token};
 use crate::app_status::AppStatus;
 use crate::settings::Settings;
 
@@ -46,6 +46,8 @@ const MAX_HOLDS: u32 = 14;
 const FAILED_REQUEST: Backoff = Backoff::seconds(30, 1_800);
 const ACCOUNT_FULL_WAIT: Duration = Duration::from_secs(1_800);
 const CLOSED_WAIT: Duration = Duration::from_secs(3_600);
+/// a few hours of tries; one that alone can't get through goes on far less often from then
+const MAX_FAILED_TRIES: u32 = 10;
 /// lets another replay go first after a pause, in case only the failed one can't get through
 const BEHIND_THE_OTHERS: Duration = Duration::from_secs(5);
 
@@ -144,25 +146,36 @@ impl Gate {
 
     /// what a player plays counts from the moment they are signed in with uploading on, also during a match
     fn follow_account(&mut self, queue: &mut UploadQueue) -> Option<Token> {
-        if !self.settings.borrow_and_update().uploads_matches {
-            queue.clear();
-            return None;
+        {
+            let settings = self.settings.borrow_and_update();
+            if settings.is_unread {
+                return None;
+            }
+            if !settings.uploads_matches {
+                queue.clear();
+                return None;
+            }
         }
 
         match &*self.account.borrow_and_update() {
             AccountState::SignedIn { token, .. } => {
-                queue.begin(epoch_ms_now());
+                begin(queue);
 
                 Some(token.clone())
             }
-            AccountState::SignedOut { .. } => {
+            // the sign-in may be there again at the next start, and the list with it
+            AccountState::Loading
+            | AccountState::SignedOut {
+                problem: Some(SignInProblem::Unreadable),
+            } => None,
+            // whoever signs in now may be someone else
+            AccountState::SignedOut { .. }
+            | AccountState::Starting
+            | AccountState::WaitingForApproval { .. } => {
                 queue.clear();
 
                 None
             }
-            AccountState::Loading
-            | AccountState::Starting
-            | AccountState::WaitingForApproval { .. } => None,
         }
     }
 
@@ -202,8 +215,8 @@ impl<A: UploadApi> Uploader<A> {
     }
 
     async fn look_into_folder(&mut self) {
-        // begun at the sign-in already, unless the list couldn't be read then
-        self.queue.begin(epoch_ms_now());
+        // begun at the sign-in already, unless the list couldn't be read or the clock wasn't set then
+        begin(&mut self.queue);
 
         let Some(since_ms) = self.queue.since_ms() else {
             return;
@@ -374,6 +387,11 @@ impl<A: UploadApi> Uploader<A> {
     }
 
     fn wait_out_failure(&mut self, replay: &QueuedReplay, retry_after: Option<Duration>) {
+        // with nothing else to send, the others' pauses would never let on that only this one fails
+        if replay.delays >= MAX_FAILED_TRIES {
+            return self.hold_back(replay, "it keeps failing");
+        }
+
         let own_wait = FAILED_REQUEST.after(self.failed_requests);
         self.failed_requests += 1;
         // the server's own wait stays short through a long outage
@@ -386,6 +404,12 @@ impl<A: UploadApi> Uploader<A> {
 
     fn pause(&mut self, wait: Duration) {
         self.paused_until = Instant::now() + wait;
+    }
+}
+
+fn begin(queue: &mut UploadQueue) {
+    if let Some(now_ms) = trusted_epoch_ms_now() {
+        queue.begin(now_ms);
     }
 }
 
@@ -738,6 +762,73 @@ mod tests {
 
         assert_eq!(app.calls(), ["send a.replay"]);
         assert!(!app.directory.path().join("uploads.json").exists());
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_list_survives_a_sign_in_or_settings_that_cannot_be_read() {
+        let app = Harness::start(FakeApi::default()).await;
+        let list = app.directory.path().join("uploads.json");
+
+        let unreadable = Some(SignInProblem::Unreadable);
+        for state in [
+            AccountState::Loading,
+            AccountState::SignedOut {
+                problem: unreadable,
+            },
+        ] {
+            app.account.send_replace(state);
+            seconds(60).await;
+            assert!(list.exists());
+        }
+
+        app.settings.send_modify(|settings| {
+            settings.uploads_matches = false;
+            settings.is_unread = true;
+        });
+        app.account.send_replace(signed_in());
+        seconds(60).await;
+        assert!(list.exists());
+        assert_eq!(app.calls(), [""; 0]);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn signing_in_anew_leaves_the_old_list_behind() {
+        let app = Harness::start(FakeApi::default()).await;
+
+        app.account.send_replace(AccountState::Starting);
+        seconds(1).await;
+
+        assert!(!app.directory.path().join("uploads.json").exists());
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_list_that_opens_only_after_a_while_is_taken_up_again() {
+        let directory = tempfile::tempdir().unwrap();
+        let list = directory.path().join("uploads.json");
+        std::fs::create_dir(&list).unwrap();
+        let app = Harness::start_in(directory, FakeApi::default());
+        app.write("a.replay", &ranked());
+        seconds(600).await;
+        assert_eq!(app.calls(), [""; 0]);
+
+        std::fs::remove_dir(&list).unwrap();
+        std::fs::write(&list, r#"{"sinceMs":1,"replays":[]}"#).unwrap();
+        seconds(600).await;
+
+        assert_eq!(app.calls(), ["send a.replay"]);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn one_that_always_fails_is_given_up_in_the_end() {
+        let app = Harness::start(FakeApi::answer("a.replay", vec![BUSY; 3_000])).await;
+
+        app.write("a.replay", &ranked());
+        seconds(60 * 24 * 3_600).await;
+
+        let tries = app.calls().len();
+        assert!(tries < 200, "{tries} tries");
+        let list = std::fs::read_to_string(app.directory.path().join("uploads.json")).unwrap();
+        assert!(list.contains(r#""state":"leftOut""#), "{list}");
     }
 
     #[tokio::test(start_paused = true)]

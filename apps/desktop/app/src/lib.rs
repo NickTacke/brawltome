@@ -50,6 +50,8 @@ const REPLAYS_FOLDER: &str = "BrawlhallaReplays";
 /// detection needs a moment after the start to find a game that runs already
 const FIND_GAME_TIME: Duration = Duration::from_secs(5);
 
+const SETTINGS_RETRY_INTERVAL: Duration = Duration::from_secs(5);
+
 /// a development build uploads to another server, so it keeps off the installed app's list
 const UPLOADS_LIST: &str = if cfg!(debug_assertions) {
     "uploads-development.json"
@@ -142,6 +144,7 @@ pub fn run() {
             }
 
             app.manage(settings);
+            read_settings_again(app.handle());
             start_uploads(app.handle())?;
             let session = app.state::<SessionHandle>().inner().clone();
             updater::spawn(app.handle(), session.clone());
@@ -261,6 +264,27 @@ fn start_account(app: &AppHandle) -> Result<(), String> {
     app.manage(account);
 
     Ok(())
+}
+
+/// at login, something else may still hold the file open
+fn read_settings_again(app: &AppHandle) {
+    if !app.state::<SettingsStore>().get().is_unread {
+        return;
+    }
+
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        loop {
+            tokio::time::sleep(SETTINGS_RETRY_INTERVAL).await;
+
+            let settings = app.state::<SettingsStore>().read_again();
+            if !settings.is_unread {
+                app.state::<Arc<OverlayWindow>>()
+                    .set_position(settings.overlay_position);
+                return;
+            }
+        }
+    });
 }
 
 /// between matches only, for a player who is signed in

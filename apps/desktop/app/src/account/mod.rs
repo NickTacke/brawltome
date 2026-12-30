@@ -88,6 +88,8 @@ pub enum SignInProblem {
     UpdateRequired,
     /// the token stopped working: ended on the site, or unused for too long
     SignedOut,
+    /// windows didn't give the stored sign-in, which may still be there
+    Unreadable,
 }
 
 impl From<&ApiFailure> for SignInProblem {
