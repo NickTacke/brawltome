@@ -1,7 +1,8 @@
+mod fixture_server;
+
 use std::collections::HashSet;
-use std::io::{ErrorKind, Read, Write};
+use std::io::ErrorKind;
 use std::net::TcpListener;
-use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
 use brawltome_desktop::api_failure::ApiFailure;
@@ -9,6 +10,7 @@ use brawltome_desktop::lobby_client::{
     LobbyAnswer, LobbyClient, LobbyKind, LobbyLookup, LobbyPlayer, LobbyRequest, Standing,
 };
 use brawltome_desktop::valhallans::{Team, Valhallans};
+use fixture_server::{serve_once, Server};
 
 const ONE_VS_ONE: &str =
     include_str!("../../../../packages/contracts/tests/fixtures/desktop-v1-lobby-1v1.json");
@@ -18,66 +20,6 @@ const NO_DATA: &str =
     include_str!("../../../../packages/contracts/tests/fixtures/desktop-v1-lobby-no-data.json");
 
 const APP_VERSION: &str = "0.2.0-beta.1";
-
-/// answers one request and hands back the request text it received
-struct Server {
-    base_url: String,
-    handle: JoinHandle<String>,
-}
-
-impl Server {
-    fn request_text(self) -> String {
-        self.handle.join().expect("fixture server thread")
-    }
-}
-
-fn read_request(stream: &mut std::net::TcpStream) -> String {
-    let mut received = Vec::new();
-    let mut chunk = [0_u8; 4096];
-
-    loop {
-        let length = stream.read(&mut chunk).expect("read lobby request");
-        assert_ne!(length, 0, "client closed before sending a whole request");
-        received.extend_from_slice(&chunk[..length]);
-
-        let text = String::from_utf8_lossy(&received).to_string();
-        let Some((head, body)) = text.split_once("\r\n\r\n") else {
-            continue;
-        };
-        let expected_length = head
-            .lines()
-            .find_map(|line| {
-                line.to_ascii_lowercase()
-                    .strip_prefix("content-length:")
-                    .map(str::to_owned)
-            })
-            .map(|value| value.trim().parse::<usize>().expect("content-length"))
-            .unwrap_or(0);
-        if body.len() >= expected_length {
-            return text;
-        }
-    }
-}
-
-fn serve_once(status_line: &str, extra_headers: &str, body: &str) -> Server {
-    let listener = TcpListener::bind("127.0.0.1:0").expect("bind lobby fixture server");
-    let base_url = format!("http://{}", listener.local_addr().expect("server address"));
-    let response = format!(
-        "HTTP/1.1 {status_line}\r\ncontent-type: application/json\r\n{extra_headers}content-length: {}\r\nconnection: close\r\n\r\n{body}",
-        body.len()
-    );
-
-    let handle = std::thread::spawn(move || {
-        let (mut stream, _) = listener.accept().expect("accept lobby request");
-        let request = read_request(&mut stream);
-        stream
-            .write_all(response.as_bytes())
-            .expect("write lobby response");
-        request
-    });
-
-    Server { base_url, handle }
-}
 
 fn client(server: &Server) -> LobbyClient {
     LobbyClient::new(&server.base_url, APP_VERSION).expect("client for a valid version")
