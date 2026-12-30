@@ -5,7 +5,6 @@ import type { Context } from 'hono'
 import { Hono } from 'hono'
 import { readClientIp } from '../client-ip'
 import { answerUnavailable } from '../desktop/answer-unavailable'
-import type { DesktopVersion } from '../desktop/desktop-version'
 import { limitByAddress } from '../desktop/limit-requests'
 import { buildLobbyCards } from '../desktop/lobby-cards'
 import type { DesktopTelemetry } from '../desktop/observe-request'
@@ -17,6 +16,8 @@ import type { DesktopRefresher } from '../desktop/request-refresh'
 import { opponentRefreshMaxUsageRatio } from '../desktop/request-refresh'
 import type { DesktopEnvironment } from '../desktop/require-desktop-version'
 import { requireDesktopVersion } from '../desktop/require-desktop-version'
+import type { DesktopSignInRouteDependencies } from '../desktop/sign-in-routes'
+import { createDesktopSignInRoutes } from '../desktop/sign-in-routes'
 import type { StoredPlayer } from '../desktop/stored-player'
 
 // far more than one app loads matches, so only a retry loop or many players behind one address reach it
@@ -25,13 +26,11 @@ export const requestsPerMinute = 30
 // a full lobby is well under 1 KiB
 const maxLobbyBodyBytes = 8 * 1024
 
-export type DesktopV1RouteDependencies = {
-  minimumVersion: DesktopVersion
+export type DesktopV1RouteDependencies = DesktopSignInRouteDependencies & {
   lobbyReads: LobbyReads
   readValhallanList(): Promise<DesktopValhallansContract>
   refresher: DesktopRefresher
   limiter: VisitLimiter
-  telemetry: DesktopTelemetry
 }
 
 // ids of the players whose refresh was requested; none while the V0 budget is closed
@@ -154,6 +153,8 @@ export function createDesktopV1Routes(dependencies: DesktopV1RouteDependencies):
     limitBody(maxLobbyBodyBytes),
     (context) => answerLobby(dependencies, context),
   )
+
+  routes.route('/', createDesktopSignInRoutes(dependencies))
 
   return routes
 }

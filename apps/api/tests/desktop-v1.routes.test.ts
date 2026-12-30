@@ -11,6 +11,7 @@ import type { LobbyReads } from '../src/desktop/read-lobby'
 import type { DesktopRefresher } from '../src/desktop/request-refresh'
 import { createDesktopRefresher } from '../src/desktop/request-refresh'
 import { createDesktopV1Routes, requestsPerMinute } from '../src/routes/desktop-v1.routes'
+import { idleSignIn } from './fixtures/desktop-sign-in'
 import { fakeLobbyReads, rankedProfile } from './fixtures/desktop-stored-data'
 
 function contractFixture(name: '1v1' | 'no-data'): DesktopLobbyContract {
@@ -129,6 +130,7 @@ function createHarness(options: HarnessOptions = {}) {
     readValhallanList: options.readValhallanList ?? (async () => listed),
     refresher: options.refresher ?? fakeRefresher().refresher,
     limiter: options.limiter ?? createVisitLimiter(requestsPerMinute, Date.now),
+    ...idleSignIn,
     telemetry,
   })
 

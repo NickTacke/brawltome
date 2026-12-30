@@ -176,6 +176,11 @@ are only added, and the generated Rust types ignore fields they don't know. `/lo
 `/valhallans` lists everyone who is Valhallan, since the game's memory and its API stop at Diamond. `/api/overlay` is
 the route app 0.1.4 uses and stays as it is until that version is gone.
 
+`/link` and `/link/token` sign the app in: it opens the site's `/desktop/link` page with a code, and asks for its token
+until the player approved there. The app sends that token as `Authorization: Bearer <token>` to `/session` and
+`/session/sign-out`, which answer `401` with `signed_out` once it no longer works. The token opens nothing outside
+`/desktop/v1`. [`desktop-sign-in`](../packages/modules/desktop-sign-in/README.md) has the rules.
+
 The API's own procedures live in `apps/api/src/orpc`: `status`, the bot's `discord.*`, the visitor's `refresh.*` and
 `views.player`, and `visits.*`. The refresh and view procedures call the request handlers in `apps/api/src`
 (`player-refresh-request.ts`, `clan-refresh-request.ts`, `profile-view-request.ts`). Everything else comes from the
