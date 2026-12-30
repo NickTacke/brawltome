@@ -19,6 +19,7 @@ second one, `replay_api`, with only views on tables that moved out of it; a late
 | `analytics` | `analytics` | Counting site visits and events, and the daily secret behind the visitor keys |
 | `api-keys` | `api_keys` | Keys to the public API, and the accounts and invited sites they belong to |
 | `clan` | `clans` | Clan profiles and refreshes, and the guilds in the public API ([reference](https://api.brawltome.app/docs/reference/guilds)) |
+| `desktop-sign-in` | `desktop_sign_in` | Signing the Windows app in: the links approved on the site and the tokens of signed-in PCs |
 | `discovery` | `discovery` | The index behind the player and clan search |
 | `esports` | `esports` | Esports results for a player, from Brawltools |
 | `player` | `players` | Profiles, career and ranked stats, standings and rating history, freshness, name verification, and the players in the public API ([reference](https://api.brawltome.app/docs/reference/players)) |
@@ -84,7 +85,7 @@ Each process has a list of the modules it needs:
 | Operations worker | `apps/api/src/worker-modules.ts` (`workerModules`) |
 | `bun run db:migrate` | `tooling/database-migrations/src/modules.ts` (`migrationModules`) |
 
-The worker leaves out `replays` and `analytics`; the other two lists have every module.
+The worker leaves out `replays`, `desktop-sign-in` and `analytics`; the other two lists have every module.
 `migrationModules` also keeps the migrations of two retired modules, `legacy-v2` and `replay-analysis`, in
 `tooling/database-migrations/src/`, because production has applied them. At start-up `serve.ts` and
 `operations-worker.ts` call `checkModuleList` on their list, which fails on a duplicate name, a missing dependency, a

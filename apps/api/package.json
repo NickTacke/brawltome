@@ -19,6 +19,7 @@
     "@brawltome/bhapi": "workspace:*",
     "@brawltome/clan": "workspace:*",
     "@brawltome/contracts": "workspace:*",
+    "@brawltome/desktop-sign-in": "workspace:*",
     "@brawltome/discovery": "workspace:*",
     "@brawltome/esports": "workspace:*",
     "@brawltome/foundation": "workspace:*",

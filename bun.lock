@@ -22,6 +22,7 @@
         "@brawltome/bhapi": "workspace:*",
         "@brawltome/clan": "workspace:*",
         "@brawltome/contracts": "workspace:*",
+        "@brawltome/desktop-sign-in": "workspace:*",
         "@brawltome/discovery": "workspace:*",
         "@brawltome/esports": "workspace:*",
         "@brawltome/foundation": "workspace:*",
@@ -288,6 +289,18 @@
         "typescript": "^5.7.0",
       },
     },
+    "packages/modules/desktop-sign-in": {
+      "name": "@brawltome/desktop-sign-in",
+      "dependencies": {
+        "@brawltome/accounts": "workspace:*",
+        "@brawltome/contracts": "workspace:*",
+        "@brawltome/foundation": "workspace:*",
+        "@orpc/server": "1.16.2",
+      },
+      "devDependencies": {
+        "typescript": "^5.7.0",
+      },
+    },
     "packages/modules/discovery": {
       "name": "@brawltome/discovery",
       "dependencies": {
@@ -512,6 +525,7 @@
         "@brawltome/analytics": "workspace:*",
         "@brawltome/api-keys": "workspace:*",
         "@brawltome/clan": "workspace:*",
+        "@brawltome/desktop-sign-in": "workspace:*",
         "@brawltome/discovery": "workspace:*",
         "@brawltome/esports": "workspace:*",
         "@brawltome/player": "workspace:*",
@@ -531,6 +545,7 @@
         "@brawltome/analytics": "workspace:*",
         "@brawltome/api-keys": "workspace:*",
         "@brawltome/clan": "workspace:*",
+        "@brawltome/desktop-sign-in": "workspace:*",
         "@brawltome/discovery": "workspace:*",
         "@brawltome/esports": "workspace:*",
         "@brawltome/foundation": "workspace:*",
@@ -635,6 +650,8 @@
     "@brawltome/database-migrations": ["@brawltome/database-migrations@workspace:tooling/database-migrations"],
 
     "@brawltome/desktop": ["@brawltome/desktop@workspace:apps/desktop"],
+
+    "@brawltome/desktop-sign-in": ["@brawltome/desktop-sign-in@workspace:packages/modules/desktop-sign-in"],
 
     "@brawltome/discord-bot": ["@brawltome/discord-bot@workspace:apps/discord-bot"],
 
