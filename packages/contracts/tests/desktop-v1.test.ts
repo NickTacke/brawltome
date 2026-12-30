@@ -244,7 +244,13 @@ describe('desktop v1 replay contract', () => {
   })
 
   test('an installed app takes a status and a refusal it does not know', () => {
-    const answer = { uploadId: null, status: 'added-later', matchId: null, rejection: 'added-later' }
+    const answer = {
+      uploadId: null,
+      status: 'added-later',
+      matchId: null,
+      rejection: 'added-later',
+      canSendAgain: true,
+    }
 
     expect(desktopReplaySchema.parse({ ...answer, addedLater: true })).toEqual(answer)
   })

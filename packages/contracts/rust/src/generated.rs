@@ -1032,12 +1032,16 @@ pub mod types {
     ///{
     ///  "type": "object",
     ///  "required": [
+    ///    "canSendAgain",
     ///    "matchId",
     ///    "rejection",
     ///    "status",
     ///    "uploadId"
     ///  ],
     ///  "properties": {
+    ///    "canSendAgain": {
+    ///      "type": "boolean"
+    ///    },
     ///    "matchId": {
     ///      "type": [
     ///        "string",
@@ -1065,6 +1069,8 @@ pub mod types {
     /// </details>
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
     pub struct DesktopReplay {
+        #[serde(rename = "canSendAgain")]
+        pub can_send_again: bool,
         #[serde(rename = "matchId")]
         pub match_id: ::std::option::Option<::std::string::String>,
         pub rejection: ::std::option::Option<::std::string::String>,

@@ -129,6 +129,8 @@ export const desktopReplaySchema = z
     matchId: z.string().nullable(),
     // why it was refused, one of `replayUploadRejectionSchema`
     rejection: z.string().nullable(),
+    // refused for now only: the app keeps the file and tries it again later
+    canSendAgain: z.boolean(),
   })
   .meta({ id: 'DesktopReplay' })
 

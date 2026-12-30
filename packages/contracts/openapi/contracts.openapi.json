@@ -303,6 +303,9 @@
       },
       "DesktopReplay": {
         "properties": {
+          "canSendAgain": {
+            "type": "boolean"
+          },
           "matchId": {
             "nullable": true,
             "type": "string"
@@ -323,7 +326,8 @@
           "uploadId",
           "status",
           "matchId",
-          "rejection"
+          "rejection",
+          "canSendAgain"
         ],
         "type": "object"
       },
