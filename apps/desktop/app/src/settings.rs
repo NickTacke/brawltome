@@ -57,12 +57,14 @@ impl SettingsStore {
         }
 
         let path = directory.join(FILE_NAME);
-        let (settings, was_created_now) = read_settings(&path);
+        let (mut settings, was_created_now) = read_settings(&path);
 
         // saved at once, so the next start knows it isn't the first, even if the player never changes a setting
         if was_created_now {
             if let Err(error) = write_settings(&path, &settings) {
                 log::warn!("{error}");
+                // turning uploading off couldn't be saved either
+                settings.uploads_matches = false;
             }
         }
 
@@ -380,6 +382,21 @@ mod tests {
 
         assert_eq!(store.get(), unreadable_settings());
         assert!(message.contains("save settings to"), "{message}");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn uploading_stays_off_when_the_first_settings_cannot_be_saved() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let directory = tempfile::tempdir().unwrap();
+        let read_only = std::fs::Permissions::from_mode(0o500);
+        std::fs::set_permissions(directory.path(), read_only).unwrap();
+
+        let store = SettingsStore::open(directory.path());
+
+        assert!(store.was_created_now());
+        assert!(!store.get().uploads_matches);
     }
 
     #[test]
