@@ -34,7 +34,7 @@ function gameLine({ game, detection }: AppStatus): StatusLine {
   }
 
   if (detection.state === 'accountNotFound') {
-    return line('warn', "Can't find your account yet", 'are you signed in?')
+    return line('warn', "Can't find your account yet", 'signed in to the game?')
   }
 
   if (detection.state === 'unsupported') {

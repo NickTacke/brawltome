@@ -457,6 +457,47 @@ body {
   color: hsl(var(--text));
 }
 
+/* as tall as its two lines, so the list above keeps its size while the browser opens */
+.window .account-row {
+  min-height: 36px;
+}
+
+.window .account-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.window .account-text .setting {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.window .account-text small {
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  color: hsl(var(--soft));
+}
+
+.window .account-text .sign-in-code {
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: hsl(var(--strong));
+}
+
+.window .account-text .sign-in-problem {
+  color: hsl(var(--warn));
+}
+
+.window .account-buttons {
+  display: flex;
+  flex: none;
+  gap: 6px;
+}
+
 .window .toggle {
   width: 40px;
   height: 20px;

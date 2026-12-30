@@ -2,6 +2,9 @@ import { describe, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { renderToStaticMarkup } from 'react-dom/server'
+import { AccountRow } from '../ui/window/AccountRow'
+import type { Account } from '../ui/window/account'
+import { createClickGuard } from '../ui/window/account'
 import type { AppStatus, OverlayPosition, Settings } from '../ui/window/app-status'
 import type { MainWindowProps } from '../ui/window/MainWindow'
 import { MainWindow } from '../ui/window/MainWindow'
@@ -14,6 +17,8 @@ import { elementWithClass, partOf, textOf } from './markup'
 
 // twelve minutes after the newest match in the ready fixture
 const NOW_MS = 2_520_000
+
+const signedOut: Account = { state: 'signedOut', problem: null }
 
 const settings: Settings = { overlayPosition: 'middleRight', startsWithWindows: true }
 
@@ -30,6 +35,8 @@ function render(status: AppStatus, overrides: Partial<MainWindowProps> = {}): st
     <MainWindow
       status={status}
       settings={settings}
+      account={signedOut}
+      accountActions={{ onSignIn: ignore, onCancelSignIn: ignore, onSignOut: ignore }}
       nowMs={NOW_MS}
       onOpenProfile={ignore}
       onResume={ignore}
@@ -163,7 +170,7 @@ describe('main window', () => {
 
     const button = partOf(settingsPart, 'spot-button')
 
-    expect(textOf(settingsPart)).toBe('Start with WindowsOverlay spotTop left')
+    expect(textOf(settingsPart)).toEndWith('Start with WindowsOverlay spotTop left')
     expect(button).toContain('aria-haspopup="listbox"')
     expect(button).toContain('aria-expanded="false"')
     expect(settingsPart).not.toContain('role="listbox"')
@@ -196,6 +203,68 @@ describe('main window', () => {
     const status = partOf(render({ ...fixture('ready'), isOverlayPaused: true }), 'status-lines')
 
     expect(textOf(status)).toContain('Overlay pausedResume')
+  })
+})
+
+describe('account', () => {
+  function rowText(account: Account): string {
+    return textOf(partOf(render(fixture('ready'), { account }), 'account-row'))
+  }
+
+  // the rust tests compare against the same file
+  test('has words for every state the app sends', () => {
+    const file = path.join(import.meta.dir, 'fixtures', 'account-states.json')
+    const accounts: Account[] = JSON.parse(readFileSync(file, 'utf8'))
+
+    expect(accounts.map(rowText)).toEqual([
+      'Upload my matchesSign in',
+      'Upload my matchesCancelled in the browserSign in',
+      'Upload my matchesThe code ran outSign in',
+      'Upload my matchesNo connection to BrawlTomeSign in',
+      'Upload my matchesCouldn&#x27;t sign in, try again in a minuteSign in',
+      'Upload my matchesUpdate first, with Brawlhalla closedSign in',
+      'Upload my matchesYou were signed outSign in',
+      'Opening your browserCancel',
+      'Approve in your browserABCD-2345Open againCancel',
+      'AdaSigned inSign out',
+    ])
+  })
+
+  test('the second click of a double click does not press the next button', () => {
+    const clicks: string[] = []
+    let nowMs = 0
+
+    const guard = createClickGuard(() => nowMs)
+
+    guard.noteState('signedOut')
+    nowMs = 1_000
+    guard.allow(() => clicks.push('sign in'))
+    guard.noteState('starting')
+    nowMs = 1_200
+    guard.allow(() => clicks.push('cancel too soon'))
+    guard.noteState('starting')
+    nowMs = 1_500
+    guard.allow(() => clicks.push('cancel'))
+
+    expect(clicks).toEqual(['sign in', 'cancel'])
+  })
+
+  test('each button asks for its own action', () => {
+    const asked: string[] = []
+
+    const actions = {
+      onSignIn: () => asked.push('sign in'),
+      onCancelSignIn: () => asked.push('cancel'),
+      onSignOut: () => asked.push('sign out'),
+    }
+
+    const accounts: Account[] = [signedOut, { state: 'starting' }, { state: 'signedIn', name: 'Ada', canUpload: true }]
+
+    for (const account of accounts) {
+      elementWithClass(AccountRow({ account, ...actions }), 'text-button')?.onClick?.()
+    }
+
+    expect(asked).toEqual(['sign in', 'cancel', 'sign out'])
   })
 })
 

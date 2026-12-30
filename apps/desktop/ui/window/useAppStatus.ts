@@ -1,8 +1,6 @@
-import { invoke } from '@tauri-apps/api/core'
-import type { UnlistenFn } from '@tauri-apps/api/event'
-import { listen } from '@tauri-apps/api/event'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import { useCallback, useEffect, useState } from 'react'
+import { ask, follow } from './app-bridge'
 import type { AppStatus, OverlayPosition, Settings } from './app-status'
 
 export type AppStatusState = {
@@ -35,7 +33,7 @@ export function useAppStatus(): AppStatusState {
     }
   }, [])
 
-  useEffect(() => followTheStatus(showStatus), [showStatus])
+  useEffect(() => follow<AppStatus>('app://status', 'get_app_status', showStatus), [showStatus])
   useEffect(() => readTheClockOnFocus(setNowMs), [])
 
   useEffect(() => {
@@ -87,57 +85,10 @@ export function useAppStatus(): AppStatusState {
   }
 }
 
-// listens first and asks second, so a status sent in between is never overwritten by an older one
-function followTheStatus(showStatus: (status: AppStatus) => void): () => void {
-  let isDisposed = false
-  let hasLiveEvent = false
-  let unlisten: UnlistenFn | null = null
-
-  const start = async () => {
-    unlisten = await listen<AppStatus>('app://status', ({ payload }) => {
-      hasLiveEvent = true
-      showStatus(payload)
-    })
-
-    if (isDisposed) {
-      unlisten()
-
-      return
-    }
-
-    const current = await invoke<AppStatus>('get_app_status')
-
-    if (isDisposed || hasLiveEvent) {
-      return
-    }
-
-    showStatus(current)
-  }
-
-  start().catch((error: unknown) => console.warn('follow the app status:', error))
-
-  return () => {
-    isDisposed = true
-    unlisten?.()
-  }
-}
-
 function readTheClockOnFocus(setNowMs: (nowMs: number) => void): () => void {
   const update = () => setNowMs(Date.now())
 
   window.addEventListener('focus', update)
 
   return () => window.removeEventListener('focus', update)
-}
-
-// null when the app refused; the app logs a refused setting change itself, as console.warn reaches no log in
-// release builds
-async function ask<T>(command: string, args?: Record<string, unknown>): Promise<T | null> {
-  try {
-    return await invoke<T>(command, args)
-  } catch (error: unknown) {
-    console.warn(`${command}:`, error)
-
-    return null
-  }
 }

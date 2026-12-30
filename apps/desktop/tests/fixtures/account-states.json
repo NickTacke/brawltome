@@ -1,0 +1,12 @@
+[
+  { "state": "signedOut", "problem": null },
+  { "state": "signedOut", "problem": "cancelled" },
+  { "state": "signedOut", "problem": "expired" },
+  { "state": "signedOut", "problem": "offline" },
+  { "state": "signedOut", "problem": "unavailable" },
+  { "state": "signedOut", "problem": "updateRequired" },
+  { "state": "signedOut", "problem": "signedOut" },
+  { "state": "starting" },
+  { "state": "waitingForApproval", "userCode": "ABCD-2345" },
+  { "state": "signedIn", "name": "Ada", "canUpload": true }
+]

@@ -1,4 +1,4 @@
-//! The app's requests to `/desktop/v1`: a lobby's `LobbyAnswer` or a `LookupFailure`, and the Valhallan list.
+//! The app's requests to `/desktop/v1`: a lobby's `LobbyAnswer` or a `ApiFailure`, and the Valhallan list.
 
 use std::collections::HashSet;
 use std::future::Future;
@@ -8,21 +8,18 @@ use std::time::Duration;
 use brawltome_contracts::generated::types::{
     DesktopLobby, DesktopLobbyCard, DesktopLobbyCardTeamStanding, DesktopLobbyInput,
     DesktopLobbyInputMatchType, DesktopLobbyInputPlayersItem, DesktopLobbyPlayer,
-    DesktopLobbyPlayerOneVsOne, DesktopUpdateRequired, DesktopValhallans,
-    GetDesktopValhallansXDesktopVersion, PostDesktopLobbyXDesktopVersion,
+    DesktopLobbyPlayerOneVsOne, DesktopValhallans, GetDesktopValhallansXDesktopVersion,
+    PostDesktopLobbyXDesktopVersion,
 };
-use brawltome_contracts::generated::{Client, Error};
+use brawltome_contracts::generated::Client;
 
+use crate::api_failure::{describe, failure_from_error, ApiError, ApiFailure};
 use crate::valhallans::{Team, Valhallans};
 
 pub const REQUEST_TIMEOUT_MS: u64 = 4_000;
 
 const MAX_PLAYERS_PER_LOBBY: usize = 4;
 const MAX_CONTRACT_NUMBER: u32 = i32::MAX as u32;
-
-// callers wait this long at least and at most, so an odd header can't hot-loop or stall them
-const MIN_RETRY_AFTER_SECONDS: u64 = 1;
-const MAX_RETRY_AFTER_SECONDS: u64 = 300;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LobbyKind {
@@ -87,45 +84,14 @@ impl LobbyAnswer {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum LookupFailure {
-    /// 426
-    UpdateRequired { minimum_version: String },
-    /// 429
-    RateLimited { retry_after_seconds: Option<u32> },
-    /// any 5xx
-    Unavailable { retry_after_seconds: Option<u32> },
-    /// no connection, or no answer in time
-    Offline,
-    /// 400, any other 4xx, or an id the contract refuses
-    Rejected,
-    /// not the contract, or a requested player is missing
-    InvalidAnswer,
-}
-
 pub trait LobbyLookup: Send + Sync + 'static {
     fn look_up(
         &self,
         request: LobbyRequest,
-    ) -> impl Future<Output = Result<LobbyAnswer, LookupFailure>> + Send;
+    ) -> impl Future<Output = Result<LobbyAnswer, ApiFailure>> + Send;
 
     /// none when the list couldn't be read; the cards then say Diamond, as the game does
     fn read_valhallans(&self) -> impl Future<Output = Option<Valhallans>> + Send;
-}
-
-/// a failure plus the http status it came with, for the log line only
-struct LookupError {
-    failure: LookupFailure,
-    status: Option<u16>,
-}
-
-impl From<LookupFailure> for LookupError {
-    fn from(failure: LookupFailure) -> Self {
-        Self {
-            failure,
-            status: None,
-        }
-    }
 }
 
 pub struct LobbyClient {
@@ -158,7 +124,7 @@ impl LobbyClient {
         })
     }
 
-    async fn post_lobby(&self, request: &LobbyRequest) -> Result<LobbyAnswer, LookupError> {
+    async fn post_lobby(&self, request: &LobbyRequest) -> Result<LobbyAnswer, ApiError> {
         let body = build_input(request)?;
 
         let response = self
@@ -172,7 +138,7 @@ impl LobbyClient {
 }
 
 impl LobbyLookup for LobbyClient {
-    async fn look_up(&self, request: LobbyRequest) -> Result<LobbyAnswer, LookupFailure> {
+    async fn look_up(&self, request: LobbyRequest) -> Result<LobbyAnswer, ApiFailure> {
         let error = match self.post_lobby(&request).await {
             Ok(answer) => return Ok(answer),
             Err(error) => error,
@@ -198,7 +164,7 @@ impl LobbyLookup for LobbyClient {
     }
 }
 
-fn read_valhallans(listed: DesktopValhallans) -> Result<Valhallans, LookupFailure> {
+fn read_valhallans(listed: DesktopValhallans) -> Result<Valhallans, ApiFailure> {
     let teams = listed.fixed_two_vs_two_teams.iter().map(|team| {
         let one = read_id(team.brawlhalla_id_one)?;
         let two = read_id(team.brawlhalla_id_two)?;
@@ -213,18 +179,18 @@ fn read_valhallans(listed: DesktopValhallans) -> Result<Valhallans, LookupFailur
     })
 }
 
-fn read_ids(ids: &[NonZeroU64]) -> Result<HashSet<u32>, LookupFailure> {
+fn read_ids(ids: &[NonZeroU64]) -> Result<HashSet<u32>, ApiFailure> {
     ids.iter().map(|id| read_id(*id)).collect()
 }
 
-fn read_id(id: NonZeroU64) -> Result<u32, LookupFailure> {
-    u32::try_from(id.get()).map_err(|_| LookupFailure::InvalidAnswer)
+fn read_id(id: NonZeroU64) -> Result<u32, ApiFailure> {
+    u32::try_from(id.get()).map_err(|_| ApiFailure::InvalidAnswer)
 }
 
-fn build_input(request: &LobbyRequest) -> Result<DesktopLobbyInput, LookupFailure> {
+fn build_input(request: &LobbyRequest) -> Result<DesktopLobbyInput, ApiFailure> {
     let is_player_count_valid = (1..=MAX_PLAYERS_PER_LOBBY).contains(&request.players.len());
     if !is_player_count_valid {
-        return Err(LookupFailure::Rejected);
+        return Err(ApiFailure::Rejected);
     }
 
     let players = request
@@ -244,15 +210,15 @@ fn build_input(request: &LobbyRequest) -> Result<DesktopLobbyInput, LookupFailur
     })
 }
 
-fn build_input_player(player: &LobbyPlayer) -> Result<DesktopLobbyInputPlayersItem, LookupFailure> {
+fn build_input_player(player: &LobbyPlayer) -> Result<DesktopLobbyInputPlayersItem, ApiFailure> {
     let is_id_valid = (1..=MAX_CONTRACT_NUMBER).contains(&player.brawlhalla_id);
     if !is_id_valid {
-        return Err(LookupFailure::Rejected);
+        return Err(ApiFailure::Rejected);
     }
 
     let brawlhalla_id =
-        NonZeroU64::new(u64::from(player.brawlhalla_id)).ok_or(LookupFailure::Rejected)?;
-    let team = i32::try_from(player.team).map_err(|_| LookupFailure::Rejected)?;
+        NonZeroU64::new(u64::from(player.brawlhalla_id)).ok_or(ApiFailure::Rejected)?;
+    let team = i32::try_from(player.team).map_err(|_| ApiFailure::Rejected)?;
 
     Ok(DesktopLobbyInputPlayersItem {
         brawlhalla_id,
@@ -260,66 +226,7 @@ fn build_input_player(player: &LobbyPlayer) -> Result<DesktopLobbyInputPlayersIt
     })
 }
 
-fn failure_from_error(error: Error<DesktopUpdateRequired>) -> LookupError {
-    let status = error.status().map(|status| status.as_u16());
-
-    LookupError {
-        failure: failure_from_kind(error),
-        status,
-    }
-}
-
-fn failure_from_kind(error: Error<DesktopUpdateRequired>) -> LookupFailure {
-    match error {
-        Error::ErrorResponse(update_required) => LookupFailure::UpdateRequired {
-            minimum_version: update_required.into_inner().minimum_version.to_string(),
-        },
-        Error::UnexpectedResponse(response) => failure_from_status(&response),
-        Error::CommunicationError(_) => LookupFailure::Offline,
-        Error::ResponseBodyError(error) if error.is_timeout() => LookupFailure::Offline,
-        _ => LookupFailure::InvalidAnswer,
-    }
-}
-
-fn failure_from_status(response: &reqwest::Response) -> LookupFailure {
-    let status = response.status();
-    let retry_after_seconds = read_retry_after_seconds(response);
-
-    if status.as_u16() == 429 {
-        return LookupFailure::RateLimited {
-            retry_after_seconds,
-        };
-    }
-    if status.is_server_error() {
-        return LookupFailure::Unavailable {
-            retry_after_seconds,
-        };
-    }
-    if status.is_client_error() {
-        return LookupFailure::Rejected;
-    }
-
-    LookupFailure::InvalidAnswer
-}
-
-/// plain digits only (no sign, no http date), kept between the min and max wait
-fn read_retry_after_seconds(response: &reqwest::Response) -> Option<u32> {
-    let value = response.headers().get(reqwest::header::RETRY_AFTER)?;
-    let text = value.to_str().ok()?.trim();
-
-    let is_plain_digits = !text.is_empty() && text.bytes().all(|byte| byte.is_ascii_digit());
-    if !is_plain_digits {
-        return None;
-    }
-
-    // digits too long for a u64 are far above the cap
-    let seconds = text.parse::<u64>().unwrap_or(u64::MAX);
-    let clamped = seconds.clamp(MIN_RETRY_AFTER_SECONDS, MAX_RETRY_AFTER_SECONDS);
-
-    u32::try_from(clamped).ok()
-}
-
-fn read_answer(request: &LobbyRequest, lobby: DesktopLobby) -> Result<LobbyAnswer, LookupFailure> {
+fn read_answer(request: &LobbyRequest, lobby: DesktopLobby) -> Result<LobbyAnswer, ApiFailure> {
     let teams = lobby
         .cards
         .into_iter()
@@ -332,13 +239,13 @@ fn read_answer(request: &LobbyRequest, lobby: DesktopLobby) -> Result<LobbyAnswe
         .iter()
         .all(|player| answer.player(player.brawlhalla_id).is_some());
     if !has_every_player {
-        return Err(LookupFailure::InvalidAnswer);
+        return Err(ApiFailure::InvalidAnswer);
     }
 
     Ok(answer)
 }
 
-fn read_team(card: DesktopLobbyCard) -> Result<TeamAnswer, LookupFailure> {
+fn read_team(card: DesktopLobbyCard) -> Result<TeamAnswer, ApiFailure> {
     let team_standing = card.team_standing.map(read_team_standing).transpose()?;
     let players = card
         .players
@@ -353,7 +260,7 @@ fn read_team(card: DesktopLobbyCard) -> Result<TeamAnswer, LookupFailure> {
     })
 }
 
-fn read_player(player: DesktopLobbyPlayer) -> Result<PlayerAnswer, LookupFailure> {
+fn read_player(player: DesktopLobbyPlayer) -> Result<PlayerAnswer, ApiFailure> {
     let brawlhalla_id = read_id(player.brawlhalla_id)?;
     let one_vs_one = player.one_vs_one.map(read_one_vs_one).transpose()?;
 
@@ -365,7 +272,7 @@ fn read_player(player: DesktopLobbyPlayer) -> Result<PlayerAnswer, LookupFailure
     })
 }
 
-fn read_one_vs_one(standing: DesktopLobbyPlayerOneVsOne) -> Result<Standing, LookupFailure> {
+fn read_one_vs_one(standing: DesktopLobbyPlayerOneVsOne) -> Result<Standing, ApiFailure> {
     Ok(Standing {
         rating: read_count(standing.rating)?,
         peak_rating: read_count(standing.peak_rating)?,
@@ -375,7 +282,7 @@ fn read_one_vs_one(standing: DesktopLobbyPlayerOneVsOne) -> Result<Standing, Loo
     })
 }
 
-fn read_team_standing(standing: DesktopLobbyCardTeamStanding) -> Result<Standing, LookupFailure> {
+fn read_team_standing(standing: DesktopLobbyCardTeamStanding) -> Result<Standing, ApiFailure> {
     Ok(Standing {
         rating: read_count(standing.rating)?,
         peak_rating: read_count(standing.peak_rating)?,
@@ -386,23 +293,6 @@ fn read_team_standing(standing: DesktopLobbyCardTeamStanding) -> Result<Standing
 }
 
 /// the contract says zero or more; the type does not stop a negative number
-fn read_count(value: i32) -> Result<u32, LookupFailure> {
-    u32::try_from(value).map_err(|_| LookupFailure::InvalidAnswer)
-}
-
-/// the failure kind and the http status when there is one, never a body
-fn describe(error: &LookupError) -> String {
-    let kind = match error.failure {
-        LookupFailure::UpdateRequired { .. } => "update required",
-        LookupFailure::RateLimited { .. } => "rate limited",
-        LookupFailure::Unavailable { .. } => "unavailable",
-        LookupFailure::Offline => "no answer from the api",
-        LookupFailure::Rejected => "request rejected",
-        LookupFailure::InvalidAnswer => "answer is not the contract",
-    };
-
-    match error.status {
-        Some(status) => format!("{kind} (status {status})"),
-        None => format!("{kind} (no status)"),
-    }
+fn read_count(value: i32) -> Result<u32, ApiFailure> {
+    u32::try_from(value).map_err(|_| ApiFailure::InvalidAnswer)
 }

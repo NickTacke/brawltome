@@ -12,7 +12,7 @@ use crate::overlay_window::Rect;
 use crate::session::Input;
 use crate::session_runner::SessionHandle;
 
-const MAIN_LABEL: &str = "main";
+pub const MAIN_LABEL: &str = "main";
 const STATUS_EVENT: &str = "app://status";
 
 /// distance from the work area's edges, as in the mockup

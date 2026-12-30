@@ -2,11 +2,12 @@
 
 use brawltome_detection::{Event, MatchResult, MatchSnapshot, UnsupportedReason};
 
+use crate::api_failure::ApiFailure;
 use crate::app_status::{
     patch_of, unsupported_message, AppStatus, DetectionStatus, GameStatus, OwnStanding,
     RecentMatch, ServiceStatus, UpdateStatus,
 };
-use crate::lobby_client::{LobbyAnswer, LobbyPlayer, LobbyRequest, LookupFailure};
+use crate::lobby_client::{LobbyAnswer, LobbyPlayer, LobbyRequest};
 use crate::match_usage::{usage_between, MatchUsage, ProcessTreeSample};
 use crate::overlay_view::{
     answered_view, failed_view, failure_reason, loading_view, remark_valhallans, Card, CardData,
@@ -46,7 +47,7 @@ pub enum Input {
     Detection(Event),
     LookupFinished {
         lobby_id: u64,
-        result: Result<LobbyAnswer, LookupFailure>,
+        result: Result<LobbyAnswer, ApiFailure>,
     },
     /// none when the list couldn't be read
     ValhallansRead(Option<Valhallans>),
@@ -417,7 +418,7 @@ impl Session {
     fn on_lookup_finished(
         &mut self,
         lobby_id: u64,
-        result: Result<LobbyAnswer, LookupFailure>,
+        result: Result<LobbyAnswer, ApiFailure>,
         now_ms: u64,
     ) -> Vec<Effect> {
         let Some(lobby) = self.loading_lobby(lobby_id) else {
@@ -450,7 +451,7 @@ impl Session {
             &answer,
             is_refresh_pending,
         ) else {
-            return self.on_failure(&LookupFailure::InvalidAnswer, now_ms);
+            return self.on_failure(&ApiFailure::InvalidAnswer, now_ms);
         };
 
         lobby.view = view;
@@ -464,7 +465,7 @@ impl Session {
         effects
     }
 
-    fn on_failure(&mut self, failure: &LookupFailure, now_ms: u64) -> Vec<Effect> {
+    fn on_failure(&mut self, failure: &ApiFailure, now_ms: u64) -> Vec<Effect> {
         let Phase::Loading(lobby) = &mut self.phase else {
             return Vec::new();
         };
@@ -765,16 +766,14 @@ impl Session {
         }
     }
 
-    fn note_service(&mut self, result: &Result<LobbyAnswer, LookupFailure>) {
+    fn note_service(&mut self, result: &Result<LobbyAnswer, ApiFailure>) {
         self.status.service = match result {
             Ok(_) => ServiceStatus::Ok,
-            Err(LookupFailure::Offline) => ServiceStatus::Offline,
-            Err(LookupFailure::Unavailable { .. }) => ServiceStatus::Unavailable,
-            Err(LookupFailure::UpdateRequired { minimum_version }) => {
-                ServiceStatus::UpdateRequired {
-                    minimum_version: minimum_version.clone(),
-                }
-            }
+            Err(ApiFailure::Offline) => ServiceStatus::Offline,
+            Err(ApiFailure::Unavailable { .. }) => ServiceStatus::Unavailable,
+            Err(ApiFailure::UpdateRequired { minimum_version }) => ServiceStatus::UpdateRequired {
+                minimum_version: minimum_version.clone(),
+            },
             // a limited or refused lookup says nothing new about the service
             Err(_) => return,
         };
@@ -842,24 +841,24 @@ fn request_for(opponents: &LobbyOpponents) -> LobbyRequest {
 }
 
 /// failures that can pass on their own are worth asking again for
-fn can_pass(failure: &LookupFailure) -> bool {
+fn can_pass(failure: &ApiFailure) -> bool {
     !matches!(
         failure,
-        LookupFailure::Rejected | LookupFailure::UpdateRequired { .. }
+        ApiFailure::Rejected | ApiFailure::UpdateRequired { .. }
     )
 }
 
-fn retry_delay_ms(failure: &LookupFailure, retry_count: usize) -> Option<u64> {
+fn retry_delay_ms(failure: &ApiFailure, retry_count: usize) -> Option<u64> {
     if !can_pass(failure) {
         return None;
     }
 
     let backoff_ms = RETRY_DELAYS_MS.get(retry_count).copied()?;
     let server_wait_seconds = match failure {
-        LookupFailure::RateLimited {
+        ApiFailure::RateLimited {
             retry_after_seconds,
         }
-        | LookupFailure::Unavailable {
+        | ApiFailure::Unavailable {
             retry_after_seconds,
         } => *retry_after_seconds,
         _ => None,
@@ -1080,7 +1079,7 @@ mod tests {
         }
     }
 
-    fn failed(lobby_id: u64, failure: LookupFailure) -> Input {
+    fn failed(lobby_id: u64, failure: ApiFailure) -> Input {
         Input::LookupFinished {
             lobby_id,
             result: Err(failure),
@@ -1477,7 +1476,7 @@ mod tests {
         let mut now_ms = 0;
 
         for (retry_after_ms, retry_in_seconds) in cases {
-            let unavailable = LookupFailure::Unavailable {
+            let unavailable = ApiFailure::Unavailable {
                 retry_after_seconds: None,
             };
             let effects = session.handle(failed(lobby_id, unavailable), now_ms);
@@ -1505,7 +1504,7 @@ mod tests {
     fn a_retry_waits_as_long_as_the_server_asks() {
         let mut session = Session::new();
         let lobby_id = start(&mut session, ranked_1v1(), 0);
-        let unavailable = LookupFailure::Unavailable {
+        let unavailable = ApiFailure::Unavailable {
             retry_after_seconds: Some(5),
         };
 
@@ -1519,7 +1518,7 @@ mod tests {
     fn a_retry_that_would_land_in_the_match_is_not_started() {
         let mut session = Session::new();
         let lobby_id = start(&mut session, ranked_1v1(), 0);
-        let rate_limited = LookupFailure::RateLimited {
+        let rate_limited = ApiFailure::RateLimited {
             retry_after_seconds: Some(60),
         };
 
@@ -1533,7 +1532,7 @@ mod tests {
     fn an_update_requirement_is_shown_and_remembered() {
         let mut session = Session::new();
         let lobby_id = start(&mut session, ranked_1v1(), 0);
-        let update_required = LookupFailure::UpdateRequired {
+        let update_required = ApiFailure::UpdateRequired {
             minimum_version: "0.2.0".to_string(),
         };
         let update_card = CardData::Failed(Failure {
@@ -1566,7 +1565,7 @@ mod tests {
 
         let late_inputs = [
             answered(first_lobby_id, answer_for(&ranked_1v1())),
-            failed(first_lobby_id, LookupFailure::Offline),
+            failed(first_lobby_id, ApiFailure::Offline),
             fired(first_lobby_id, Timer::LookUp),
             fired(first_lobby_id, Timer::HideCards),
         ];
@@ -1724,13 +1723,13 @@ mod tests {
     fn nothing_is_asked_during_a_match() {
         let mut session = Session::new();
         let lobby_id = start(&mut session, ranked_1v1(), 0);
-        session.handle(failed(lobby_id, LookupFailure::Offline), 500);
+        session.handle(failed(lobby_id, ApiFailure::Offline), 500);
         session.handle(fired(lobby_id, Timer::HideCards), 12_000);
 
         let inputs = [
             Input::RetryClicked,
             fired(lobby_id, Timer::LookUp),
-            failed(lobby_id, LookupFailure::Offline),
+            failed(lobby_id, ApiFailure::Offline),
             answered(lobby_id, answer_for(&ranked_1v1())),
         ];
 
@@ -1949,25 +1948,25 @@ mod tests {
     #[test]
     fn retry_asks_again_now() {
         let cases = [
-            (LookupFailure::Offline, FailureReason::Offline, true),
+            (ApiFailure::Offline, FailureReason::Offline, true),
             (
-                LookupFailure::RateLimited {
+                ApiFailure::RateLimited {
                     retry_after_seconds: None,
                 },
                 FailureReason::RateLimited,
                 true,
             ),
             (
-                LookupFailure::Unavailable {
+                ApiFailure::Unavailable {
                     retry_after_seconds: None,
                 },
                 FailureReason::Unavailable,
                 true,
             ),
-            (LookupFailure::InvalidAnswer, FailureReason::Rejected, true),
-            (LookupFailure::Rejected, FailureReason::Rejected, false),
+            (ApiFailure::InvalidAnswer, FailureReason::Rejected, true),
+            (ApiFailure::Rejected, FailureReason::Rejected, false),
             (
-                LookupFailure::UpdateRequired {
+                ApiFailure::UpdateRequired {
                     minimum_version: "0.2.0".to_string(),
                 },
                 FailureReason::UpdateRequired,
@@ -1996,7 +1995,7 @@ mod tests {
         let mut session = Session::new();
         let lobby_id = start(&mut session, ranked_1v1(), 0);
 
-        let offline = session.handle(failed(lobby_id, LookupFailure::Offline), 500);
+        let offline = session.handle(failed(lobby_id, ApiFailure::Offline), 500);
         assert_eq!(session.status().service, ServiceStatus::Offline);
         assert!(offline.contains(&Effect::StatusChanged(Box::new(session.status().clone()))));
 
@@ -2079,7 +2078,7 @@ mod tests {
         );
         session.handle(fired(lobby_id, Timer::LookUp), 3_500);
 
-        let effects = session.handle(failed(lobby_id, LookupFailure::Offline), 4_000);
+        let effects = session.handle(failed(lobby_id, ApiFailure::Offline), 4_000);
 
         assert_eq!(timers(&effects), vec![]);
         assert!(matches!(
@@ -2095,7 +2094,7 @@ mod tests {
     fn a_failed_card_is_drawn_the_way_the_page_expects() {
         let mut session = Session::new();
         let lobby_id = start(&mut session, ranked_1v1(), 0);
-        let unavailable = LookupFailure::Unavailable {
+        let unavailable = ApiFailure::Unavailable {
             retry_after_seconds: Some(4),
         };
 
@@ -2112,7 +2111,7 @@ mod tests {
     fn a_retry_click_while_a_retry_waits_asks_only_once() {
         let mut session = Session::new();
         let lobby_id = start(&mut session, ranked_1v1(), 0);
-        let unavailable = LookupFailure::Unavailable {
+        let unavailable = ApiFailure::Unavailable {
             retry_after_seconds: None,
         };
         let first_failure = session.handle(failed(lobby_id, unavailable.clone()), 0);
@@ -2907,7 +2906,7 @@ mod tests {
     fn nothing_is_read_while_the_match_runs() {
         let mut session = Session::new();
         let lobby_id = start_measured(&mut session, ranked_1v1(), 0);
-        session.handle(failed(lobby_id, LookupFailure::Offline), 500);
+        session.handle(failed(lobby_id, ApiFailure::Offline), 500);
 
         let inputs = [
             fired(lobby_id, Timer::HideCards),
@@ -2933,7 +2932,7 @@ mod tests {
     }
 
     fn fail_twice_then_answer(session: &mut Session, lobby_id: u64) {
-        let unavailable = LookupFailure::Unavailable {
+        let unavailable = ApiFailure::Unavailable {
             retry_after_seconds: None,
         };
 
@@ -2945,7 +2944,7 @@ mod tests {
     }
 
     fn click_retry(session: &mut Session, lobby_id: u64) {
-        session.handle(failed(lobby_id, LookupFailure::Offline), 500);
+        session.handle(failed(lobby_id, ApiFailure::Offline), 500);
         session.handle(Input::RetryClicked, 700);
     }
 
