@@ -1,12 +1,8 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 import { Route } from '../src/routes/desktop.link'
-import {
-  approveLinkForVisitor,
-  denyLinkForVisitor,
-  readSignedInPcs,
-  signOutPcForVisitor,
-} from '../src/server/desktop-link-writes'
+import { approveLinkForVisitor, denyLinkForVisitor } from '../src/server/desktop-link-writes'
 import { loadDesktopLink } from '../src/server/load-desktop-link'
+import { readSignedInPcs, signOutPcForVisitor } from '../src/server/signed-in-pcs'
 import type { StubAnswer } from './api-stub'
 import { restoreSetting, stubApi, stubCalls, useApiSettings } from './api-stub'
 
@@ -47,10 +43,14 @@ describe('the address of the approve page', () => {
     expect(validateSearch({}).code).toBeUndefined()
   })
 
-  test('is kept out of shared caches', () => {
-    const headers = Route.options.headers as unknown as () => Record<string, string>
+  const headers = Route.options.headers as unknown as () => Record<string, string>
 
-    expect(headers()).toEqual({ 'cache-control': 'private, no-store' })
+  test('is in no frame of another page', () => {
+    expect(headers()['content-security-policy']).toBe("frame-ancestors 'none'")
+  })
+
+  test('is kept out of shared caches', () => {
+    expect(headers()['cache-control']).toBe('private, no-store')
   })
 })
 
@@ -83,7 +83,7 @@ describe('loadDesktopLink', () => {
 
     expect(await loadDesktopLink(code, session)).toEqual({
       kind: 'waiting',
-      question: { code, deviceName: 'DESKTOP-7QK2', account: { displayName: 'Ada', avatarUrl: null } },
+      question: { code, deviceName: 'DESKTOP-7QK2', account: { id: account.id, displayName: 'Ada', avatarUrl: null } },
     })
 
     expect(calls.at(-1)?.path).toBe(`/account/desktop-link?code=${code}`)
@@ -100,10 +100,10 @@ describe('loadDesktopLink', () => {
     expect(await loadDesktopLink(code, session)).toEqual({ kind })
   })
 
-  test('says when the link has expired', async () => {
-    stubLink({ status: 200, body: { status: 'expired' } })
+  test.each(['expired', 'takenByAnother'] as const)('says so when the link is %s', async (status) => {
+    stubLink({ status: 200, body: { status } })
 
-    expect(await loadDesktopLink(code, session)).toEqual({ kind: 'expired' })
+    expect(await loadDesktopLink(code, session)).toEqual({ kind: status })
   })
 
   test('fails without the detail when the api does, as an expired link would send the player back to the app', async () => {
@@ -116,11 +116,13 @@ describe('loadDesktopLink', () => {
 describe('answering a link', () => {
   useApiSettings()
 
+  const approval = { code, accountId: account.id }
+
   test('approves with the visitor session', async () => {
     const calls = stubApi(200, { outcome: 'approved' })
 
-    expect(await approveLinkForVisitor(code, request())).toEqual({ kind: 'approved' })
-    expect(calls[0]).toMatchObject({ method: 'POST', path: '/account/desktop-link/approve', body: { code } })
+    expect(await approveLinkForVisitor(approval, request())).toEqual({ kind: 'approved' })
+    expect(calls[0]).toMatchObject({ method: 'POST', path: '/account/desktop-link/approve', body: approval })
     expect(calls[0]?.headers.get('x-visitor-session')).toBe(token)
   })
 
@@ -137,18 +139,31 @@ describe('answering a link', () => {
     expect(await denyLinkForVisitor(code, request())).toEqual({ kind: 'approved' })
   })
 
+  test('says when another account was faster, for both answers', async () => {
+    stubApi(200, { outcome: 'takenByAnother' })
+
+    expect(await approveLinkForVisitor(approval, request())).toEqual({ kind: 'takenByAnother' })
+    expect(await denyLinkForVisitor(code, request())).toEqual({ kind: 'takenByAnother' })
+  })
+
+  test('loads the page again when the visitor has another account by now', async () => {
+    stubApi(200, { outcome: 'otherAccount' })
+
+    expect(await approveLinkForVisitor(approval, request())).toEqual({ kind: 'signedOut' })
+  })
+
   test('refuses an approval from another site without calling the api', async () => {
     const calls = stubApi(200, { outcome: 'approved' })
 
-    expect(await approveLinkForVisitor(code, request({ isSameOrigin: false }))).toEqual({ kind: 'failed' })
+    expect(await approveLinkForVisitor(approval, request({ isSameOrigin: false }))).toEqual({ kind: 'failed' })
     expect(calls).toEqual([])
   })
 
   test('is signed out without a session and when the api no longer takes it', async () => {
     stubApi(401, {})
 
-    expect(await approveLinkForVisitor(code, request({ hasSession: false }))).toEqual({ kind: 'signedOut' })
-    expect(await approveLinkForVisitor(code, request())).toEqual({ kind: 'signedOut' })
+    expect(await approveLinkForVisitor(approval, request({ hasSession: false }))).toEqual({ kind: 'signedOut' })
+    expect(await approveLinkForVisitor(approval, request())).toEqual({ kind: 'signedOut' })
   })
 })
 

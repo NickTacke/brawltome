@@ -1,28 +1,23 @@
 import '@tanstack/react-start/server-only'
-import {
-  approvedDesktopLinkSchema,
-  deniedDesktopLinkSchema,
-  signedInPcsSchema,
-  signedOutPcSchema,
-} from '@brawltome/contracts'
-import type { PcSignOutAnswer, SignedInPcs } from '../components/account/account-model'
+import { approvedDesktopLinkSchema, deniedDesktopLinkSchema } from '@brawltome/contracts'
 import type { LinkAnswer } from '../components/desktop-link/desktop-link-model'
 import type { AccountWriteRequest } from './account-writes'
 import { writeForVisitor } from './account-writes'
-import { readApi, writeApi } from './api'
-import { optionalRead, readOptional } from './optional-read'
-import { sessionHeaders } from './session-headers'
+import { writeApi } from './api'
 
 const answerFailedEvent = 'site.desktop_link.answer_failed'
 
-export function approveLinkForVisitor(code: string, request: AccountWriteRequest): Promise<LinkAnswer> {
+type Approval = { code: string; accountId: string }
+
+export function approveLinkForVisitor(approval: Approval, request: AccountWriteRequest): Promise<LinkAnswer> {
   const description = 'approve desktop link'
 
   return writeForVisitor({ request, description, failureEvent: answerFailedEvent }, async (options) => {
     const path = '/account/desktop-link/approve'
-    const { outcome } = await writeApi('POST', path, { code }, approvedDesktopLinkSchema, description, options)
+    const { outcome } = await writeApi('POST', path, approval, approvedDesktopLinkSchema, description, options)
 
-    return { kind: outcome === 'alreadyApproved' ? 'approved' : outcome }
+    // the page loads again, for the account the visitor has now
+    return { kind: outcome === 'otherAccount' ? 'signedOut' : outcome }
   })
 }
 
@@ -34,28 +29,5 @@ export function denyLinkForVisitor(code: string, request: AccountWriteRequest): 
     const { outcome } = await writeApi('POST', path, { code }, deniedDesktopLinkSchema, description, options)
 
     return { kind: outcome === 'alreadyApproved' ? 'approved' : outcome }
-  })
-}
-
-export function readSignedInPcs(sessionToken: string): Promise<SignedInPcs> {
-  const options = { ...optionalRead, ...sessionHeaders(sessionToken) }
-
-  const readPcs = async (): Promise<SignedInPcs> => {
-    const pcs = await readApi('/account/desktop-tokens', signedInPcsSchema, 'load signed-in pcs', options)
-
-    return { status: 'loaded', pcs }
-  }
-
-  return readOptional(readPcs, { status: 'failed' })
-}
-
-// also when it was signed out before: either way the pc is off the list
-export function signOutPcForVisitor(tokenId: string, request: AccountWriteRequest): Promise<PcSignOutAnswer> {
-  const description = `sign out pc ${tokenId}`
-
-  return writeForVisitor({ request, description, failureEvent: 'site.account.pc_sign_out_failed' }, async (options) => {
-    await writeApi('POST', '/account/desktop-tokens/sign-out', { tokenId }, signedOutPcSchema, description, options)
-
-    return { kind: 'removed' }
   })
 }

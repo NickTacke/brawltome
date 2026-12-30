@@ -1,21 +1,21 @@
 import '@tanstack/react-start/server-only'
 import type { DesktopLinkViewContract } from '@brawltome/contracts'
 import { accountSessionSchema, desktopLinkViewSchema } from '@brawltome/contracts'
-import type { SignedInAccount } from '../components/account/account-model'
-import type { DesktopLinkPage } from '../components/desktop-link/desktop-link-model'
+import type { DesktopLinkPage, LinkQuestion } from '../components/desktop-link/desktop-link-model'
 import { desktopLinkSignIn } from './account-links'
 import { readApi } from './api'
 import type { AccountSession } from './load-account'
 import { sessionHeaders } from './session-headers'
 import { logFailure } from './telemetry'
 
-function toPage(link: DesktopLinkViewContract, account: SignedInAccount): DesktopLinkPage {
+function toPage(link: DesktopLinkViewContract, account: LinkQuestion['account']): DesktopLinkPage {
   switch (link.status) {
     case 'waiting':
       return { kind: 'waiting', question: { code: link.userCode, deviceName: link.deviceName, account } }
     case 'approved':
     case 'claimed':
       return { kind: 'approved' }
+    case 'takenByAnother':
     case 'denied':
     case 'expired':
       return { kind: link.status }
@@ -43,9 +43,9 @@ async function readPage(code: string, session: AccountSession): Promise<DesktopL
 
   const path = `/account/desktop-link?code=${encodeURIComponent(code)}`
   const link = await readApi(path, desktopLinkViewSchema, 'load desktop link', options)
-  const { displayName, avatarUrl } = current.account
+  const { id, displayName, avatarUrl } = current.account
 
-  return toPage(link, { displayName, avatarUrl })
+  return toPage(link, { id, displayName, avatarUrl })
 }
 
 // null for an address without a code, which nobody has to sign in for

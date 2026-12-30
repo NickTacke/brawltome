@@ -22,7 +22,7 @@ export function PcList({ loadedPcs, ports }: { loadedPcs: SignedInPcContract[]; 
           </span>
           <button
             type="button"
-            aria-label={`Sign out ${deviceName}`}
+            aria-label={failedId === tokenId ? `Try again to sign out ${deviceName}` : `Sign out ${deviceName}`}
             onClick={() => void signOutPc(tokenId)}
             className={rowButtonStyle}
           >

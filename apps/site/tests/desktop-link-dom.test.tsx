@@ -61,7 +61,11 @@ afterEach(() => {
 })
 
 describe('approving the app', () => {
-  const question = { code: 'ABCD-2345', deviceName: 'DESKTOP-7QK2', account: { displayName: 'Ada', avatarUrl: null } }
+  const question = {
+    code: 'ABCD-2345',
+    deviceName: 'DESKTOP-7QK2',
+    account: { id: 'ada', displayName: 'Ada', avatarUrl: null },
+  }
 
   const ports = {
     approve: () => waitForAnswer<LinkAnswer>('approve'),
@@ -100,6 +104,14 @@ describe('approving the app', () => {
 
     expect(sent).toEqual(['deny'])
     expect(host.textContent).toContain('Sign-in cancelled')
+  })
+
+  test('says when another account was faster', async () => {
+    press('Approve')
+    await answerWith({ kind: 'takenByAnother' })
+
+    expect(host.textContent).toContain('Another account approved this')
+    expect(host.textContent).not.toContain("You're signed in")
   })
 
   test('can be tried again after a failure', async () => {
@@ -145,7 +157,7 @@ describe('the list of signed-in pcs', () => {
     press('Sign out Laptop')
     await answerWith({ kind: 'failed' })
 
-    expect(buttonFor('Sign out Laptop')?.textContent).toBe('Try again')
+    expect(buttonFor('Try again to sign out Laptop')?.textContent).toBe('Try again')
     expect(buttonFor('Sign out Desktop')?.textContent).toBe('Sign out')
   })
 })
