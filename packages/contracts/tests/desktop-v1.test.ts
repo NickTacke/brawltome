@@ -1,5 +1,13 @@
 import { describe, expect, test } from 'bun:test'
-import { desktopLobbyInputSchema, desktopVersionSchema, parseDesktopLobbyOutput } from '../src'
+import {
+  desktopLinkInputSchema,
+  desktopLinkPollSchema,
+  desktopLinkStartSchema,
+  desktopLobbyInputSchema,
+  desktopSessionSchema,
+  desktopVersionSchema,
+  parseDesktopLobbyOutput,
+} from '../src'
 import { generateContractOpenApi } from '../src/openapi'
 
 type OpenApiObject = { properties?: Record<string, unknown>; additionalProperties?: unknown; [key: string]: unknown }
@@ -115,6 +123,11 @@ describe('desktop v1 lobby contract', () => {
       'DesktopLobbyInput',
       'DesktopUpdateRequired',
       'DesktopValhallans',
+      'DesktopLinkInput',
+      'DesktopLinkStart',
+      'DesktopLinkTokenInput',
+      'DesktopLinkPoll',
+      'DesktopSession',
     ]
 
     for (const name of names) {
@@ -130,5 +143,56 @@ describe('desktop v1 lobby contract', () => {
       expect(additionalPropertiesOf(standing)).toBeUndefined()
       expect(findObjectSchema(standing)?.properties).toHaveProperty('rating')
     }
+  })
+})
+
+describe('desktop v1 sign-in contract', () => {
+  const start = {
+    deviceSecret: 'x'.repeat(43),
+    userCode: 'ABCD-2345',
+    approveUrl: 'https://brawltome.app/desktop/link?code=ABCD-2345',
+    intervalSeconds: 3,
+    expiresInSeconds: 600,
+  }
+
+  test('a started link has a dashed code and the address of the approve page', () => {
+    expect(desktopLinkStartSchema.parse(start)).toEqual(start)
+    expect(desktopLinkStartSchema.safeParse({ ...start, userCode: 'ABCD2345' }).success).toBe(false)
+    expect(desktopLinkStartSchema.safeParse({ ...start, approveUrl: '/desktop/link' }).success).toBe(false)
+  })
+
+  test('a poll has a token and an account only when it is approved', () => {
+    const waiting = { status: 'waiting', token: null, account: null }
+    const approved = { status: 'approved', token: 'x'.repeat(43), account: { name: 'Ada' } }
+
+    expect(desktopLinkPollSchema.parse(waiting)).toEqual(waiting)
+    expect(desktopLinkPollSchema.parse(approved)).toEqual(approved)
+  })
+
+  test('drops a field it does not know instead of failing', () => {
+    const session = { account: { name: 'Ada' }, canUpload: true }
+
+    expect(desktopLinkStartSchema.parse({ ...start, addedLater: true })).toEqual(start)
+    expect(desktopSessionSchema.parse({ ...session, addedLater: true })).toEqual(session)
+    expect(desktopLinkInputSchema.parse({ deviceName: '', addedLater: true })).toEqual({ deviceName: '' })
+  })
+
+  test('declares each route with the version header, and the token header where one is needed', () => {
+    const { paths } = generateContractOpenApi()
+
+    const headersOf = (operation: unknown) =>
+      ((operation as { parameters?: Array<{ name: string }> })?.parameters ?? []).map(({ name }) => name)
+
+    const linkRoutes = [paths['/desktop/v1/link']?.post, paths['/desktop/v1/link/token']?.post]
+    const tokenRoutes = [paths['/desktop/v1/session']?.get, paths['/desktop/v1/session/sign-out']?.post]
+
+    expect(linkRoutes.map((route) => route?.operationId)).toEqual(['postDesktopLink', 'postDesktopLinkToken'])
+    expect(tokenRoutes.map((route) => route?.operationId)).toEqual(['getDesktopSession', 'postDesktopSessionSignOut'])
+    expect(linkRoutes.map(headersOf)).toEqual([['x-desktop-version'], ['x-desktop-version']])
+
+    expect(tokenRoutes.map(headersOf)).toEqual([
+      ['x-desktop-version', 'authorization'],
+      ['x-desktop-version', 'authorization'],
+    ])
   })
 })

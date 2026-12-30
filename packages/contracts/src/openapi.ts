@@ -1,13 +1,79 @@
 import { OpenAPIRegistry, OpenApiGeneratorV3 } from '@asteasolutions/zod-to-openapi'
 import {
+  desktopLinkInputSchema,
+  desktopLinkPollSchema,
+  desktopLinkStartSchema,
+  desktopLinkTokenInputSchema,
   desktopLobbyInputSchema,
   desktopLobbySchema,
+  desktopSessionSchema,
   desktopUpdateRequiredSchema,
   desktopValhallansSchema,
   desktopVersionHeader,
   desktopVersionSchema,
 } from './desktop-v1'
 import { z } from './zod'
+
+const versionHeaders = z.object({ [desktopVersionHeader]: desktopVersionSchema })
+
+// the app's token as `Bearer <token>`. without one that works, these routes answer 401
+const signedInHeaders = versionHeaders.extend({ authorization: z.string() })
+
+type RouteConfig = Parameters<OpenAPIRegistry['registerPath']>[0]
+type RouteResponse = RouteConfig['responses'][number]
+
+function jsonContent(schema: z.ZodType) {
+  return { 'application/json': { schema } }
+}
+
+function registerSignInPaths(registry: OpenAPIRegistry, updateRequiredResponse: RouteResponse): void {
+  const linkInputSchema = registry.register('DesktopLinkInput', desktopLinkInputSchema)
+  const linkStartSchema = registry.register('DesktopLinkStart', desktopLinkStartSchema)
+  const linkTokenInputSchema = registry.register('DesktopLinkTokenInput', desktopLinkTokenInputSchema)
+  const linkPollSchema = registry.register('DesktopLinkPoll', desktopLinkPollSchema)
+  const sessionSchema = registry.register('DesktopSession', desktopSessionSchema)
+
+  registry.registerPath({
+    method: 'post',
+    path: '/desktop/v1/link',
+    operationId: 'postDesktopLink',
+    request: { headers: versionHeaders, body: { required: true, content: jsonContent(linkInputSchema) } },
+    responses: {
+      200: { description: 'The page to approve the sign-in on', content: jsonContent(linkStartSchema) },
+      426: updateRequiredResponse,
+    },
+  })
+
+  registry.registerPath({
+    method: 'post',
+    path: '/desktop/v1/link/token',
+    operationId: 'postDesktopLinkToken',
+    request: { headers: versionHeaders, body: { required: true, content: jsonContent(linkTokenInputSchema) } },
+    responses: {
+      200: { description: 'Where the sign-in stands, and once its token', content: jsonContent(linkPollSchema) },
+      426: updateRequiredResponse,
+    },
+  })
+
+  registry.registerPath({
+    method: 'get',
+    path: '/desktop/v1/session',
+    operationId: 'getDesktopSession',
+    request: { headers: signedInHeaders },
+    responses: {
+      200: { description: 'The account the app is signed in to', content: jsonContent(sessionSchema) },
+      426: updateRequiredResponse,
+    },
+  })
+
+  registry.registerPath({
+    method: 'post',
+    path: '/desktop/v1/session/sign-out',
+    operationId: 'postDesktopSessionSignOut',
+    request: { headers: signedInHeaders },
+    responses: { 204: { description: 'The token no longer works' }, 426: updateRequiredResponse },
+  })
+}
 
 export function generateContractOpenApi() {
   const registry = new OpenAPIRegistry()
@@ -52,6 +118,8 @@ export function generateContractOpenApi() {
       426: updateRequiredResponse,
     },
   })
+
+  registerSignInPaths(registry, updateRequiredResponse)
 
   return new OpenApiGeneratorV3(registry.definitions).generateDocument({
     openapi: '3.0.3',

@@ -15,6 +15,17 @@ export {
   newApiKeyInputSchema,
 } from './account-api'
 export {
+  approvedDesktopLinkSchema,
+  type DesktopLinkViewContract,
+  deniedDesktopLinkSchema,
+  desktopLinkCodeInputSchema,
+  desktopLinkViewSchema,
+  type SignedInPcContract,
+  signedInPcsSchema,
+  signedOutPcSchema,
+  signOutPcInputSchema,
+} from './account-desktop'
+export {
   type AccountThemesContract,
   accountThemesSchema,
   deleteThemeInputSchema,
@@ -49,11 +60,20 @@ export {
   parseDesktopRankedLookupOutput,
 } from './desktop-ranked'
 export {
+  type DesktopLinkInputContract,
+  type DesktopLinkPollContract,
+  type DesktopLinkStartContract,
   type DesktopLobbyContract,
   type DesktopLobbyInputContract,
+  type DesktopSessionContract,
   type DesktopStandingContract,
   type DesktopValhallansContract,
+  desktopLinkInputSchema,
+  desktopLinkPollSchema,
+  desktopLinkStartSchema,
+  desktopLinkTokenInputSchema,
   desktopLobbyInputSchema,
+  desktopSessionSchema,
   desktopVersionHeader,
   desktopVersionSchema,
   parseDesktopLobbyOutput,

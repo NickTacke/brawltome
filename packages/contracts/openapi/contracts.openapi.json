@@ -2,6 +2,96 @@
   "components": {
     "parameters": {},
     "schemas": {
+      "DesktopLinkInput": {
+        "properties": {
+          "deviceName": {
+            "maxLength": 200,
+            "type": "string"
+          }
+        },
+        "required": [
+          "deviceName"
+        ],
+        "type": "object"
+      },
+      "DesktopLinkPoll": {
+        "properties": {
+          "account": {
+            "nullable": true,
+            "properties": {
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "name"
+            ],
+            "type": "object"
+          },
+          "status": {
+            "type": "string"
+          },
+          "token": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "token",
+          "account"
+        ],
+        "type": "object"
+      },
+      "DesktopLinkStart": {
+        "properties": {
+          "approveUrl": {
+            "format": "uri",
+            "type": "string"
+          },
+          "deviceSecret": {
+            "minLength": 43,
+            "type": "string"
+          },
+          "expiresInSeconds": {
+            "format": "int32",
+            "maximum": 2147483647,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "intervalSeconds": {
+            "format": "int32",
+            "maximum": 2147483647,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "userCode": {
+            "pattern": "^[A-Z0-9]{4}-[A-Z0-9]{4}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "deviceSecret",
+          "userCode",
+          "approveUrl",
+          "intervalSeconds",
+          "expiresInSeconds"
+        ],
+        "type": "object"
+      },
+      "DesktopLinkTokenInput": {
+        "properties": {
+          "deviceSecret": {
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "deviceSecret"
+        ],
+        "type": "object"
+      },
       "DesktopLobby": {
         "properties": {
           "cards": {
@@ -213,6 +303,29 @@
         ],
         "type": "object"
       },
+      "DesktopSession": {
+        "properties": {
+          "account": {
+            "properties": {
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "name"
+            ],
+            "type": "object"
+          },
+          "canUpload": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "account",
+          "canUpload"
+        ],
+        "type": "object"
+      },
       "DesktopUpdateRequired": {
         "properties": {
           "minimumVersion": {
@@ -285,6 +398,102 @@
   },
   "openapi": "3.0.3",
   "paths": {
+    "/desktop/v1/link": {
+      "post": {
+        "operationId": "postDesktopLink",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "x-desktop-version",
+            "required": true,
+            "schema": {
+              "pattern": "^\\d{1,5}\\.\\d{1,5}\\.\\d{1,5}(-[0-9A-Za-z.-]{1,20})?$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DesktopLinkInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DesktopLinkStart"
+                }
+              }
+            },
+            "description": "The page to approve the sign-in on"
+          },
+          "426": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DesktopUpdateRequired"
+                }
+              }
+            },
+            "description": "The desktop app is older than the minimum version this API supports"
+          }
+        }
+      }
+    },
+    "/desktop/v1/link/token": {
+      "post": {
+        "operationId": "postDesktopLinkToken",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "x-desktop-version",
+            "required": true,
+            "schema": {
+              "pattern": "^\\d{1,5}\\.\\d{1,5}\\.\\d{1,5}(-[0-9A-Za-z.-]{1,20})?$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DesktopLinkTokenInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DesktopLinkPoll"
+                }
+              }
+            },
+            "description": "Where the sign-in stands, and once its token"
+          },
+          "426": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DesktopUpdateRequired"
+                }
+              }
+            },
+            "description": "The desktop app is older than the minimum version this API supports"
+          }
+        }
+      }
+    },
     "/desktop/v1/lobby": {
       "post": {
         "operationId": "postDesktopLobby",
@@ -319,6 +528,91 @@
               }
             },
             "description": "Opponent cards for the lobby"
+          },
+          "426": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DesktopUpdateRequired"
+                }
+              }
+            },
+            "description": "The desktop app is older than the minimum version this API supports"
+          }
+        }
+      }
+    },
+    "/desktop/v1/session": {
+      "get": {
+        "operationId": "getDesktopSession",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "x-desktop-version",
+            "required": true,
+            "schema": {
+              "pattern": "^\\d{1,5}\\.\\d{1,5}\\.\\d{1,5}(-[0-9A-Za-z.-]{1,20})?$",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DesktopSession"
+                }
+              }
+            },
+            "description": "The account the app is signed in to"
+          },
+          "426": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DesktopUpdateRequired"
+                }
+              }
+            },
+            "description": "The desktop app is older than the minimum version this API supports"
+          }
+        }
+      }
+    },
+    "/desktop/v1/session/sign-out": {
+      "post": {
+        "operationId": "postDesktopSessionSignOut",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "x-desktop-version",
+            "required": true,
+            "schema": {
+              "pattern": "^\\d{1,5}\\.\\d{1,5}\\.\\d{1,5}(-[0-9A-Za-z.-]{1,20})?$",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The token no longer works"
           },
           "426": {
             "content": {

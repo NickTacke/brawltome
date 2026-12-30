@@ -1,4 +1,4 @@
-use brawltome_contracts::generated::types::DesktopLobby;
+use brawltome_contracts::generated::types::{DesktopLinkPoll, DesktopLobby};
 
 const DESKTOP_V1_LOBBY_1V1: &str = include_str!("../../tests/fixtures/desktop-v1-lobby-1v1.json");
 const DESKTOP_V1_LOBBY_2V2: &str = include_str!("../../tests/fixtures/desktop-v1-lobby-2v2.json");
@@ -50,4 +50,24 @@ fn desktop_v1_types_accept_fields_added_later() {
 
         serde_json::from_value::<DesktopLobby>(wire).expect("lobby with fields added later");
     }
+}
+
+#[test]
+fn desktop_v1_link_poll_reads_every_status_and_ones_added_later() {
+    for status in ["waiting", "denied", "expired", "added_later"] {
+        let wire = serde_json::json!({ "status": status, "token": null, "account": null });
+        let poll: DesktopLinkPoll = serde_json::from_value(wire).expect("poll without a token");
+        assert_eq!(poll.status, status);
+        assert!(poll.token.is_none());
+        assert!(poll.account.is_none());
+    }
+
+    let wire = serde_json::json!({
+        "status": "approved",
+        "token": "x".repeat(43),
+        "account": { "name": "Ada", "addedLater": true },
+    });
+    let poll: DesktopLinkPoll = serde_json::from_value(wire).expect("approved poll");
+    assert_eq!(poll.token.expect("token").len(), 43);
+    assert_eq!(poll.account.expect("account").name, "Ada");
 }

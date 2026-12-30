@@ -1,5 +1,5 @@
 import { brawlhallaIdSchema } from './player-reference'
-import { int32, utcDateTime } from './scalars'
+import { int32, positiveInt32, utcDateTime } from './scalars'
 import { z } from './zod'
 
 // none of the objects below is strict: within v1 fields are only ever added, and generated clients must accept them
@@ -73,6 +73,45 @@ export const desktopValhallansSchema = z
   })
   .meta({ id: 'DesktopValhallans' })
 
+// a longer name is cut by the server, so a pc with a long name isn't refused
+export const desktopLinkInputSchema = z.object({ deviceName: z.string().max(200) }).meta({ id: 'DesktopLinkInput' })
+
+export const desktopLinkStartSchema = z
+  .object({
+    // the app keeps this one to itself and asks for its token with it
+    deviceSecret: z.string().min(43),
+    // shown in the app and on the approve page, so the player can compare them
+    userCode: z.string().regex(/^[A-Z0-9]{4}-[A-Z0-9]{4}$/),
+    approveUrl: z.url(),
+    intervalSeconds: positiveInt32,
+    expiresInSeconds: positiveInt32,
+  })
+  .meta({ id: 'DesktopLinkStart' })
+
+export const desktopLinkTokenInputSchema = z
+  .object({ deviceSecret: z.string().min(1).max(100) })
+  .meta({ id: 'DesktopLinkTokenInput' })
+
+const desktopAccountSchema = z.object({ name: z.string() })
+
+export const desktopLinkPollSchema = z
+  .object({
+    // waiting, approved, denied or expired. a string and not an enum, since installed apps fail on an unknown value
+    status: z.string(),
+    // both only once, with the first approved answer
+    token: z.string().nullable(),
+    account: desktopAccountSchema.nullable(),
+  })
+  .meta({ id: 'DesktopLinkPoll' })
+
+export const desktopSessionSchema = z
+  .object({ account: desktopAccountSchema, canUpload: z.boolean() })
+  .meta({ id: 'DesktopSession' })
+
+export type DesktopLinkInputContract = z.infer<typeof desktopLinkInputSchema>
+export type DesktopLinkStartContract = z.infer<typeof desktopLinkStartSchema>
+export type DesktopLinkPollContract = z.infer<typeof desktopLinkPollSchema>
+export type DesktopSessionContract = z.infer<typeof desktopSessionSchema>
 export type DesktopValhallansContract = z.infer<typeof desktopValhallansSchema>
 export type DesktopLobbyInputContract = z.infer<typeof desktopLobbyInputSchema>
 export type DesktopLobbyContract = z.infer<typeof desktopLobbySchema>
