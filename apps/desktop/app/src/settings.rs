@@ -24,6 +24,9 @@ pub struct Settings {
     pub uploads_matches: bool,
     /// on their own, as a custom room is often a private one
     pub uploads_custom_rooms: bool,
+    /// something held the file open, so these are stand-ins for what the player set
+    #[serde(skip)]
+    pub is_unread: bool,
 }
 
 impl Default for Settings {
@@ -33,6 +36,7 @@ impl Default for Settings {
             starts_with_windows: true,
             uploads_matches: true,
             uploads_custom_rooms: false,
+            is_unread: false,
         }
     }
 }
@@ -76,6 +80,27 @@ impl SettingsStore {
         }
     }
 
+    /// reads a file that couldn't be opened at the start
+    pub fn read_again(&self) -> Settings {
+        let _writing = self.writing.lock().unwrap_or_else(PoisonError::into_inner);
+
+        self.read_if_unread()
+    }
+
+    fn read_if_unread(&self) -> Settings {
+        let settings = self.get();
+        if !settings.is_unread {
+            return settings;
+        }
+
+        let (settings, _) = read_settings(&self.path);
+        if !settings.is_unread {
+            self.settings.send_replace(settings.clone());
+        }
+
+        settings
+    }
+
     /// no file existed: the first start
     pub fn was_created_now(&self) -> bool {
         self.was_created_now
@@ -94,7 +119,13 @@ impl SettingsStore {
     pub fn update(&self, change: impl FnOnce(&mut Settings)) -> Result<Settings, String> {
         // a writer that panicked can't leave the settings half written: they are replaced whole
         let _writing = self.writing.lock().unwrap_or_else(PoisonError::into_inner);
-        let mut changed = self.get();
+        let mut changed = self.read_if_unread();
+        if changed.is_unread {
+            return Err(format!(
+                "save settings to {}: it can't be read, and saving would lose what is in it",
+                self.path.display()
+            ));
+        }
 
         change(&mut changed);
         write_settings(&self.path, &changed)?;
@@ -108,14 +139,25 @@ impl SettingsStore {
 fn read_settings(path: &Path) -> (Settings, bool) {
     let text = match std::fs::read_to_string(path) {
         Ok(text) => text,
-        Err(error) if error.kind() == ErrorKind::NotFound => return (Settings::default(), true),
+        Err(error) if is_missing(&error) => return (Settings::default(), true),
         Err(error) => {
             log::warn!("read settings from {}: {error}", path.display());
-            return (unreadable_settings(), false);
+            let settings = Settings {
+                // open, but no text: no later try will read it either
+                is_unread: error.kind() != ErrorKind::InvalidData,
+                ..unreadable_settings()
+            };
+
+            return (settings, false);
         }
     };
 
     (parse_settings(&text), false)
+}
+
+/// also when its folder is a file, which only windows calls missing
+fn is_missing(error: &std::io::Error) -> bool {
+    matches!(error.kind(), ErrorKind::NotFound | ErrorKind::NotADirectory)
 }
 
 /// the player may have turned uploading off, and a match can't be made private again once it was public
@@ -144,6 +186,7 @@ fn parse_settings(text: &str) -> Settings {
             "uploadsCustomRooms",
             defaults.uploads_custom_rooms,
         ),
+        is_unread: false,
     }
 }
 
@@ -315,6 +358,47 @@ mod tests {
             reopened.get().overlay_position,
             OverlayPosition::MiddleRight
         );
+    }
+
+    #[test]
+    fn a_file_that_opens_only_after_a_while_is_kept_and_read() {
+        let directory = tempfile::tempdir().unwrap();
+        let path = directory.path().join(FILE_NAME);
+        // a folder in its place can't be opened as a file, but isn't missing either
+        std::fs::create_dir(&path).unwrap();
+        let store = SettingsStore::open(directory.path());
+        assert!(store.get().is_unread);
+        assert!(!store.get().uploads_matches);
+        assert!(store
+            .update(|settings| settings.starts_with_windows = false)
+            .is_err());
+
+        std::fs::remove_dir(&path).unwrap();
+        write_settings_file(directory.path(), r#"{"overlayPosition":"center"}"#);
+
+        let saved = store
+            .update(|settings| settings.starts_with_windows = false)
+            .unwrap();
+        assert_eq!(saved.overlay_position, OverlayPosition::Center);
+        assert!(saved.uploads_matches);
+        assert!(!saved.starts_with_windows);
+    }
+
+    #[test]
+    fn reading_again_tells_who_follows_the_settings() {
+        let directory = tempfile::tempdir().unwrap();
+        let path = directory.path().join(FILE_NAME);
+        std::fs::create_dir(&path).unwrap();
+        let store = SettingsStore::open(directory.path());
+        let mut followed = store.subscribe();
+        assert!(store.read_again().is_unread);
+
+        std::fs::remove_dir(&path).unwrap();
+        write_settings_file(directory.path(), "{}");
+        store.read_again();
+
+        assert!(followed.has_changed().unwrap());
+        assert!(followed.borrow_and_update().uploads_matches);
     }
 
     #[test]

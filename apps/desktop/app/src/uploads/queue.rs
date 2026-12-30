@@ -1,6 +1,7 @@
 //! the replays since sign-in and how far each has come, kept on disk so a restart goes on where it stopped
 
-use std::io::ErrorKind;
+use std::fs::File;
+use std::io::{ErrorKind, Write};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -122,6 +123,10 @@ impl UploadQueue {
         match std::fs::read_to_string(&self.path) {
             Ok(text) => self.file = parse_file(&text, &self.path),
             Err(error) if error.kind() == ErrorKind::NotFound => {}
+            // open, but no text: no later look will read it either
+            Err(error) if error.kind() == ErrorKind::InvalidData => {
+                log::warn!("parse the uploads list {}: {error}", self.path.display());
+            }
             Err(error) => {
                 log::warn!("read the uploads list {}: {error}", self.path.display());
                 return;
@@ -131,26 +136,14 @@ impl UploadQueue {
         self.is_unread = false;
     }
 
-    /// takes in what is played from now on, unless it already does since an earlier start
+    /// takes in what is played from now on, unless it already does since an earlier start. an earlier start is never
+    /// moved, whatever the clock says now: moved back, it would let in replays from before the sign-in
     pub fn begin(&mut self, now_ms: u64) {
         if self.is_unread {
             self.read();
         }
-        if self.is_unread {
+        if self.is_unread || self.file.is_some() {
             return;
-        }
-
-        // a start in the future comes from a clock that was set back since
-        let has_begun = self
-            .file
-            .as_ref()
-            .is_some_and(|file| file.since_ms <= now_ms);
-        if has_begun {
-            return;
-        }
-        if let Some(file) = &mut self.file {
-            file.since_ms = now_ms;
-            return self.save();
         }
 
         self.file = Some(QueueFile {
@@ -363,15 +356,21 @@ fn parse_file(text: &str, path: &Path) -> Option<QueueFile> {
     Some(file)
 }
 
-/// a temp file renamed over the old one, so a crash can't leave half a file
-fn write_file(path: &Path, file: &QueueFile) -> Result<(), String> {
-    let text = serde_json::to_string(file).map_err(|error| error.to_string())?;
+/// a temp file, on the disk before it is renamed over the old one, so neither a crash nor a power cut leaves half a
+/// file
+fn write_file(path: &Path, queue: &QueueFile) -> Result<(), String> {
+    let text = serde_json::to_string(queue).map_err(|error| error.to_string())?;
     let temp_path = path.with_extension("tmp");
 
     if let Some(directory) = path.parent() {
         std::fs::create_dir_all(directory).map_err(|error| error.to_string())?;
     }
-    std::fs::write(&temp_path, text).map_err(|error| error.to_string())?;
+
+    let mut file = File::create(&temp_path).map_err(|error| error.to_string())?;
+    file.write_all(text.as_bytes())
+        .and_then(|()| file.sync_all())
+        .map_err(|error| error.to_string())?;
+    drop(file);
 
     std::fs::rename(&temp_path, path).map_err(|error| error.to_string())
 }
@@ -584,13 +583,15 @@ mod tests {
         let path = folder.0.path().join("app").join("uploads.json");
         folder.queue_of([1]);
         let text = std::fs::read(&path).unwrap();
-        // not text at all, which reads as an error and not as a missing file
-        std::fs::write(&path, [0xff, 0xfe]).unwrap();
+        // a folder in its place can't be opened as a file, but isn't missing either
+        std::fs::remove_file(&path).unwrap();
+        std::fs::create_dir(&path).unwrap();
 
         let mut queue = folder.queue();
         queue.begin(9_000);
         assert_eq!(queue.since_ms(), None);
 
+        std::fs::remove_dir(&path).unwrap();
         std::fs::write(&path, text).unwrap();
         queue.begin(9_000);
         assert_eq!(queue.since_ms(), Some(1_000));
@@ -598,13 +599,39 @@ mod tests {
     }
 
     #[test]
-    fn a_start_in_the_future_moves_back_to_now() {
+    fn a_list_that_is_no_text_starts_over() {
+        let folder = Folder::new();
+        folder.queue_of([1]);
+        let path = folder.0.path().join("app").join("uploads.json");
+        std::fs::write(&path, [0xff, 0xfe]).unwrap();
+
+        let mut queue = folder.queue();
+        queue.begin(9_000);
+
+        assert_eq!(queue.since_ms(), Some(9_000));
+    }
+
+    #[test]
+    fn a_clock_set_back_lets_in_nothing_from_before_the_sign_in() {
         let mut queue = Folder::new().queue_of([1]);
 
         queue.begin(500);
+        queue.begin(9_000);
 
-        assert_eq!(queue.since_ms(), Some(500));
-        assert_eq!(numbers(&queue), [1]);
+        assert_eq!(queue.since_ms(), Some(1_000));
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_clock_set_back_holds_a_replay_for_a_day_at_most() {
+        let folder = Folder::new();
+        let mut queue = folder.queue_of([1]);
+        let replay = queue.replays()[0].clone();
+        queue.hold(&replay, Duration::from_secs(365 * 24 * 3_600));
+
+        let reopened = folder.queue();
+
+        let a_day_on = Instant::now() + MAX_HOLD;
+        assert!(reopened.next_due(a_day_on).is_some());
     }
 
     #[test]
