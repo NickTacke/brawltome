@@ -2,10 +2,11 @@ import { describe, expect, test } from 'bun:test'
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import type { AccountPage, PinnedPlayerRow, Verification } from '../src/components/account/account-model'
+import type { AccountPage, PinnedPlayerRow, SignedInPcs, Verification } from '../src/components/account/account-model'
 import { SignedInPage } from '../src/components/account/SignedInPage'
 import { SignedOutPanel } from '../src/components/account/SignedOutPanel'
 
+const detail = 'Get an API key.'
 const signInUrl = 'https://api.brawltome.app/auth/discord/login'
 const verifySteamUrl = 'https://api.brawltome.app/auth/steam/link'
 
@@ -37,10 +38,11 @@ const noKeys = {
   usage: [{ area: 'replays' as const, dailyLimit: 100, recentDays: [{ day: '2026-12-23', used: 0 }] }],
 }
 
-type PageParts = { pins?: PinnedPlayerRow[]; pinOrder?: number[] }
+type PageParts = { pins?: PinnedPlayerRow[]; pinOrder?: number[]; signedInPcs?: SignedInPcs }
 
 function signedInPage(verification: Verification, parts: PageParts): SignedIn {
   const { pins = [row(8, 'Eight'), row(9, 'Nine')], pinOrder = pins.map(({ brawlhallaId }) => brawlhallaId) } = parts
+  const { signedInPcs = { status: 'loaded', pcs: [] } } = parts
 
   return {
     kind: 'signedIn',
@@ -50,6 +52,7 @@ function signedInPage(verification: Verification, parts: PageParts): SignedIn {
     pinOrder,
     verifySteamUrl,
     apiState: { status: 'loaded', api: noKeys },
+    signedInPcs,
   }
 }
 
@@ -78,9 +81,16 @@ test("links to the windows app's page", async () => {
   expect(html).toMatch(/<a [^>]*href="\/app"[^>]*>Download<\/a>/)
 })
 
+test("says so when the signed-in PCs can't be read, since an empty list would look safe", async () => {
+  const failed = await renderSignedIn(verifiedSeven, { signedInPcs: { status: 'failed' } })
+
+  expect(failed).toContain('load your PCs')
+  expect(await renderSignedIn(verifiedSeven)).not.toContain('load your PCs')
+})
+
 describe('signed out', () => {
   test('offers discord sign-in through the api', () => {
-    const html = renderToStaticMarkup(<SignedOutPanel signInUrl={signInUrl} errorMessage={null} />)
+    const html = renderToStaticMarkup(<SignedOutPanel detail={detail} signInUrl={signInUrl} errorMessage={null} />)
 
     expect(html).toContain('Sign in to BrawlTome')
     expect(html).toContain(`href="${signInUrl}"`)
@@ -89,7 +99,9 @@ describe('signed out', () => {
   })
 
   test('says why the last sign-in failed', () => {
-    const html = renderToStaticMarkup(<SignedOutPanel signInUrl={signInUrl} errorMessage="Please try again." />)
+    const html = renderToStaticMarkup(
+      <SignedOutPanel detail={detail} signInUrl={signInUrl} errorMessage="Please try again." />,
+    )
 
     expect(html).toContain('role="alert"')
     expect(html).toContain('Please try again.')

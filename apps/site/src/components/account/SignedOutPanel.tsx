@@ -1,18 +1,13 @@
-import { MovingLogo } from '../logo/MovingLogo'
+import { LogoPanel } from '../logo/LogoPanel'
 import { socialLinks } from '../social-links'
 
 const discordIcon = socialLinks.find((link) => link.label === 'Discord')?.svg
 
-type SignedOutPanelProps = { signInUrl: string; errorMessage: string | null }
+type SignedOutPanelProps = { detail: string; signInUrl: string; errorMessage: string | null }
 
-export function SignedOutPanel({ signInUrl, errorMessage }: SignedOutPanelProps) {
+export function SignedOutPanel({ detail, signInUrl, errorMessage }: SignedOutPanelProps) {
   return (
-    <div className="flex min-h-[70vh] flex-col items-center justify-center text-center">
-      <MovingLogo className="size-36" />
-      <h1 className="mt-5 text-3xl font-bold tracking-tight text-strong">Sign in to BrawlTome</h1>
-      <p className="mt-2 max-w-sm text-soft">
-        Pin the players you follow, link your own Brawlhalla account and get an API key.
-      </p>
+    <LogoPanel title="Sign in to BrawlTome" detail={detail}>
       {/* sign-in runs on the api, which sets the session cookie and sends the browser back here */}
       <a
         href={signInUrl}
@@ -26,6 +21,6 @@ export function SignedOutPanel({ signInUrl, errorMessage }: SignedOutPanelProps)
           {errorMessage}
         </p>
       )}
-    </div>
+    </LogoPanel>
   )
 }

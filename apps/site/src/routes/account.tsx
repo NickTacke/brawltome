@@ -29,7 +29,13 @@ function AccountRoute() {
   const errorMessage = accountErrorMessage(error)
 
   if (page.kind === 'signedOut') {
-    return <SignedOutPanel signInUrl={page.signInUrl} errorMessage={errorMessage} />
+    return (
+      <SignedOutPanel
+        detail="Pin the players you follow, link your own Brawlhalla account and get an API key."
+        signInUrl={page.signInUrl}
+        errorMessage={errorMessage}
+      />
+    )
   }
 
   return <SignedInPage page={page} errorMessage={errorMessage} />

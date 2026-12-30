@@ -31,6 +31,13 @@ function readApiOrigin(publicApiUrl: string | undefined): string {
   return url.origin
 }
 
+// back to the approve page with its code, which the api checks before it sends anyone there
+export function desktopLinkSignIn(publicApiUrl: string | undefined, code: string): string {
+  const query = new URLSearchParams({ from: 'desktop-link', code })
+
+  return `${readApiOrigin(publicApiUrl)}/auth/discord/login?${query}`
+}
+
 // plain links: the api runs sign-in and steam verification and sets the cookies itself
 export function accountLinks(publicApiUrl: string | undefined, from: SignInPage): AccountLinks {
   const apiOrigin = readApiOrigin(publicApiUrl)

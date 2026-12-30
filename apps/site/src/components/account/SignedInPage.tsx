@@ -2,13 +2,13 @@ import { useEffect } from 'react'
 import { railAccount } from '../rail/use-rail-account'
 import { AccountHead } from './AccountHead'
 import { ApiKeys } from './ApiKeys'
-import { AppRow } from './AppRow'
 import type { AccountPage } from './account-model'
 import { pageStyle, sheetStyle } from './account-styles'
 import { PlayersSheet } from './PlayersSheet'
 import { ThemeSheet } from './ThemeSheet'
 import { usePins } from './use-pins'
 import { useReloadWhilePending } from './use-reload-while-pending'
+import { WindowsApp } from './WindowsApp'
 
 type SignedInPageProps = { page: Extract<AccountPage, { kind: 'signedIn' }>; errorMessage: string | null }
 
@@ -44,7 +44,7 @@ export function SignedInPage({ page, errorMessage }: SignedInPageProps) {
           <ThemeSheet />
         </div>
         <div className={sheetStyle}>
-          <AppRow />
+          <WindowsApp signedInPcs={page.signedInPcs} />
         </div>
       </div>
     </div>
