@@ -119,7 +119,7 @@ impl AccountClient {
     async fn get_session(&self, token: &Token) -> Result<SessionAnswer, ApiError> {
         let session = self
             .client
-            .get_desktop_session(&bearer(token), &self.version()?)
+            .get_desktop_session(&token.bearer(), &self.version()?)
             .await
             .map_err(failure_from_error);
 
@@ -140,7 +140,7 @@ impl AccountClient {
     async fn post_sign_out(&self, token: &Token) -> Result<(), ApiError> {
         let signed_out = self
             .client
-            .post_desktop_session_sign_out(&bearer(token), &self.version()?)
+            .post_desktop_session_sign_out(&token.bearer(), &self.version()?)
             .await
             .map_err(failure_from_error);
 
@@ -169,10 +169,6 @@ impl AccountApi for AccountClient {
     async fn sign_out(&self, token: &Token) -> Result<(), ApiFailure> {
         log_failure("sign out", self.post_sign_out(token).await)
     }
-}
-
-fn bearer(token: &Token) -> String {
-    format!("Bearer {}", token.as_str())
 }
 
 fn log_failure<T>(action: &str, answer: Result<T, ApiError>) -> Result<T, ApiFailure> {

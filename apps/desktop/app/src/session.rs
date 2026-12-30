@@ -102,6 +102,8 @@ pub struct Session {
     awaiting_result: Option<AwaitedResult>,
     /// the match under way is a ranked 1v1 whose result moves the player's own elo
     is_own_result_due: bool,
+    /// a match the app doesn't follow: spectated, local, unreadable, or already running at the app's start
+    is_skipped_match_running: bool,
     /// what the match under way has used so far; none outside a match
     match_meter: Option<MatchMeter>,
     valhallans: Valhallans,
@@ -187,7 +189,9 @@ impl Session {
         };
         self.count_requests(&effects);
 
-        self.status.is_match_running = matches!(self.phase, Phase::InMatch);
+        self.status.is_match_running =
+            matches!(self.phase, Phase::InMatch) || self.is_skipped_match_running;
+        self.status.is_match_loading = matches!(self.phase, Phase::Loading(_));
         if self.status != status_before {
             effects.push(Effect::StatusChanged(Box::new(self.status.clone())));
         }
@@ -208,6 +212,8 @@ impl Session {
     }
 
     fn on_detection(&mut self, event: Event, now_ms: u64) -> Vec<Effect> {
+        self.is_skipped_match_running = matches!(event, Event::MatchSkipped { .. });
+
         match event {
             Event::GameFound { .. } => {
                 self.report_game(None, DetectionStatus::Starting);
@@ -854,17 +860,11 @@ fn retry_delay_ms(failure: &ApiFailure, retry_count: usize) -> Option<u64> {
     }
 
     let backoff_ms = RETRY_DELAYS_MS.get(retry_count).copied()?;
-    let server_wait_seconds = match failure {
-        ApiFailure::RateLimited {
-            retry_after_seconds,
-        }
-        | ApiFailure::Unavailable {
-            retry_after_seconds,
-        } => *retry_after_seconds,
-        _ => None,
-    };
+    let server_wait_ms = failure
+        .retry_after()
+        .map(|wait| u64::try_from(wait.as_millis()).unwrap_or(u64::MAX));
 
-    Some(server_wait_seconds.map_or(backoff_ms, |seconds| u64::from(seconds) * 1_000))
+    Some(server_wait_ms.unwrap_or(backoff_ms))
 }
 
 fn whole_seconds_rounded_up(duration_ms: u64) -> u32 {
@@ -1717,6 +1717,34 @@ mod tests {
             assert_eq!(shown(&effects).len(), 0, "{description}");
             assert_eq!(lookups(&effects).len(), 0, "{description}");
         }
+    }
+
+    #[test]
+    fn work_waits_while_a_match_loads_runs_or_is_one_the_app_does_not_follow() {
+        let mut session = Session::new();
+        assert!(session.status().is_free_for_work());
+
+        session.handle(detection(Event::GameFound { process_id: 1 }), 0);
+        assert!(!session.status().is_free_for_work());
+        session.handle(ready(), 0);
+        assert!(session.status().is_free_for_work());
+
+        let lobby_id = start(&mut session, ranked_1v1(), 0);
+        assert!(!session.status().is_free_for_work());
+        session.handle(fired(lobby_id, Timer::HideCards), 12_000);
+        assert!(!session.status().is_free_for_work());
+        session.handle(detection(Event::MatchEnded), 200_000);
+        assert!(session.status().is_free_for_work());
+
+        let reason = SkipReason::Spectating;
+        session.handle(detection(Event::MatchSkipped { reason }), 210_000);
+        assert!(!session.status().is_free_for_work());
+        assert!(session.status().is_match_running);
+        session.handle(detection(Event::MatchEnded), 400_000);
+        assert!(session.status().is_free_for_work());
+
+        session.handle(detection(Event::GameClosed), 410_000);
+        assert!(session.status().is_free_for_work());
     }
 
     #[test]

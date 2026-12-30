@@ -179,7 +179,7 @@ impl<A: AccountApi, S: TokenStore> Runner<A, S> {
             wait = match self.poll_link(&link.secret).await {
                 Ok(LinkAnswer::Waiting) => link.interval,
                 Ok(answer) => return answer,
-                Err(failure) => retry_after(&failure).max(link.interval),
+                Err(failure) => failure.retry_after().unwrap_or_default().max(link.interval),
             };
         }
 
@@ -314,20 +314,6 @@ fn signed_in(StoredAccount { name, token }: StoredAccount) -> AccountState {
         can_upload: true,
         token,
     }
-}
-
-fn retry_after(failure: &ApiFailure) -> Duration {
-    let seconds = match failure {
-        ApiFailure::RateLimited {
-            retry_after_seconds,
-        }
-        | ApiFailure::Unavailable {
-            retry_after_seconds,
-        } => retry_after_seconds.unwrap_or_default(),
-        _ => 0,
-    };
-
-    Duration::from_secs(u64::from(seconds))
 }
 
 #[cfg(test)]
