@@ -98,7 +98,12 @@ async fn asks_after_an_upload() {
 #[tokio::test]
 async fn reads_every_kind_of_refusal() {
     let for_good = body(Some(UPLOAD_ID), "rejected", Some("never-ended"), false);
-    let for_now = body(Some(UPLOAD_ID), "rejected", Some("patch-not-supported"), true);
+    let for_now = body(
+        Some(UPLOAD_ID),
+        "rejected",
+        Some("patch-not-supported"),
+        true,
+    );
     let full = body(None, "rejected", Some("daily-limit"), true);
 
     assert_eq!(

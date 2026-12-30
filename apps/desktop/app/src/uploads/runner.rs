@@ -327,7 +327,8 @@ impl<A: UploadApi> Uploader<A> {
             UploadFailure::Later { retry_after } => {
                 let own_wait = FAILED_REQUEST.after(self.failed_requests);
                 self.failed_requests += 1;
-                self.pause(retry_after.unwrap_or(own_wait));
+                // the server's own wait stays short through a long outage
+                self.pause(own_wait.max(retry_after.unwrap_or_default()));
             }
         }
     }
@@ -419,7 +420,9 @@ mod tests {
         })
     }
 
-    const OFFLINE: Answer = Err(UploadFailure::Later { retry_after: None });
+    const BUSY: Answer = Err(UploadFailure::Later {
+        retry_after: Some(Duration::from_secs(5)),
+    });
 
     fn signed_in() -> AccountState {
         AccountState::SignedIn {
@@ -573,9 +576,9 @@ mod tests {
     }
 
     #[tokio::test(start_paused = true)]
-    async fn a_lost_connection_pauses_everything_for_longer_each_time() {
+    async fn an_outage_pauses_everything_for_longer_each_time() {
         let name = "a.replay";
-        let app = Harness::start(FakeApi::answer(name, [OFFLINE, OFFLINE, OFFLINE])).await;
+        let app = Harness::start(FakeApi::answer(name, [BUSY, BUSY, BUSY])).await;
         app.write(name, &ranked());
         app.set_match_running(false);
 
