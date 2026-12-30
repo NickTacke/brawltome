@@ -173,6 +173,7 @@ const claimOutcome = ['claimed', 'empty'] as const
 
 const sourceDomain = ['brawlhalla-v0', 'brawlhalla-v1', 'brawltools', 'discord', 'steam', 'turnstile', 'api'] as const
 const interactionKind = ['command', 'select', 'button'] as const
+const desktopEndpoint = ['lobby', 'valhallans', 'link', 'link_token', 'session', 'sign_out'] as const
 const command = ['player', 'clan', 'status', 'component', 'unknown'] as const
 
 const failureCategory = [
@@ -334,14 +335,14 @@ const buildMetricsCatalog = (
     kind: 'counter',
     help: 'Desktop api requests by endpoint and outcome',
     labels: {
-      endpoint: ['lobby', 'valhallans'],
-      outcome: ['ok', 'update_required', 'rate_limited', 'invalid', 'failed'],
+      endpoint: desktopEndpoint,
+      outcome: ['ok', 'update_required', 'rate_limited', 'invalid', 'signed_out', 'failed'],
     },
   },
   desktop_request_duration_ms: {
     kind: 'histogram',
     help: 'Desktop api request duration in milliseconds',
-    labels: { endpoint: ['lobby', 'valhallans'] },
+    labels: { endpoint: desktopEndpoint },
     buckets: [5, 10, 25, 50, 100, 250, 500, 1000, 2500],
   },
   desktop_lobby_cards_total: {
