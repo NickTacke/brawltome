@@ -1,6 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { MainWindow } from './MainWindow'
+import { useAccount } from './useAccount'
 import { useAppStatus } from './useAppStatus'
 
 const root = document.getElementById('root')
@@ -11,9 +12,10 @@ if (!root) {
 
 function MainWindowPage() {
   const app = useAppStatus()
+  const { account, accountActions } = useAccount()
 
-  // both come in within a moment of the page loading; the window stays blank until then
-  if (app.status === null || app.settings === null) {
+  // all three come in within a moment of the page loading; the window stays blank until then
+  if (app.status === null || app.settings === null || account === null) {
     return null
   }
 
@@ -21,6 +23,8 @@ function MainWindowPage() {
     <MainWindow
       status={app.status}
       settings={app.settings}
+      account={account}
+      accountActions={accountActions}
       nowMs={app.nowMs}
       onOpenProfile={app.openProfile}
       onResume={app.resumeOverlay}

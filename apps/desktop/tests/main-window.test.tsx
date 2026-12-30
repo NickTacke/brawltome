@@ -2,6 +2,8 @@ import { describe, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { renderToStaticMarkup } from 'react-dom/server'
+import { AccountRow } from '../ui/window/AccountRow'
+import type { Account, SignInProblem } from '../ui/window/account'
 import type { AppStatus, OverlayPosition, Settings } from '../ui/window/app-status'
 import type { MainWindowProps } from '../ui/window/MainWindow'
 import { MainWindow } from '../ui/window/MainWindow'
@@ -14,6 +16,8 @@ import { elementWithClass, partOf, textOf } from './markup'
 
 // twelve minutes after the newest match in the ready fixture
 const NOW_MS = 2_520_000
+
+const signedOut: Account = { state: 'signedOut', problem: null }
 
 const settings: Settings = { overlayPosition: 'middleRight', startsWithWindows: true }
 
@@ -30,6 +34,8 @@ function render(status: AppStatus, overrides: Partial<MainWindowProps> = {}): st
     <MainWindow
       status={status}
       settings={settings}
+      account={signedOut}
+      accountActions={{ onSignIn: ignore, onCancelSignIn: ignore, onSignOut: ignore }}
       nowMs={NOW_MS}
       onOpenProfile={ignore}
       onResume={ignore}
@@ -163,7 +169,7 @@ describe('main window', () => {
 
     const button = partOf(settingsPart, 'spot-button')
 
-    expect(textOf(settingsPart)).toBe('Start with WindowsOverlay spotTop left')
+    expect(textOf(settingsPart)).toEndWith('Start with WindowsOverlay spotTop left')
     expect(button).toContain('aria-haspopup="listbox"')
     expect(button).toContain('aria-expanded="false"')
     expect(settingsPart).not.toContain('role="listbox"')
@@ -196,6 +202,58 @@ describe('main window', () => {
     const status = partOf(render({ ...fixture('ready'), isOverlayPaused: true }), 'status-lines')
 
     expect(textOf(status)).toContain('Overlay pausedResume')
+  })
+})
+
+describe('account', () => {
+  function rowText(account: Account): string {
+    return textOf(partOf(render(fixture('ready'), { account }), 'account-row'))
+  }
+
+  test('asks to sign in and says that matches are public', () => {
+    expect(rowText(signedOut)).toBe('Upload my matchesAnyone can watch them on BrawlTomeSign in')
+  })
+
+  test('shows the code to compare while the browser asks', () => {
+    expect(rowText({ state: 'starting' })).toBe('Opening your browserCancel')
+    expect(rowText({ state: 'waitingForApproval', userCode: 'ABCD-2345' })).toBe(
+      'Approve in your browserABCD-2345Open againCancel',
+    )
+  })
+
+  test('names the account once signed in', () => {
+    expect(rowText({ state: 'signedIn', name: 'Ada', canUpload: true })).toBe('AdaSigned inSign out')
+  })
+
+  test('says why a sign-in ended', () => {
+    const problems: SignInProblem[] = ['cancelled', 'expired', 'offline', 'unavailable', 'updateRequired']
+    const texts = problems.map((problem) => rowText({ state: 'signedOut', problem }))
+
+    expect(texts).toEqual([
+      'Upload my matchesCancelled in the browserSign in',
+      'Upload my matchesThe code ran outSign in',
+      'Upload my matchesNo connection to BrawlTomeSign in',
+      'Upload my matchesBrawlTome is downSign in',
+      'Upload my matchesUpdate requiredSign in',
+    ])
+  })
+
+  test('each button asks for its own action', () => {
+    const asked: string[] = []
+
+    const actions = {
+      onSignIn: () => asked.push('sign in'),
+      onCancelSignIn: () => asked.push('cancel'),
+      onSignOut: () => asked.push('sign out'),
+    }
+
+    const accounts: Account[] = [signedOut, { state: 'starting' }, { state: 'signedIn', name: 'Ada', canUpload: true }]
+
+    for (const account of accounts) {
+      elementWithClass(AccountRow({ account, ...actions }), 'text-button')?.onClick?.()
+    }
+
+    expect(asked).toEqual(['sign in', 'cancel', 'sign out'])
   })
 })
 

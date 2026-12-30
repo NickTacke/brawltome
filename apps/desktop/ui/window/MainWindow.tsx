@@ -1,6 +1,9 @@
 import '../shared/tokens.css'
 import '../shared/banner.css'
 import './window.css'
+import type { AccountActions } from './AccountRow'
+import { AccountRow } from './AccountRow'
+import type { Account } from './account'
 import type { AppStatus, OverlayPosition, Settings } from './app-status'
 import { MatchUsageLine } from './MatchUsageLine'
 import { RecentMatches } from './RecentMatches'
@@ -13,6 +16,8 @@ import { TitleBar } from './TitleBar'
 export type MainWindowProps = {
   status: AppStatus
   settings: Settings
+  account: Account
+  accountActions: AccountActions
   nowMs: number
   onOpenProfile: (brawlhallaId: number) => void
   onResume: () => void
@@ -25,6 +30,8 @@ export type MainWindowProps = {
 export function MainWindow({
   status,
   settings,
+  account,
+  accountActions,
   nowMs,
   onOpenProfile,
   onResume,
@@ -44,7 +51,9 @@ export function MainWindow({
         settings={settings}
         onOverlayPositionChange={onOverlayPositionChange}
         onStartsWithWindowsChange={onStartsWithWindowsChange}
-      />
+      >
+        <AccountRow account={account} {...accountActions} />
+      </SettingsSection>
     </div>
   )
 }

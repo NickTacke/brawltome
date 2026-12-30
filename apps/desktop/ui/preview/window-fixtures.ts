@@ -1,4 +1,5 @@
 /// <reference types="vite/client" />
+import type { Account } from '../window/account'
 import type { AppStatus, OwnResult, RecentMatch } from '../window/app-status'
 
 // the json files are the shape the app sends; the rust tests compare against the same files
@@ -76,10 +77,12 @@ function ownResult(minutesAgo: number, ratingChange: number): OwnResult {
   return { atMs: EVENING_MS - minutesAgo * MINUTE_MS, isWin: ratingChange > 0, ratingChange }
 }
 
-export type WindowCell = { title: string; status: AppStatus; nowMs: number }
+export type WindowCell = { title: string; status: AppStatus; account: Account; nowMs: number }
 
-function cell(title: string, status: AppStatus): WindowCell {
-  return { title, status, nowMs: EVENING_MS }
+export const signedInAccount: Account = { state: 'signedIn', name: 'moonfall', canUpload: true }
+
+function cell(title: string, status: AppStatus, account: Account = signedInAccount): WindowCell {
+  return { title, status, account, nowMs: EVENING_MS }
 }
 
 export function windowVariantCells(): WindowCell[] {
@@ -96,5 +99,14 @@ export function windowVariantCells(): WindowCell[] {
     cell('Offline', { ...evening, service: { state: 'offline' } }),
     cell('App too old', { ...evening, service: { state: 'updateRequired', minimumVersion: '0.2.1' } }),
     cell('Overlay paused', { ...evening, isOverlayPaused: true }),
+    cell('No account', evening, { state: 'signedOut', problem: null }),
+    cell('Browser about to open', evening, { state: 'starting' }),
+    cell('Waiting for approval', evening, { state: 'waitingForApproval', userCode: 'ABCD-2345' }),
+    cell('Cancelled on the page', evening, { state: 'signedOut', problem: 'cancelled' }),
+    cell('Long account name', evening, {
+      state: 'signedIn',
+      name: 'the longest name anyone ever had on Discord',
+      canUpload: true,
+    }),
   ]
 }
