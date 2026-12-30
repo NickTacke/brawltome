@@ -42,6 +42,7 @@ export const privacySections: LegalSection[] = [
           <li>the players you pin</li>
           <li>your theme, and any themes you make</li>
           <li>the names of your API keys, when each was last used, and how much you use the API per day</li>
+          <li>the name of each PC you sign in to the Windows app on, when you did and when the app was last used</li>
         </ul>
         <p>We never see your Discord password or email address.</p>
       </>
@@ -63,7 +64,11 @@ export const privacySections: LegalSection[] = [
         <p>
           The app reads the match you're in from the running game. When a ranked match loads, it sends us your
           opponents' Brawlhalla IDs and team, whether it's 1v1 or 2v2, and the app's version, so we can answer with
-          their stats. We don't keep which players were in a match together, and you don't sign in.
+          their stats. We don't keep that.
+        </p>
+        <p>
+          You need to sign in to use the app. It uploads the replays of the matches you play from a queue, and each
+          match gets a public page. You can turn that off in the app. Custom rooms only go up if you turn them on.
         </p>
         <p>
           Your settings, your recent matches and the app's log stay on your PC. The app asks GitHub for updates, so
