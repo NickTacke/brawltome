@@ -44,8 +44,10 @@ pub enum UploadFailure {
     SignedOut,
     /// 403
     Closed,
-    /// 400, 404 or 413: about this one replay
+    /// 400 or 413: about this one replay
     Refused,
+    /// 404 after an upload: the server doesn't know it, or a proxy answered while the api was away
+    NotFound,
     /// no connection, a busy server or an app that is too old: later, for every replay
     Later { retry_after: Option<Duration> },
 }
@@ -126,7 +128,13 @@ impl UploadApi for UploadClient {
         token: &Token,
         replay: ReplayToSend,
     ) -> Result<ReplayAnswer, UploadFailure> {
-        read_answer(self.post_replay(token, replay).await, "send a replay")
+        let answer = read_answer(self.post_replay(token, replay).await, "send a replay");
+
+        // sending always has a route, so only a proxy says otherwise
+        answer.map_err(|failure| match failure {
+            UploadFailure::NotFound => UploadFailure::Later { retry_after: None },
+            failure => failure,
+        })
     }
 
     async fn read(&self, token: &Token, upload_id: &str) -> Result<ReplayAnswer, UploadFailure> {
@@ -153,8 +161,11 @@ fn read_answer(
 /// a status this version doesn't know counts as being read
 fn standing_of(replay: DesktopReplay) -> Result<ReplayAnswer, ApiFailure> {
     match replay.status.as_str() {
-        "done" => Ok(ReplayAnswer::Done {
-            match_id: replay.match_id.ok_or(ApiFailure::InvalidAnswer)?,
+        "done" => Ok(match replay.match_id {
+            Some(match_id) => ReplayAnswer::Done { match_id },
+            None => ReplayAnswer::Refused {
+                reason: "match-removed".to_string(),
+            },
         }),
         "rejected" if !replay.can_send_again => Ok(ReplayAnswer::Refused {
             reason: replay.rejection.unwrap_or_default(),
@@ -172,7 +183,8 @@ fn upload_failure(error: &ApiError) -> UploadFailure {
     match error.status {
         Some(401) => return UploadFailure::SignedOut,
         Some(403) => return UploadFailure::Closed,
-        Some(400 | 404 | 413) => return UploadFailure::Refused,
+        Some(404) => return UploadFailure::NotFound,
+        Some(400 | 413) => return UploadFailure::Refused,
         _ => {}
     }
 
