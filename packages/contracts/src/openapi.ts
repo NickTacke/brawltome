@@ -6,6 +6,8 @@ import {
   desktopLinkTokenInputSchema,
   desktopLobbyInputSchema,
   desktopLobbySchema,
+  desktopReplayQuerySchema,
+  desktopReplaySchema,
   desktopSessionSchema,
   desktopUpdateRequiredSchema,
   desktopValhallansSchema,
@@ -75,6 +77,37 @@ function registerSignInPaths(registry: OpenAPIRegistry, updateRequiredResponse: 
   })
 }
 
+function registerReplayPaths(registry: OpenAPIRegistry, updateRequiredResponse: RouteResponse): void {
+  const replaySchema = registry.register('DesktopReplay', desktopReplaySchema)
+  const replayFile = { 'application/octet-stream': { schema: z.string().meta({ format: 'binary' }) } }
+
+  registry.registerPath({
+    method: 'post',
+    path: '/desktop/v1/replays',
+    operationId: 'postDesktopReplay',
+    request: {
+      headers: signedInHeaders,
+      query: desktopReplayQuerySchema,
+      body: { required: true, content: replayFile },
+    },
+    responses: {
+      200: { description: 'What became of the file, also when it was refused', content: jsonContent(replaySchema) },
+      426: updateRequiredResponse,
+    },
+  })
+
+  registry.registerPath({
+    method: 'get',
+    path: '/desktop/v1/replays/{uploadId}',
+    operationId: 'getDesktopReplay',
+    request: { headers: signedInHeaders, params: z.object({ uploadId: z.string() }) },
+    responses: {
+      200: { description: 'Where the upload stands, and once its match', content: jsonContent(replaySchema) },
+      426: updateRequiredResponse,
+    },
+  })
+}
+
 export function generateContractOpenApi() {
   const registry = new OpenAPIRegistry()
   const desktopLobbyResponseSchema = registry.register('DesktopLobby', desktopLobbySchema)
@@ -120,6 +153,7 @@ export function generateContractOpenApi() {
   })
 
   registerSignInPaths(registry, updateRequiredResponse)
+  registerReplayPaths(registry, updateRequiredResponse)
 
   return new OpenApiGeneratorV3(registry.definitions).generateDocument({
     openapi: '3.0.3',
