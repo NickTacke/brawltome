@@ -23,7 +23,8 @@
           "oneVsOneRating": null,
           "known": {
             "rating": 2190,
-            "games": 40
+            "games": 40,
+            "isValhallan": false
           }
         },
         {
@@ -33,7 +34,8 @@
           "oneVsOneRating": null,
           "known": {
             "rating": 2075,
-            "games": 40
+            "games": 40,
+            "isValhallan": false
           }
         }
       ]

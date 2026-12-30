@@ -52,7 +52,12 @@ const DIAMOND_TIER_INDEX: u32 = 31;
 /// a 2v2 has two opponents
 const TWO_VS_TWO_OPPONENTS: usize = 2;
 
-pub fn post_match_card(opponents: Vec<PlayerHead>, result: &MatchResult) -> PostMatchCard {
+/// `is_valhallan` is what the official boards say of the own side: the game's tier stops at Diamond
+pub fn post_match_card(
+    opponents: Vec<PlayerHead>,
+    result: &MatchResult,
+    is_valhallan: bool,
+) -> PostMatchCard {
     // seen live: after a 1v1 the game's record can still hold team values, so only a 2v2 reads them
     let team = result
         .team
@@ -69,7 +74,7 @@ pub fn post_match_card(opponents: Vec<PlayerHead>, result: &MatchResult) -> Post
     PostMatchCard {
         is_win: is_win(result),
         opponents,
-        tier: tier_name(tier.after),
+        tier: shown_tier(tier.after, is_valhallan),
         tier_change: tier_change(tier),
         rating: rating.after,
         rating_change: signed_change(rating),
@@ -88,6 +93,14 @@ pub fn signed_change(change: Change) -> i32 {
     let before = i64::from(change.before);
 
     i32::try_from(after - before).unwrap_or(0)
+}
+
+fn shown_tier(index: u32, is_valhallan: bool) -> Option<String> {
+    if index == DIAMOND_TIER_INDEX && is_valhallan {
+        return Some("Valhallan".to_string());
+    }
+
+    tier_name(index)
 }
 
 /// "Gold 3" for index 22; none for an index outside the ranked tiers
@@ -151,7 +164,7 @@ mod tests {
             team: None,
         };
 
-        let card = post_match_card(vec![shinigami()], &result);
+        let card = post_match_card(vec![shinigami()], &result, false);
 
         assert_eq!(
             card,
@@ -180,13 +193,33 @@ mod tests {
             }),
         };
 
-        let card = post_match_card(vec![shinigami()], &result);
+        let card = post_match_card(vec![shinigami()], &result, false);
 
         assert_eq!(card.rating, 1717);
         assert_eq!(card.rating_change, 16);
         assert_eq!(card.tier.as_deref(), Some("Platinum 1"));
         assert_eq!(card.tier_change, None);
         assert_eq!(card.personal_2v2, None);
+    }
+
+    #[test]
+    fn a_listed_player_is_valhallan_only_while_the_game_says_diamond() {
+        let won = MatchResult {
+            rating: change(2290, 2304),
+            tier: change(31, 31),
+            team: None,
+        };
+        let dropped = MatchResult {
+            rating: change(2003, 1989),
+            tier: change(31, 30),
+            team: None,
+        };
+
+        let won_card = post_match_card(vec![shinigami()], &won, true);
+        let dropped_card = post_match_card(vec![shinigami()], &dropped, true);
+
+        assert_eq!(won_card.tier.as_deref(), Some("Valhallan"));
+        assert_eq!(dropped_card.tier.as_deref(), Some("Platinum 5"));
     }
 
     #[test]
@@ -197,7 +230,7 @@ mod tests {
             team: None,
         };
 
-        let card = post_match_card(vec![shinigami()], &result);
+        let card = post_match_card(vec![shinigami()], &result, false);
 
         assert!(!card.is_win);
         assert_eq!(card.rating_change, -16);
@@ -215,7 +248,7 @@ mod tests {
             }),
         };
 
-        let card = post_match_card(vec![shinigami(), shinigami()], &result);
+        let card = post_match_card(vec![shinigami(), shinigami()], &result, false);
 
         assert!(card.is_win);
         assert_eq!(card.rating, 1003);
@@ -239,7 +272,8 @@ mod tests {
             team: None,
         };
 
-        let value = serde_json::to_value(post_match_card(vec![shinigami()], &result)).unwrap();
+        let value =
+            serde_json::to_value(post_match_card(vec![shinigami()], &result, false)).unwrap();
 
         assert_eq!(value["isWin"], true);
         assert_eq!(value["tierChange"], "up");

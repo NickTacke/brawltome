@@ -7,7 +7,7 @@ export type FailureReason = 'offline' | 'rateLimited' | 'unavailable' | 'updateR
 export type PlayerHead = { brawlhallaId: number; name: string; legend: string | null }
 
 // what the game's memory holds of a player in a ranked match: the 1v1 elo, or the own 2v2 elo in a 2v2
-export type Known = { rating: number; games: number }
+export type Known = { rating: number; games: number; isValhallan: boolean }
 
 export type Failed = { state: 'failed'; reason: FailureReason; retryInSeconds: number | null; canRetry: boolean }
 

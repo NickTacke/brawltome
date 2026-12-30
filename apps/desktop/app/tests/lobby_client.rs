@@ -1,3 +1,4 @@
+use std::collections::HashSet;
 use std::io::{ErrorKind, Read, Write};
 use std::net::TcpListener;
 use std::thread::JoinHandle;
@@ -7,6 +8,7 @@ use brawltome_desktop::lobby_client::{
     LobbyAnswer, LobbyClient, LobbyKind, LobbyLookup, LobbyPlayer, LobbyRequest, LookupFailure,
     Standing,
 };
+use brawltome_desktop::valhallans::{Team, Valhallans};
 
 const ONE_VS_ONE: &str =
     include_str!("../../../../packages/contracts/tests/fixtures/desktop-v1-lobby-1v1.json");
@@ -416,4 +418,37 @@ fn refuses_to_start_on_a_version_the_api_would_refuse() {
         result.err().as_deref(),
         Some("desktop version 0.2: not a version the api accepts")
     );
+}
+
+#[tokio::test]
+async fn reads_the_valhallan_list_with_the_app_version() {
+    let server = serve_once(
+        "200 OK",
+        "",
+        r#"{"oneVsOne":[91913839],"fixedTwoVsTwoTeams":[{"brawlhallaIdOne":91913839,"brawlhallaIdTwo":40218877}],"soloTwoVsTwo":[7],"later":1}"#,
+    );
+
+    let valhallans = client(&server).read_valhallans().await;
+
+    let expected = Valhallans {
+        one_vs_one: HashSet::from([91913839]),
+        teams: HashSet::from([Team::of(40218877, 91913839)]),
+        solo_queue: HashSet::from([7]),
+    };
+    assert_eq!(valhallans, Some(expected));
+
+    let request = server.request_text();
+    assert!(request.starts_with("GET /desktop/v1/valhallans "));
+    assert!(request
+        .to_ascii_lowercase()
+        .contains("x-desktop-version: 0.2.0-beta.1"));
+}
+
+#[tokio::test]
+async fn an_unreadable_valhallan_list_is_none() {
+    let unavailable = serve_once("503 Service Unavailable", "", "{}");
+    assert_eq!(client(&unavailable).read_valhallans().await, None);
+
+    let not_the_contract = serve_once("200 OK", "", r#"{"oneVsOne":"soon"}"#);
+    assert_eq!(client(&not_the_contract).read_valhallans().await, None);
 }
