@@ -57,10 +57,24 @@ function withRandomTeammate(view: OverlayView): OverlayView {
   const teammate: Card = {
     kind: 'teammate',
     player: { brawlhallaId: 129934401, name: 'Fox', legend: 'Ember' },
-    known: { rating: 1987, games: 117 },
+    known: { rating: 1987, games: 117, isValhallan: false },
   }
 
   return { ...view, cards: [...view.cards, teammate] }
+}
+
+function withEveryoneValhallan(view: OverlayView): OverlayView {
+  const known: Known = { rating: 2240, games: 180, isValhallan: true }
+
+  const cards = view.cards.map((card): Card => {
+    if (card.kind === 'team') {
+      return { ...card, players: card.players.map((player) => ({ ...player, known })) }
+    }
+
+    return card.kind === 'teammate' ? { ...card, known } : card
+  })
+
+  return { ...view, cards }
 }
 
 function withSoloPlayer(name: string, legend: string | null): OverlayView {
@@ -90,12 +104,20 @@ export function memoryCells(): StateCell[] {
   const down: CardData = { state: 'failed', reason: 'unavailable', retryInSeconds: 4, canRetry: true }
 
   return [
-    { title: 'From memory, looking up', view: withSoloKnown({ rating: 2130, games: 1204 }, loading) },
+    {
+      title: 'From memory, looking up',
+      view: withSoloKnown({ rating: 2130, games: 1204, isValhallan: false }, loading),
+    },
     { title: 'Lookup answered', view: requireFixture('solo-ranked') },
-    { title: 'From memory, server down', view: withSoloKnown({ rating: 2130, games: 1204 }, down) },
-    { title: 'In placement', view: withSoloKnown({ rating: 1186, games: 3 }, loading) },
+    { title: 'From memory, server down', view: withSoloKnown({ rating: 2130, games: 1204, isValhallan: false }, down) },
+    {
+      title: 'Valhallan, looking up',
+      view: withSoloKnown({ rating: 2431, games: 243, isValhallan: true }, loading),
+    },
+    { title: 'In placement', view: withSoloKnown({ rating: 1186, games: 3, isValhallan: false }, loading) },
     { title: 'Nothing in memory, looking up', view: withSoloKnown(null, loading) },
     { title: '2v2 with a random teammate', view: withRandomTeammate(requireFixture('team')) },
+    { title: '2v2, everyone Valhallan', view: withEveryoneValhallan(withRandomTeammate(requireFixture('team'))) },
   ]
 }
 

@@ -97,6 +97,13 @@ const tierFloors: Array<[string, number]> = [
   ['Bronze', 910],
 ]
 
+// a listed Valhallan below the Diamond floor isn't one any more
+export function tierOf({ rating, isValhallan }: Pick<Known, 'rating' | 'isValhallan'>): string {
+  const tier = baseTierFor(rating)
+
+  return isValhallan && tier === 'Diamond' ? 'Valhallan' : tier
+}
+
 // the base tier a rating falls in; subdivisions aren't known from a rating alone
 export function baseTierFor(rating: number): string {
   const floor = tierFloors.find(([, minimum]) => rating >= minimum)
@@ -112,7 +119,7 @@ export function isInPlacement(known: Known): boolean {
 }
 
 export function knownTier(known: Known): string | null {
-  return isInPlacement(known) ? null : baseTierFor(known.rating)
+  return isInPlacement(known) ? null : tierOf(known)
 }
 
 // a team without a stored rating, usually a new duo, gets the mean personal 2v2 elo when the game gave it for all

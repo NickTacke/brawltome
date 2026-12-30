@@ -1,4 +1,4 @@
-use std::collections::VecDeque;
+use std::collections::{HashSet, VecDeque};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -9,6 +9,7 @@ use brawltome_desktop::lobby_client::{
 use brawltome_desktop::overlay_view::{Card, CardData, OverlayView};
 use brawltome_desktop::session::{Input, REFRESH_REASK_DELAY_MS};
 use brawltome_desktop::session_runner::{self, LinkOpener, OverlaySurface, SessionHandle};
+use brawltome_desktop::valhallans::Valhallans;
 use brawltome_detection::{
     Change, Event, MatchResult, MatchSnapshot, MatchType, Player, RankedStanding,
 };
@@ -130,6 +131,13 @@ impl LobbyLookup for FakeLookup {
         *self.finished_count.lock().unwrap() += 1;
 
         scripted.result
+    }
+
+    async fn read_valhallans(&self) -> Option<Valhallans> {
+        Some(Valhallans {
+            one_vs_one: HashSet::from([SHINIGAMI]),
+            ..Valhallans::default()
+        })
     }
 }
 
@@ -298,6 +306,40 @@ async fn a_ranked_lobby_shows_loading_then_the_answer_then_hides_after_twelve_se
     assert_eq!(view_while_up.as_ref(), Some(ranked));
     assert_eq!(harness.handle.overlay_view(), None);
     assert_eq!(harness.lookup.calls_at_ms(), vec![0]);
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_valhallan_from_the_list_is_one_on_the_loading_card() {
+    let harness = Harness::start(vec![Scripted {
+        delay_ms: 300,
+        result: Ok(answer_for(SHINIGAMI, false)),
+    }]);
+    let mut lobby = ranked_1v1_against(SHINIGAMI);
+    if let Event::MatchStarted(snapshot) = &mut lobby {
+        snapshot.players[1].ranked = Some(RankedStanding {
+            rating: 2431,
+            games: 243,
+        });
+    }
+
+    harness
+        .detect(Event::Ready {
+            local_brawlhalla_id: 1,
+            game_version: "11.02.96325".to_string(),
+        })
+        .await;
+    harness.detect(lobby).await;
+
+    let views = harness.shown_views();
+    let Some(Card::Solo {
+        known: Some(known),
+        data: CardData::Loading,
+        ..
+    }) = views.last().and_then(|view| view.cards.first())
+    else {
+        panic!("expected a loading card, got {views:?}");
+    };
+    assert!(known.is_valhallan);
 }
 
 #[tokio::test(start_paused = true)]

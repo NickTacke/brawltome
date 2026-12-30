@@ -19,6 +19,7 @@ pub mod tray;
 mod tray_icon;
 pub mod updater;
 pub mod updater_artifact;
+pub mod valhallans;
 
 use std::sync::Arc;
 use std::time::SystemTime;

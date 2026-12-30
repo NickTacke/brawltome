@@ -1,5 +1,5 @@
 import { BannerSlot, LegendPortrait, Spinner } from './CardHead'
-import { baseTierFor, failureText, shownPeak, teamAverage } from './card-format'
+import { baseTierFor, failureText, shownPeak, teamAverage, tierOf } from './card-format'
 import type { TeamData, TeamPlayer } from './overlay-view'
 import { RetryRow, retryCountdown } from './RetryRow'
 import { WinRate } from './WinRate'
@@ -124,7 +124,7 @@ function PlayerRow({ player, onOpenProfile }: PlayerRowProps) {
 // an empty line without a rating, so both rows keep their height
 function PlayerStanding({ player }: { player: TeamPlayer }) {
   if (player.known !== null) {
-    return <RatingLine lead={baseTierFor(player.known.rating)} rating={player.known.rating} />
+    return <RatingLine lead={tierOf(player.known)} rating={player.known.rating} />
   }
 
   if (player.oneVsOneRating !== null) {

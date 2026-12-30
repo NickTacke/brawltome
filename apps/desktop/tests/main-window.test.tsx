@@ -72,10 +72,19 @@ describe('main window header', () => {
     expect(textOf(header)).toContain('Today·1W 0L·+18')
   })
 
+  test('a Valhallan player reads Valhallan in their own window', () => {
+    const ready = fixture('ready')
+    const you = ready.you === null ? null : { ...ready.you, isValhallan: true }
+    const header = partOf(render({ ...ready, you }), 'standing')
+
+    expect(textOf(header)).toContain('Valhallan·1v1')
+    expect(header).toContain('src="/banners/Valhallan.png"')
+  })
+
   test('a player in placement has no tier yet', () => {
     const ready = fixture('ready')
 
-    const you = { name: 'moonfall', legend: null, rating: 1186, games: 3, recentResults: [] }
+    const you = { name: 'moonfall', legend: null, rating: 1186, games: 3, isValhallan: false, recentResults: [] }
     const header = partOf(render({ ...ready, you }), 'standing')
 
     expect(textOf(header)).toContain('Placement 3/10·1v1')
