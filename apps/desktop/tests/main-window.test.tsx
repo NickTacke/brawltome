@@ -216,6 +216,7 @@ describe('account', () => {
 
   test('shows the code to compare while the browser asks', () => {
     expect(rowText({ state: 'starting' })).toBe('Opening your browserCancel')
+
     expect(rowText({ state: 'waitingForApproval', userCode: 'ABCD-2345' })).toBe(
       'Approve in your browserABCD-2345Open againCancel',
     )
