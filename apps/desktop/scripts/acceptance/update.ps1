@@ -89,18 +89,15 @@ function Test-Update {
     }
     $requestsBefore = (Get-FeedRequest $newFeedPath).Count
 
+    # nobody is signed in here and no game runs, so the window comes up by itself to ask for it
+    Confirm-Within 30 'the new version opens its window to ask for a sign-in' { Test-WindowIsDrawn (Get-MainWindow) }
+    Save-Screenshot 'after the update'
+
     if ($hasMainWindow) {
-        # longer than the 10 s the new version waits before it asks the feed itself
-        Confirm-Throughout 15 'it comes back without its window' { Test-RunsWithoutWindow }
-        Save-Screenshot 'after the update'
         Add-Check 'settings.json is kept' ((Get-Content $SettingsFile -Raw) -ceq $settingsOfThePlayer)
         Add-Check 'the start with Windows entry is kept' ($runCommand -and (Get-RunCommand) -eq $runCommand) (Get-RunCommand)
-
-        Start-App
     }
 
-    Confirm-Within 30 'the new version opens its window' { Test-WindowIsDrawn (Get-MainWindow) }
-    Save-Screenshot 'the new version'
     Confirm-Within 5 'the new version starts with Windows' {
         (Get-Settings).startsWithWindows -and (Get-RunCommand) -like '*--autostarted'
     }
