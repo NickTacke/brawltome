@@ -3,7 +3,7 @@ import { queueUploadedArt } from './art-queue'
 import { MAX_PENDING_PER_ACCOUNT, MAX_UPLOADS_PER_DAY } from './domain/limits'
 import { believedPlayedAt } from './domain/played-time'
 import type { ReplayRejection } from './domain/rejection'
-import { storedRejection } from './domain/rejection'
+import { isPassingRefusal, storedRejection } from './domain/rejection'
 import { raiseWaitingJob } from './job-priority'
 import { noteTimeSentAgain } from './match-times'
 import { isFilePrivate, lockReplayFile } from './match-visibility'
@@ -98,16 +98,8 @@ async function uploadOne(
   return { ...recorded, fileName: file.name }
 }
 
-// the worker may play the file's patch by now, or be well again, and a private match may be public by now. any other
-// refusal would come out the same
-const passingRefusals: ReadonlySet<ReplayRejection | null> = new Set([
-  'patch-not-supported',
-  'worker-error',
-  'not-your-match',
-])
-
 function isWorthAnotherTry({ status, rejection }: Pick<UploadOutcome, 'status' | 'rejection'>): boolean {
-  return status === 'rejected' && passingRefusals.has(rejection)
+  return status === 'rejected' && isPassingRefusal(rejection)
 }
 
 // a file sent again may be the first to say when it was played, or the original of a copy sent before. the match is

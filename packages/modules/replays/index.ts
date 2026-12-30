@@ -47,6 +47,7 @@ export { parseArtPath } from './domain/art/art-paths'
 export * from './domain/keys'
 export * from './domain/limits'
 export type { ObjectStore } from './domain/object-store'
+export { canSendAgain } from './domain/rejection'
 export { readMatchInsightsFor } from './insights'
 export {
   type ClaimedJob,
