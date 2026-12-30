@@ -1,4 +1,5 @@
-//! one generic credential, listed in the Credential Manager as BrawlTome, with the account's name as its user name
+//! one generic credential, listed in the Credential Manager by its target name, with the account's name as its user
+//! name
 
 use std::ffi::OsStr;
 use std::io;
@@ -14,13 +15,19 @@ use windows_sys::Win32::Security::Credentials::{
 use super::{StoredAccount, TokenStore};
 use crate::account::Token;
 
-const TARGET_NAME: &str = "BrawlTome";
+pub struct CredentialManager {
+    target_name: &'static str,
+}
 
-pub struct CredentialManager;
+impl CredentialManager {
+    pub fn new(target_name: &'static str) -> Self {
+        Self { target_name }
+    }
+}
 
 impl TokenStore for CredentialManager {
     fn load(&self) -> Result<Option<StoredAccount>, String> {
-        let target_name = to_wide(TARGET_NAME);
+        let target_name = to_wide(self.target_name);
         let mut credential: *mut CREDENTIALW = null_mut();
 
         // SAFETY: the name ends in a zero, and `credential` is a valid place for the pointer windows hands out
@@ -35,11 +42,12 @@ impl TokenStore for CredentialManager {
         // SAFETY: from CredReadW, freed once, and nothing borrows from it any more
         unsafe { CredFree(credential.cast()) };
 
-        account.map(Some)
+        // no token is what a sign-out leaves behind when windows won't delete it
+        account.map(|account| Some(account).filter(|account| !account.token.as_str().is_empty()))
     }
 
     fn save(&self, account: &StoredAccount) -> Result<(), String> {
-        let mut target_name = to_wide(TARGET_NAME);
+        let mut target_name = to_wide(self.target_name);
         let mut user_name = to_wide(&account.name);
         let mut token = account.token.as_str().as_bytes().to_vec();
         let token_size = u32::try_from(token.len())
@@ -67,15 +75,22 @@ impl TokenStore for CredentialManager {
     }
 
     fn clear(&self) -> Result<(), String> {
-        let target_name = to_wide(TARGET_NAME);
+        let target_name = to_wide(self.target_name);
 
         // SAFETY: the name ends in a zero
         let was_deleted = unsafe { CredDeleteW(target_name.as_ptr(), CRED_TYPE_GENERIC, 0) };
-        if was_deleted == 0 {
-            return unless_not_found("forget the sign-in");
+        if was_deleted != 0 {
+            return Ok(());
         }
 
-        Ok(())
+        unless_not_found("forget the sign-in").or_else(|error| {
+            log::warn!("{error}; emptying it instead");
+
+            self.save(&StoredAccount {
+                name: String::new(),
+                token: Token::new(String::new()),
+            })
+        })
     }
 }
 
@@ -142,7 +157,7 @@ mod tests {
     // the only test that touches the credential, so it can't meet another one
     #[test]
     fn a_saved_account_is_read_back_and_forgotten() {
-        let store = CredentialManager;
+        let store = CredentialManager::new("BrawlTome test");
         store.clear().unwrap();
         assert_eq!(store.load(), Ok(None));
 
@@ -155,6 +170,13 @@ mod tests {
             store.save(&account).unwrap();
             assert_eq!(store.load(), Ok(Some(account)));
         }
+
+        let emptied = StoredAccount {
+            name: String::new(),
+            token: Token::new(String::new()),
+        };
+        store.save(&emptied).unwrap();
+        assert_eq!(store.load(), Ok(None));
 
         store.clear().unwrap();
         store.clear().unwrap();

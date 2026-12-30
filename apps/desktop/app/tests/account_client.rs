@@ -152,6 +152,16 @@ async fn only_a_401_ends_the_session() {
 }
 
 #[tokio::test]
+async fn signs_out_with_the_token() {
+    let server = serve_once("204 No Content", "", "");
+
+    assert_eq!(client(&server).sign_out(&token()).await, Ok(()));
+
+    let request = server.request_text();
+    assert!(request.contains(&format!("authorization: Bearer {SECRET}")));
+}
+
+#[tokio::test]
 async fn signing_out_twice_is_fine() {
     let server = serve_once("401 Unauthorized", "", "{}");
 

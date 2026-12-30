@@ -72,6 +72,8 @@ pub enum SignInProblem {
     Offline,
     Unavailable,
     UpdateRequired,
+    /// the token stopped working: ended on the site, or unused for too long
+    SignedOut,
 }
 
 impl From<&ApiFailure> for SignInProblem {
@@ -93,6 +95,8 @@ pub enum AccountCommand {
     SignIn,
     CancelSignIn,
     SignOut,
+    /// the api refused the token, so ask whether it still works
+    CheckSession,
 }
 
 /// what the rest of the app holds to read the account and to change it
@@ -167,10 +171,40 @@ mod tests {
 
         let page = serde_json::to_value(&state).unwrap();
 
-        assert_eq!(
-            page,
-            serde_json::json!({ "state": "signedIn", "name": "Ada", "canUpload": true })
-        );
+        assert!(!page.to_string().contains("very-secret"));
         assert!(!format!("{state:?}").contains("very-secret"));
+    }
+
+    // the page's tests read the same file
+    #[test]
+    fn the_page_gets_every_state_in_the_shape_it_reads() {
+        let problems = [
+            SignInProblem::Cancelled,
+            SignInProblem::Expired,
+            SignInProblem::Offline,
+            SignInProblem::Unavailable,
+            SignInProblem::UpdateRequired,
+            SignInProblem::SignedOut,
+        ];
+        let mut states = vec![AccountState::SignedOut { problem: None }];
+        states.extend(problems.map(|problem| AccountState::SignedOut {
+            problem: Some(problem),
+        }));
+        states.extend([
+            AccountState::Starting,
+            AccountState::WaitingForApproval {
+                user_code: "ABCD-2345".to_string(),
+            },
+            AccountState::SignedIn {
+                name: "Ada".to_string(),
+                can_upload: true,
+                token: Token::new("very-secret".to_string()),
+            },
+        ]);
+        let expected: serde_json::Value =
+            serde_json::from_str(include_str!("../../../tests/fixtures/account-states.json"))
+                .unwrap();
+
+        assert_eq!(serde_json::to_value(states).unwrap(), expected);
     }
 }

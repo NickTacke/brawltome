@@ -18,9 +18,17 @@ pub trait TokenStore: Send + Sync + 'static {
     fn clear(&self) -> Result<(), String>;
 }
 
+/// a build in development must not send its server the installed app's token
+#[cfg(windows)]
+const TARGET_NAME: &str = if cfg!(debug_assertions) {
+    "BrawlTome development"
+} else {
+    "BrawlTome"
+};
+
 #[cfg(windows)]
 pub fn system_token_store() -> impl TokenStore {
-    win32::CredentialManager
+    win32::CredentialManager::new(TARGET_NAME)
 }
 
 /// other systems only run the app in development, where signing in again after a restart is fine
