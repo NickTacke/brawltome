@@ -6,7 +6,7 @@ use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use tokio::sync::watch;
-use tokio::time::{sleep, sleep_until, Instant};
+use tokio::time::{sleep_until, Instant};
 
 use super::client::{ReplayAnswer, ReplayToSend, UploadApi, UploadFailure};
 use super::queue::{QueuedReplay, ReplayState, UploadQueue};
@@ -78,6 +78,7 @@ pub fn spawn<A: UploadApi>(ports: UploadPorts<A>) {
     let gate = Gate {
         account: ports.account.state(),
         app_status: ports.app_status.clone(),
+        opens_at: Instant::now() + FIRST_LOOK_HOLD_OFF,
     };
     let uploader = Uploader {
         queue: UploadQueue::open(ports.queue_path.clone()),
@@ -90,8 +91,6 @@ pub fn spawn<A: UploadApi>(ports: UploadPorts<A>) {
 }
 
 async fn run<A: UploadApi>(mut uploader: Uploader<A>, mut gate: Gate) {
-    sleep(FIRST_LOOK_HOLD_OFF).await;
-
     while let Some(token) = gate.wait_for_turn(&mut uploader.queue).await {
         // a match that starts drops the request under way: sent again later, the server knows the replay
         tokio::select! {
@@ -106,6 +105,7 @@ async fn run<A: UploadApi>(mut uploader: Uploader<A>, mut gate: Gate) {
 struct Gate {
     account: watch::Receiver<AccountState>,
     app_status: watch::Receiver<AppStatus>,
+    opens_at: Instant,
 }
 
 impl Gate {
@@ -114,14 +114,16 @@ impl Gate {
         loop {
             let token = self.follow_account(queue);
             let is_free = self.app_status.borrow_and_update().is_free_for_work();
+            let is_open = self.opens_at <= Instant::now();
 
-            if let (Some(token), true) = (token, is_free) {
+            if let (Some(token), true) = (token, is_free && is_open) {
                 return Some(token);
             }
 
             let changed = tokio::select! {
                 changed = self.account.changed() => changed,
                 changed = self.app_status.changed() => changed,
+                () = sleep_until(self.opens_at), if !is_open => Ok(()),
             };
             changed.ok()?;
         }
@@ -362,6 +364,7 @@ mod tests {
     use std::sync::Mutex;
 
     use tokio::sync::mpsc;
+    use tokio::time::sleep;
 
     use super::super::replay_file::test_files::{custom_room, ranked};
     use super::*;
@@ -444,6 +447,13 @@ mod tests {
     impl Harness {
         /// signed in, past the hold-off, with the game closed
         async fn start(api: FakeApi) -> Self {
+            let app = Self::start_now(api);
+            sleep(Duration::from_secs(11)).await;
+
+            app
+        }
+
+        fn start_now(api: FakeApi) -> Self {
             let api = Arc::new(api);
             let directory = tempfile::tempdir().unwrap();
             let (account, account_state) = watch::channel(signed_in());
@@ -460,7 +470,6 @@ mod tests {
                 queue_path: directory.path().join("uploads.json"),
                 uploads_custom_rooms: Arc::new(move || is_on.load(Ordering::Relaxed)),
             });
-            sleep(Duration::from_secs(11)).await;
 
             Self {
                 api,
@@ -511,6 +520,15 @@ mod tests {
             app.calls(),
             ["send a.replay", "ask a.replay", "ask a.replay"]
         );
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn matches_count_from_the_sign_in_and_not_from_the_first_look() {
+        let app = Harness::start_now(FakeApi::default());
+        seconds(1).await;
+
+        assert!(app.directory.path().join("uploads.json").exists());
+        assert_eq!(app.calls(), [""; 0]);
     }
 
     #[tokio::test(start_paused = true)]
