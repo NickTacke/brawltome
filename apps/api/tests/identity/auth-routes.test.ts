@@ -53,6 +53,9 @@ function makeFakes() {
     async signOut(sessionToken) {
       sessions.delete(sessionToken)
     },
+    async findAccount() {
+      return null
+    },
     async beginPrimaryPlayerVerification(input) {
       verificationAttempts.push(input)
 

@@ -27,7 +27,7 @@ It also owns the `primary-player-verification` queue job.
 
 - `domain/accounts.ts`: the account rules (session length, token hashing, checks on pins), the types and the
   `AccountsStore` port. `domain/themes.ts` has the same for themes. No database code
-- `db/`: one file per use case: `discord-identity.ts`, `sessions.ts`, `primary-player-verification.ts`,
+- `db/`: one file per use case: `discord-identity.ts`, `sessions.ts`, `find-account.ts`, `primary-player-verification.ts`,
   `primary-monitoring.ts`, `pinned-players.ts`, `demanded-players.ts` and `proof-effects.ts`.
   `postgres-accounts-store.ts` binds them to a database as the `AccountsStore`. `themes.ts` is the `ThemesStore`
 - `api/`: the oRPC procedures and the mapping to the public shapes
@@ -58,8 +58,8 @@ sessions take no advisory lock: each session write is a single statement.
 `index.ts` exports:
 
 - `accountsModule`: the module object (name, migrations and the oRPC procedures under `/account`)
-- `createPostgresAccounts`: the account use cases, the monitoring snapshot of verified players, the ids of players
-  someone pinned or linked, and the commit of a verification's proof effect
+- `createPostgresAccounts`: the account use cases (also finding an account by its id), the monitoring snapshot of
+  verified players, the ids of players someone pinned or linked, and the commit of a verification's proof effect
 - `requireAccount`, for another module's calls that need a signed-in visitor
 - `createAccountsJobs`, for the operations worker's job list, `accountsJobContracts`, for the app's list of job kinds,
   and `primaryPlayerVerificationContract`

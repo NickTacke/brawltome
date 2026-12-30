@@ -53,6 +53,16 @@ describe('Discord sign-in PostgreSQL', () => {
     })
   }, 15_000)
 
+  test('finds an account by its id, under the name it has now', async () => {
+    const profile = { providerAccountId: 'discord-named', displayName: 'Ada', avatarHash: null }
+    const { account } = await runtime.accounts.signInWithDiscord(profile)
+
+    await runtime.accounts.signInWithDiscord({ ...profile, displayName: 'Ada Lovelace' })
+
+    expect(await runtime.accounts.findAccount(account.id)).toEqual({ ...account, displayName: 'Ada Lovelace' })
+    expect(await runtime.accounts.findAccount('00000000-0000-4000-8000-000000000000')).toBeNull()
+  })
+
   test('keeps the account and takes over a new name and avatar when a known user signs in', async () => {
     const first = await runtime.accounts.signInWithDiscord({
       providerAccountId: 'discord-known',

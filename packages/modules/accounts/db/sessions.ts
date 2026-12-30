@@ -1,7 +1,7 @@
 import type { Sql } from '@brawltome/foundation'
 import type { Account } from '../domain/accounts'
 import type { AccountRow } from './account-row'
-import { mapAccount } from './account-row'
+import { mapAccount, shownIdentityJoin } from './account-row'
 
 interface SessionAccountRow extends AccountRow {
   expires_at: Date
@@ -17,13 +17,7 @@ const sessionAccountQuery = `SELECT
   sessions.expires_at
 FROM accounts.sessions sessions
 JOIN accounts.users users ON users.id = sessions.account_id
-JOIN LATERAL (
-  SELECT provider, display_name, avatar_hash, provider_account_id
-  FROM accounts.oauth_identities
-  WHERE account_id = users.id
-  ORDER BY (provider = 'discord') DESC, provider, provider_account_id
-  LIMIT 1
-) identities ON true
+${shownIdentityJoin}
 WHERE sessions.id = $1`
 
 export async function createSession(

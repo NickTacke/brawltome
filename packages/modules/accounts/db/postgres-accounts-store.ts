@@ -2,6 +2,7 @@ import type { Database } from '@brawltome/foundation'
 import type { AccountsStore } from '../domain/accounts'
 import { readDemandedPlayerIds } from './demanded-players'
 import { upsertDiscordIdentity } from './discord-identity'
+import { findAccount } from './find-account'
 import { pinPlayer, readPinnedPlayers, reorderPinnedPlayers, unpinPlayer } from './pinned-players'
 import { readPrimaryMonitoringSnapshot } from './primary-monitoring'
 import {
@@ -25,6 +26,7 @@ export function createPostgresAccountsStore(database: Database): {
       findSessionAccount: (id) => findSessionAccount(client, id),
       extendSession: (id, expiresAt) => extendSession(client, id, expiresAt),
       deleteSession: (id) => deleteSession(client, id),
+      findAccount: (id) => findAccount(client, id),
       beginPrimaryPlayerVerification: (input) => beginPrimaryPlayerVerification(client, input),
       findPrimaryPlayerVerificationAttempt: (attemptId) => findPrimaryPlayerVerificationAttempt(client, attemptId),
       completePrimaryPlayerVerification: (input) => completePrimaryPlayerVerification(client, input),
