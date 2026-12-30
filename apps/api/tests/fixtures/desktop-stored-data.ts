@@ -99,7 +99,9 @@ export function fakeLobbyReads(data: StoredData): { reads: LobbyReads; calls: Re
 
       return { regionRank: data.regionRanks?.[input.brawlhallaId] ?? null }
     },
-    readValhallans: async () => data.valhallans ?? new Map(),
+    // like the real read, only for the players asked
+    readValhallans: async (brawlhallaIds) =>
+      new Map([...(data.valhallans ?? [])].filter(([brawlhallaId]) => brawlhallaIds.includes(brawlhallaId))),
   }
 
   return { reads, calls }

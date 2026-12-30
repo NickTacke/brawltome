@@ -119,9 +119,16 @@ describe('desktop lobby cards from stored data', () => {
       valhallans: new Map([[91913839, { ...unlisted, oneVsOne: true }]]),
     })
 
-    const cards = await lobbyCards(reads, { matchType: '1v1', players: [{ brawlhallaId: 91913839, team: 2 }] })
+    // not the first of the lobby, so a read for the first player alone misses them
+    const cards = await lobbyCards(reads, {
+      matchType: '1v1',
+      players: [
+        { brawlhallaId: 60417325, team: 1 },
+        { brawlhallaId: 91913839, team: 2 },
+      ],
+    })
 
-    expect(cards.cards[0].players[0].oneVsOne).toEqual({ ...sandstorm.oneVsOne, tier: 'Valhallan' })
+    expect(cards.cards[1].players[0].oneVsOne).toEqual({ ...sandstorm.oneVsOne, tier: 'Valhallan' })
   })
 
   test('a team is Valhallan by its pair, not by what a member is with somebody else', async () => {

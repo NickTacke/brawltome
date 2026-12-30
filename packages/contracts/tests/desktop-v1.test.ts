@@ -94,6 +94,17 @@ describe('desktop v1 lobby contract', () => {
     expect(Object.keys(operation?.responses ?? {})).toEqual(['200', '426'])
   })
 
+  test('declares the Valhallan list with the version header and the 426 answer', () => {
+    const operation = generateContractOpenApi().paths['/desktop/v1/valhallans']?.get
+
+    expect(operation).toMatchObject({
+      operationId: 'getDesktopValhallans',
+      parameters: [{ in: 'header', name: 'x-desktop-version', required: true }],
+    })
+
+    expect(Object.keys(operation?.responses ?? {})).toEqual(['200', '426'])
+  })
+
   test('leaves every desktop v1 object open, so generated clients accept new fields', () => {
     const schemas = generateContractOpenApi().components?.schemas ?? {}
 
@@ -103,6 +114,7 @@ describe('desktop v1 lobby contract', () => {
       'DesktopLobbyPlayer',
       'DesktopLobbyInput',
       'DesktopUpdateRequired',
+      'DesktopValhallans',
     ]
 
     for (const name of names) {

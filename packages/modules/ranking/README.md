@@ -49,7 +49,8 @@ The main groups in `index.ts`:
   `rankingJobContracts`, for the app's list of job kinds
 - `fetchLeaderboardPage` and `createLeaderboardDeepCrawlProgress`, which the worker passes to those jobs
 - `createHourlyGamesRecorder`, which the worker ticks
-- `readPlayerBoardRanks`, for the desktop lobby in the API
+- `readPlayerBoardRanks` and `readValhallanEvidence`, for the desktop lobby in the API, and `readValhallanList`, everyone
+  the newest boards list as Valhallan, for the desktop app
 - `readBoardPlaces`, which the API hands to player for its public endpoints: the same places for many players at once,
   and where the boards list them as Valhallan. It takes each player's region, because a board also lists players of
   other regions
