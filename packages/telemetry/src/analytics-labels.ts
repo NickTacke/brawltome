@@ -4,6 +4,7 @@ export const analyticsRoutes = [
   '/account',
   '/app',
   '/clan/[id]',
+  '/desktop/link',
   '/guild/[id]',
   '/guilds',
   '/leaderboard',
