@@ -222,8 +222,7 @@ pub mod types {
     ///      "format": "uri"
     ///    },
     ///    "deviceSecret": {
-    ///      "type": "string",
-    ///      "minLength": 43
+    ///      "type": "string"
     ///    },
     ///    "expiresInSeconds": {
     ///      "type": "integer",
@@ -238,8 +237,7 @@ pub mod types {
     ///      "minimum": 1.0
     ///    },
     ///    "userCode": {
-    ///      "type": "string",
-    ///      "pattern": "^[A-Z0-9]{4}-[A-Z0-9]{4}$"
+    ///      "type": "string"
     ///    }
     ///  }
     ///}
@@ -250,161 +248,13 @@ pub mod types {
         #[serde(rename = "approveUrl")]
         pub approve_url: ::std::string::String,
         #[serde(rename = "deviceSecret")]
-        pub device_secret: DesktopLinkStartDeviceSecret,
+        pub device_secret: ::std::string::String,
         #[serde(rename = "expiresInSeconds")]
         pub expires_in_seconds: ::std::num::NonZeroU32,
         #[serde(rename = "intervalSeconds")]
         pub interval_seconds: ::std::num::NonZeroU32,
         #[serde(rename = "userCode")]
-        pub user_code: DesktopLinkStartUserCode,
-    }
-    ///`DesktopLinkStartDeviceSecret`
-    ///
-    /// <details><summary>JSON schema</summary>
-    ///
-    /// ```json
-    ///{
-    ///  "type": "string",
-    ///  "minLength": 43
-    ///}
-    /// ```
-    /// </details>
-    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
-    #[serde(transparent)]
-    pub struct DesktopLinkStartDeviceSecret(::std::string::String);
-    impl ::std::ops::Deref for DesktopLinkStartDeviceSecret {
-        type Target = ::std::string::String;
-        fn deref(&self) -> &::std::string::String {
-            &self.0
-        }
-    }
-    impl ::std::convert::From<DesktopLinkStartDeviceSecret> for ::std::string::String {
-        fn from(value: DesktopLinkStartDeviceSecret) -> Self {
-            value.0
-        }
-    }
-    impl ::std::str::FromStr for DesktopLinkStartDeviceSecret {
-        type Err = self::error::ConversionError;
-        fn from_str(
-            value: &str,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            if value.chars().count() < 43usize {
-                return Err("shorter than 43 characters".into());
-            }
-            Ok(Self(value.to_string()))
-        }
-    }
-    impl ::std::convert::TryFrom<&str> for DesktopLinkStartDeviceSecret {
-        type Error = self::error::ConversionError;
-        fn try_from(
-            value: &str,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    impl ::std::convert::TryFrom<&::std::string::String>
-    for DesktopLinkStartDeviceSecret {
-        type Error = self::error::ConversionError;
-        fn try_from(
-            value: &::std::string::String,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    impl ::std::convert::TryFrom<::std::string::String>
-    for DesktopLinkStartDeviceSecret {
-        type Error = self::error::ConversionError;
-        fn try_from(
-            value: ::std::string::String,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    impl<'de> ::serde::Deserialize<'de> for DesktopLinkStartDeviceSecret {
-        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
-        where
-            D: ::serde::Deserializer<'de>,
-        {
-            ::std::string::String::deserialize(deserializer)?
-                .parse()
-                .map_err(|e: self::error::ConversionError| {
-                    <D::Error as ::serde::de::Error>::custom(e.to_string())
-                })
-        }
-    }
-    ///`DesktopLinkStartUserCode`
-    ///
-    /// <details><summary>JSON schema</summary>
-    ///
-    /// ```json
-    ///{
-    ///  "type": "string",
-    ///  "pattern": "^[A-Z0-9]{4}-[A-Z0-9]{4}$"
-    ///}
-    /// ```
-    /// </details>
-    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
-    #[serde(transparent)]
-    pub struct DesktopLinkStartUserCode(::std::string::String);
-    impl ::std::ops::Deref for DesktopLinkStartUserCode {
-        type Target = ::std::string::String;
-        fn deref(&self) -> &::std::string::String {
-            &self.0
-        }
-    }
-    impl ::std::convert::From<DesktopLinkStartUserCode> for ::std::string::String {
-        fn from(value: DesktopLinkStartUserCode) -> Self {
-            value.0
-        }
-    }
-    impl ::std::str::FromStr for DesktopLinkStartUserCode {
-        type Err = self::error::ConversionError;
-        fn from_str(
-            value: &str,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            static PATTERN: ::std::sync::LazyLock<::regress::Regex> = ::std::sync::LazyLock::new(||
-            { ::regress::Regex::new("^[A-Z0-9]{4}-[A-Z0-9]{4}$").unwrap() });
-            if PATTERN.find(value).is_none() {
-                return Err("doesn't match pattern \"^[A-Z0-9]{4}-[A-Z0-9]{4}$\"".into());
-            }
-            Ok(Self(value.to_string()))
-        }
-    }
-    impl ::std::convert::TryFrom<&str> for DesktopLinkStartUserCode {
-        type Error = self::error::ConversionError;
-        fn try_from(
-            value: &str,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    impl ::std::convert::TryFrom<&::std::string::String> for DesktopLinkStartUserCode {
-        type Error = self::error::ConversionError;
-        fn try_from(
-            value: &::std::string::String,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    impl ::std::convert::TryFrom<::std::string::String> for DesktopLinkStartUserCode {
-        type Error = self::error::ConversionError;
-        fn try_from(
-            value: ::std::string::String,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    impl<'de> ::serde::Deserialize<'de> for DesktopLinkStartUserCode {
-        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
-        where
-            D: ::serde::Deserializer<'de>,
-        {
-            ::std::string::String::deserialize(deserializer)?
-                .parse()
-                .map_err(|e: self::error::ConversionError| {
-                    <D::Error as ::serde::de::Error>::custom(e.to_string())
-                })
-        }
+        pub user_code: ::std::string::String,
     }
     ///`DesktopLinkTokenInput`
     ///

@@ -155,10 +155,15 @@ describe('desktop v1 sign-in contract', () => {
     expiresInSeconds: 600,
   }
 
-  test('a started link has a dashed code and the address of the approve page', () => {
+  test('a started link has a code and the address of the approve page', () => {
     expect(desktopLinkStartSchema.parse(start)).toEqual(start)
-    expect(desktopLinkStartSchema.safeParse({ ...start, userCode: 'ABCD2345' }).success).toBe(false)
     expect(desktopLinkStartSchema.safeParse({ ...start, approveUrl: '/desktop/link' }).success).toBe(false)
+  })
+
+  test('an installed app takes a code or a secret of another format', () => {
+    expect(desktopLinkStartSchema.safeParse({ ...start, userCode: 'ABCDE-23456', deviceSecret: 'x' }).success).toBe(
+      true,
+    )
   })
 
   test('a poll has a token and an account only when it is approved', () => {

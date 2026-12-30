@@ -4,6 +4,9 @@ import type { UserCode } from './user-codes'
 
 export const LINK_LIFETIME_SECONDS = 10 * 60
 
+// how long the app has left to fetch its token, at the least
+export const APPROVAL_LIFETIME_SECONDS = 2 * 60
+
 // claimed: the app has its token
 export type LinkStatus = 'waiting' | 'approved' | 'denied' | 'claimed'
 

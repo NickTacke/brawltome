@@ -1,6 +1,6 @@
 import type { Sql } from '@brawltome/foundation'
 import type { ApproveOutcome, DenyOutcome, LinkDecision, LinkStatus, LinkView, StartedLink } from '../domain/links'
-import { LINK_LIFETIME_SECONDS } from '../domain/links'
+import { APPROVAL_LIFETIME_SECONDS, LINK_LIFETIME_SECONDS } from '../domain/links'
 import type { Secret } from '../domain/secrets'
 import { generateSecret, hashSecret } from '../domain/secrets'
 import type { UserCode } from '../domain/user-codes'
@@ -84,7 +84,15 @@ export async function readLink(sql: Sql, userCode: UserCode): Promise<LinkView> 
 }
 
 export async function approveLink(sql: Sql, decision: LinkDecision): Promise<ApproveOutcome> {
-  if (await decideLink(sql, 'approved', decision)) {
+  // the app may be waiting out a rate limit, so an approval in the last seconds still has to reach it
+  const approved = await sql`
+    UPDATE desktop_sign_in.link_requests
+    SET status = 'approved', account_id = ${decision.accountId},
+      expires_at = greatest(expires_at, clock_timestamp() + make_interval(secs => ${APPROVAL_LIFETIME_SECONDS}))
+    WHERE user_code = ${decision.userCode} AND status = 'waiting' AND expires_at > clock_timestamp()
+  `
+
+  if (approved.count > 0) {
     return 'approved'
   }
 
@@ -93,28 +101,25 @@ export async function approveLink(sql: Sql, decision: LinkDecision): Promise<App
   return isApproved(status) ? 'alreadyApproved' : 'expired'
 }
 
-export async function denyLink(sql: Sql, decision: LinkDecision): Promise<DenyOutcome> {
-  if (await decideLink(sql, 'denied', decision)) {
+// also takes back the account's own approval, as long as the app hasn't fetched its token
+export async function denyLink(sql: Sql, { userCode, accountId }: LinkDecision): Promise<DenyOutcome> {
+  const denied = await sql`
+    UPDATE desktop_sign_in.link_requests SET status = 'denied', account_id = ${accountId}
+    WHERE user_code = ${userCode} AND expires_at > clock_timestamp()
+      AND (status = 'waiting' OR (status = 'approved' AND account_id = ${accountId}))
+  `
+
+  if (denied.count > 0) {
     return 'denied'
   }
 
-  const { status } = await readLink(sql, decision.userCode)
+  const { status } = await readLink(sql, userCode)
 
   if (status === 'denied') {
     return 'denied'
   }
 
   return isApproved(status) ? 'alreadyApproved' : 'expired'
-}
-
-// false when the link is no longer waiting: the first decision stands
-async function decideLink(sql: Sql, status: 'approved' | 'denied', decision: LinkDecision): Promise<boolean> {
-  const decided = await sql`
-    UPDATE desktop_sign_in.link_requests SET status = ${status}, account_id = ${decision.accountId}
-    WHERE user_code = ${decision.userCode} AND status = 'waiting' AND expires_at > clock_timestamp()
-  `
-
-  return decided.count > 0
 }
 
 function isApproved(status: LinkView['status']): boolean {

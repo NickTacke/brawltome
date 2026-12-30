@@ -53,6 +53,7 @@ describe.skipIf(!connectionString)('signing the app in, from the app to the site
       canUpload: () => true,
       linkLimiter: unlimited,
       tokenLimiter: unlimited,
+      tokenAddressLimiter: unlimited,
       telemetry: createTelemetry({ service: 'api', drainIntervalMs: 0 }),
     })
 
