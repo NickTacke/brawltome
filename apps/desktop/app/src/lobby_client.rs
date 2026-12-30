@@ -1,5 +1,6 @@
-//! One lobby request to `POST /desktop/v1/lobby`: a `LobbyAnswer` or a `LookupFailure`.
+//! The app's requests to `/desktop/v1`: a lobby's `LobbyAnswer` or a `LookupFailure`, and the Valhallan list.
 
+use std::collections::HashSet;
 use std::future::Future;
 use std::num::NonZeroU64;
 use std::time::Duration;
@@ -7,9 +8,12 @@ use std::time::Duration;
 use brawltome_contracts::generated::types::{
     DesktopLobby, DesktopLobbyCard, DesktopLobbyCardTeamStanding, DesktopLobbyInput,
     DesktopLobbyInputMatchType, DesktopLobbyInputPlayersItem, DesktopLobbyPlayer,
-    DesktopLobbyPlayerOneVsOne, DesktopUpdateRequired, PostDesktopLobbyXDesktopVersion,
+    DesktopLobbyPlayerOneVsOne, DesktopUpdateRequired, DesktopValhallans,
+    GetDesktopValhallansXDesktopVersion, PostDesktopLobbyXDesktopVersion,
 };
 use brawltome_contracts::generated::{Client, Error};
+
+use crate::valhallans::{Team, Valhallans};
 
 pub const REQUEST_TIMEOUT_MS: u64 = 4_000;
 
@@ -104,6 +108,9 @@ pub trait LobbyLookup: Send + Sync + 'static {
         &self,
         request: LobbyRequest,
     ) -> impl Future<Output = Result<LobbyAnswer, LookupFailure>> + Send;
+
+    /// none when the list couldn't be read; the cards then say Diamond, as the game does
+    fn read_valhallans(&self) -> impl Future<Output = Option<Valhallans>> + Send;
 }
 
 /// a failure plus the http status it came with, for the log line only
@@ -124,11 +131,16 @@ impl From<LookupFailure> for LookupError {
 pub struct LobbyClient {
     client: Client,
     version_header: PostDesktopLobbyXDesktopVersion,
+    valhallans_version_header: GetDesktopValhallansXDesktopVersion,
 }
 
 impl LobbyClient {
     pub fn new(base_url: &str, app_version: &str) -> Result<Self, String> {
         let version_header: PostDesktopLobbyXDesktopVersion = app_version
+            .parse()
+            .map_err(|_| format!("desktop version {app_version}: not a version the api accepts"))?;
+
+        let valhallans_version_header: GetDesktopValhallansXDesktopVersion = app_version
             .parse()
             .map_err(|_| format!("desktop version {app_version}: not a version the api accepts"))?;
 
@@ -142,6 +154,7 @@ impl LobbyClient {
         Ok(Self {
             client: Client::new_with_client(base_url, http_client),
             version_header,
+            valhallans_version_header,
         })
     }
 
@@ -169,6 +182,43 @@ impl LobbyLookup for LobbyClient {
 
         Err(error.failure)
     }
+
+    async fn read_valhallans(&self) -> Option<Valhallans> {
+        let response = self
+            .client
+            .get_desktop_valhallans(&self.valhallans_version_header)
+            .await;
+
+        let read = response
+            .map_err(failure_from_error)
+            .and_then(|listed| Ok(read_valhallans(listed.into_inner())?));
+
+        read.inspect_err(|error| log::warn!("read the valhallan list: {}", describe(error)))
+            .ok()
+    }
+}
+
+fn read_valhallans(listed: DesktopValhallans) -> Result<Valhallans, LookupFailure> {
+    let teams = listed.fixed_two_vs_two_teams.iter().map(|team| {
+        let one = read_id(team.brawlhalla_id_one)?;
+        let two = read_id(team.brawlhalla_id_two)?;
+
+        Ok(Team::of(one, two))
+    });
+
+    Ok(Valhallans {
+        one_vs_one: read_ids(&listed.one_vs_one)?,
+        teams: teams.collect::<Result<_, _>>()?,
+        solo_queue: read_ids(&listed.solo_two_vs_two)?,
+    })
+}
+
+fn read_ids(ids: &[NonZeroU64]) -> Result<HashSet<u32>, LookupFailure> {
+    ids.iter().map(|id| read_id(*id)).collect()
+}
+
+fn read_id(id: NonZeroU64) -> Result<u32, LookupFailure> {
+    u32::try_from(id.get()).map_err(|_| LookupFailure::InvalidAnswer)
 }
 
 fn build_input(request: &LobbyRequest) -> Result<DesktopLobbyInput, LookupFailure> {
@@ -304,8 +354,7 @@ fn read_team(card: DesktopLobbyCard) -> Result<TeamAnswer, LookupFailure> {
 }
 
 fn read_player(player: DesktopLobbyPlayer) -> Result<PlayerAnswer, LookupFailure> {
-    let brawlhalla_id =
-        u32::try_from(player.brawlhalla_id.get()).map_err(|_| LookupFailure::InvalidAnswer)?;
+    let brawlhalla_id = read_id(player.brawlhalla_id)?;
     let one_vs_one = player.one_vs_one.map(read_one_vs_one).transpose()?;
 
     Ok(PlayerAnswer {

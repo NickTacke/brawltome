@@ -13,7 +13,8 @@
       },
       "known": {
         "rating": 2130,
-        "games": 1204
+        "games": 1204,
+        "isValhallan": false
       }
     }
   ]

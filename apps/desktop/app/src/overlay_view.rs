@@ -1,10 +1,11 @@
 //! what the overlay page draws, built from a lobby's opponents and the answer about them
 
-use brawltome_detection::{MatchSnapshot, MatchType, Player, RankedStanding};
+use brawltome_detection::{MatchSnapshot, MatchType, Player};
 use serde::Serialize;
 
 use crate::lobby_client::{LobbyAnswer, LobbyKind, LookupFailure};
 use crate::post_match::PostMatchCard;
+use crate::valhallans::Valhallans;
 
 #[derive(Serialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
@@ -71,15 +72,8 @@ pub struct PlayerHead {
 pub struct Known {
     pub rating: u32,
     pub games: u32,
-}
-
-impl From<&RankedStanding> for Known {
-    fn from(standing: &RankedStanding) -> Self {
-        Self {
-            rating: standing.rating,
-            games: standing.games,
-        }
-    }
+    /// from the official boards, which the elo alone doesn't tell
+    pub is_valhallan: bool,
 }
 
 #[derive(Serialize, Clone, Debug, PartialEq)]
@@ -165,11 +159,13 @@ pub struct LobbyOpponents {
     players: Vec<Player>,
     /// a 2v2 teammate outside the local party, so one the game matched at random
     random_teammate: Option<Player>,
+    /// those of the players above who are Valhallan in this mode
+    valhallan_ids: Vec<u32>,
 }
 
 impl LobbyOpponents {
     /// none when the lobby isn't a ranked one we can read cleanly
-    pub fn read(snapshot: &MatchSnapshot) -> Option<Self> {
+    pub fn read(snapshot: &MatchSnapshot, valhallans: &Valhallans) -> Option<Self> {
         let mut local_players = snapshot.players.iter().filter(|player| player.is_local);
         let local_player = local_players.next()?;
         if local_players.next().is_some() {
@@ -198,11 +194,31 @@ impl LobbyOpponents {
             .filter(|_| kind == LobbyKind::TwoVsTwo)
             .cloned();
 
-        Some(Self {
+        let mut opponents = Self {
             kind,
             players,
             random_teammate,
-        })
+            valhallan_ids: Vec::new(),
+        };
+        opponents.mark_valhallans(valhallans);
+
+        Some(opponents)
+    }
+
+    pub fn mark_valhallans(&mut self, valhallans: &Valhallans) {
+        let listed_opponents = self
+            .players
+            .iter()
+            .map(|player| player.brawlhalla_id)
+            .filter(|id| valhallans.lists_opponent(self.kind, *id));
+        // a random teammate plays this match on their solo queue rank
+        let listed_teammate = self
+            .random_teammate
+            .iter()
+            .map(|teammate| teammate.brawlhalla_id)
+            .filter(|id| valhallans.solo_queue.contains(id));
+
+        self.valhallan_ids = listed_opponents.chain(listed_teammate).collect();
     }
 
     pub fn kind(&self) -> LobbyKind {
@@ -215,6 +231,39 @@ impl LobbyOpponents {
 
     pub fn heads(&self) -> Vec<PlayerHead> {
         self.players.iter().map(player_head).collect()
+    }
+
+    fn known_of(&self, player: &Player) -> Option<Known> {
+        let standing = player.ranked.as_ref()?;
+
+        Some(Known {
+            rating: standing.rating,
+            games: standing.games,
+            is_valhallan: self.valhallan_ids.contains(&player.brawlhalla_id),
+        })
+    }
+
+    fn mark(&self, brawlhalla_id: u32, known: &mut Option<Known>) {
+        if let Some(known) = known {
+            known.is_valhallan = self.valhallan_ids.contains(&brawlhalla_id);
+        }
+    }
+}
+
+/// the same cards after the Valhallan list changed under them
+pub fn remark_valhallans(view: &mut OverlayView, opponents: &LobbyOpponents) {
+    for card in &mut view.cards {
+        match card {
+            Card::Solo { player, known, .. } | Card::Teammate { player, known } => {
+                opponents.mark(player.brawlhalla_id, known);
+            }
+            Card::Team { players, .. } => {
+                for player in players {
+                    opponents.mark(player.brawlhalla_id, &mut player.known);
+                }
+            }
+            Card::PostMatch(_) | Card::Status { .. } => {}
+        }
     }
 }
 
@@ -232,8 +281,8 @@ pub fn failure_reason(failure: &LookupFailure) -> FailureReason {
 /// the cards before the answer, with what the game's memory holds
 pub fn loading_view(lobby_id: u64, opponents: &LobbyOpponents) -> OverlayView {
     let card = match opponents.kind {
-        LobbyKind::OneVsOne => solo_card(&opponents.players[0], CardData::Loading),
-        LobbyKind::TwoVsTwo => team_card(&opponents.players, TeamData::Loading, None),
+        LobbyKind::OneVsOne => solo_card(opponents, CardData::Loading),
+        LobbyKind::TwoVsTwo => team_card(opponents, TeamData::Loading, None),
     };
 
     view(lobby_id, card, opponents)
@@ -247,10 +296,8 @@ pub fn answered_view(
     is_refresh_pending: bool,
 ) -> Option<OverlayView> {
     let card = match opponents.kind {
-        LobbyKind::OneVsOne => {
-            answered_solo_card(&opponents.players[0], answer, is_refresh_pending)?
-        }
-        LobbyKind::TwoVsTwo => answered_team_card(&opponents.players, answer, is_refresh_pending)?,
+        LobbyKind::OneVsOne => answered_solo_card(opponents, answer, is_refresh_pending)?,
+        LobbyKind::TwoVsTwo => answered_team_card(opponents, answer, is_refresh_pending)?,
     };
 
     Some(view(lobby_id, card, opponents))
@@ -258,8 +305,8 @@ pub fn answered_view(
 
 pub fn failed_view(lobby_id: u64, opponents: &LobbyOpponents, failure: Failure) -> OverlayView {
     let card = match opponents.kind {
-        LobbyKind::OneVsOne => solo_card(&opponents.players[0], CardData::Failed(failure)),
-        LobbyKind::TwoVsTwo => team_card(&opponents.players, TeamData::Failed(failure), None),
+        LobbyKind::OneVsOne => solo_card(opponents, CardData::Failed(failure)),
+        LobbyKind::TwoVsTwo => team_card(opponents, TeamData::Failed(failure), None),
     };
 
     view(lobby_id, card, opponents)
@@ -272,7 +319,7 @@ fn view(lobby_id: u64, card: Card, opponents: &LobbyOpponents) -> OverlayView {
         .as_ref()
         .map(|teammate| Card::Teammate {
             player: player_head(teammate),
-            known: known_of(teammate),
+            known: opponents.known_of(teammate),
         });
 
     OverlayView {
@@ -282,11 +329,11 @@ fn view(lobby_id: u64, card: Card, opponents: &LobbyOpponents) -> OverlayView {
 }
 
 fn answered_solo_card(
-    opponent: &Player,
+    opponents: &LobbyOpponents,
     answer: &LobbyAnswer,
     is_refresh_pending: bool,
 ) -> Option<Card> {
-    let player_answer = answer.player(opponent.brawlhalla_id)?;
+    let player_answer = answer.player(opponents.players[0].brawlhalla_id)?;
 
     let data = match &player_answer.one_vs_one {
         Some(standing) => CardData::Ranked {
@@ -301,19 +348,20 @@ fn answered_solo_card(
         None => CardData::NoRankedData,
     };
 
-    Some(solo_card(opponent, data))
+    Some(solo_card(opponents, data))
 }
 
 fn answered_team_card(
-    opponents: &[Player],
+    opponents: &LobbyOpponents,
     answer: &LobbyAnswer,
     is_refresh_pending: bool,
 ) -> Option<Card> {
     let team_answer = answer
         .teams
         .iter()
-        .find(|team| team.team == opponents[0].team)?;
+        .find(|team| team.team == opponents.players[0].team)?;
     let is_every_opponent_answered = opponents
+        .players
         .iter()
         .all(|opponent| answer.player(opponent.brawlhalla_id).is_some());
     if !is_every_opponent_answered {
@@ -342,34 +390,36 @@ fn answered_team_card(
     Some(team_card(opponents, data, Some(answer)))
 }
 
-fn solo_card(opponent: &Player, data: CardData) -> Card {
+fn solo_card(opponents: &LobbyOpponents, data: CardData) -> Card {
+    let opponent = &opponents.players[0];
+
     Card::Solo {
         player: player_head(opponent),
-        known: known_of(opponent),
+        known: opponents.known_of(opponent),
         data,
     }
 }
 
-fn known_of(player: &Player) -> Option<Known> {
-    player.ranked.as_ref().map(Known::from)
-}
-
-fn team_card(opponents: &[Player], data: TeamData, answer: Option<&LobbyAnswer>) -> Card {
+fn team_card(opponents: &LobbyOpponents, data: TeamData, answer: Option<&LobbyAnswer>) -> Card {
     let players = opponents
+        .players
         .iter()
-        .map(|opponent| team_player(opponent, answer))
+        .map(|opponent| team_player(opponent, opponents.known_of(opponent), answer))
         .collect();
 
     Card::Team {
-        team: opponents[0].team,
+        team: opponents.players[0].team,
         data,
         players,
     }
 }
 
 /// the 1v1 Elo stands in only for a player whose personal 2v2 Elo memory doesn't hold
-fn team_player(opponent: &Player, answer: Option<&LobbyAnswer>) -> TeamPlayer {
-    let known = known_of(opponent);
+fn team_player(
+    opponent: &Player,
+    known: Option<Known>,
+    answer: Option<&LobbyAnswer>,
+) -> TeamPlayer {
     let fallback_answer = answer.filter(|_| known.is_none());
     let one_vs_one_rating = fallback_answer
         .and_then(|answer| answer.player(opponent.brawlhalla_id))

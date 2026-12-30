@@ -39,6 +39,7 @@ export type OwnStanding = {
   legend: string | null
   rating: number
   games: number
+  isValhallan: boolean
   recentResults: OwnResult[]
 }
 
