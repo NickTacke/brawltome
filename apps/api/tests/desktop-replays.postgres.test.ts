@@ -100,6 +100,7 @@ describe.skipIf(!connectionString)('sending replays from the app', () => {
       rejection: null,
       canSendAgain: false,
     })
+
     expect(await (await app.read(replay.uploadId ?? '')).json()).toEqual(replay)
 
     const [upload] = await database.sql<Array<Record<string, unknown>>>`
