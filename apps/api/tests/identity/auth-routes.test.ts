@@ -222,6 +222,25 @@ describe('GET /auth/discord/login', () => {
     expect(await locationFrom('constructor')).toBe('http://localhost:3001/account')
   })
 
+  it('sends a visitor who is already signed in straight back to the approve page', async () => {
+    const fakes = makeFakes()
+
+    fakes.sessions.add('raw-session-token')
+
+    const app = buildApp(fakes)
+
+    const locationFor = async (code: string) => {
+      const res = await app.request(`/auth/discord/login?from=desktop-link&code=${encodeURIComponent(code)}`, {
+        headers: { cookie: 'brawltome_session=raw-session-token' },
+      })
+
+      return res.headers.get('location')
+    }
+
+    expect(await locationFor('ABCD-2345')).toBe('http://localhost:3001/desktop/link?code=ABCD-2345')
+    expect(await locationFor('//evil.test')).toBe('http://localhost:3001/account')
+  })
+
   it('still goes to discord for a session the api rejects', async () => {
     const app = buildApp(makeFakes())
     const res = await app.request('/auth/discord/login', { headers: { cookie: 'brawltome_session=made-up' } })
@@ -328,6 +347,66 @@ describe('GET /auth/discord/callback', () => {
     expect(await signInFrom('')).toBe('http://localhost:3001/')
     expect(await signInFrom(`?from=${encodeURIComponent('x.matches')}`)).toBe('http://localhost:3001/')
     expect(await signInFrom(`?from=${encodeURIComponent('//evil.test')}`)).toBe('http://localhost:3001/')
+  })
+
+  it('returns to the approve page with its code, and takes nothing but a code there', async () => {
+    const app = buildApp(makeFakes())
+
+    globalThis.fetch = mock(async (url) =>
+      String(url).includes('/oauth2/token')
+        ? Response.json({ access_token: 'at' })
+        : Response.json({ id: '42', username: 'coolguy', avatar: 'abc' }),
+    ) as unknown as typeof fetch
+
+    const signInFrom = async (query: string) => {
+      const login = await app.request(`/auth/discord/login?${query}`)
+      const state = new URL(login.headers.get('location') ?? '').searchParams.get('state') ?? ''
+      const cookie = login.headers.get('set-cookie')?.split(';')[0] ?? ''
+      const res = await app.request(`/auth/discord/callback?code=x&state=${state}`, { headers: { cookie } })
+
+      return res.headers.get('location')
+    }
+
+    const approvePage = 'http://localhost:3001/desktop/link?code=ABCD-2345'
+
+    expect(await signInFrom('from=desktop-link&code=ABCD-2345')).toBe(approvePage)
+    expect(await signInFrom('from=desktop-link&code=abcd2345')).toBe(approvePage)
+
+    const refused = [
+      '',
+      'ABCD-1234',
+      'ABCD-23456',
+      'https://evil.test',
+      '//evil.test',
+      'ABCD-2345&next=evil',
+      'ABCD2345.x',
+    ]
+
+    for (const code of refused) {
+      const location = await signInFrom(`from=desktop-link&code=${encodeURIComponent(code)}`)
+
+      expect(location).toBe('http://localhost:3001/')
+    }
+
+    expect(await signInFrom('from=matches&code=ABCD-2345')).toBe('http://localhost:3001/matches')
+  })
+
+  it('checks the code again when discord hands the state back', async () => {
+    const app = buildApp(makeFakes())
+
+    globalThis.fetch = mock(async (url) =>
+      String(url).includes('/oauth2/token')
+        ? Response.json({ access_token: 'at' })
+        : Response.json({ id: '42', username: 'coolguy', avatar: 'abc' }),
+    ) as unknown as typeof fetch
+
+    const state = 'secret.desktop-link./evil'
+
+    const res = await app.request(`/auth/discord/callback?code=x&state=${encodeURIComponent(state)}`, {
+      headers: { cookie: `brawltome_oauth_state=${encodeURIComponent(state)}` },
+    })
+
+    expect(res.headers.get('location')).toBe('http://localhost:3001/')
   })
 
   it('does not take another page than the one in the visitor’s own cookie', async () => {

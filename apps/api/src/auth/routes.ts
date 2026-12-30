@@ -82,7 +82,7 @@ export function createAuthRoutes(deps: CreateAuthRoutesDeps): Hono {
   }
 
   app.get('/discord/login', async (c) => {
-    const from = c.req.query('from')
+    const start = { from: c.req.query('from'), code: c.req.query('code') }
     const sessionCookies = await existingSessionCookies(c.req.header('cookie'))
 
     if (sessionCookies) {
@@ -90,10 +90,10 @@ export function createAuthRoutes(deps: CreateAuthRoutesDeps): Hono {
         c.header('Set-Cookie', cookie, { append: true })
       }
 
-      return c.redirect(`${config.webOrigin}${startPathOf(from) ?? '/account'}`)
+      return c.redirect(`${config.webOrigin}${startPathOf(start) ?? '/account'}`)
     }
 
-    const state = createSignInState(from)
+    const state = createSignInState(start)
 
     c.header('Set-Cookie', buildStateCookie(state))
 
