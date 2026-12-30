@@ -22,9 +22,12 @@ export type LinkPoll =
 
 export type LinkView =
   | { status: LinkStatus; userCode: UserCode; deviceName: string; expiresAt: Date }
+  // another account approved it, so the app is signed in to that one
+  | { status: 'takenByAnother' }
   | { status: 'expired' }
 
 export type LinkDecision = { userCode: UserCode; accountId: string }
 
-export type ApproveOutcome = 'approved' | 'alreadyApproved' | 'expired'
-export type DenyOutcome = 'denied' | 'alreadyApproved' | 'expired'
+export type ApproveOutcome = 'approved' | 'takenByAnother' | 'expired'
+// alreadyApproved: by the same account, and the app has its token
+export type DenyOutcome = 'denied' | 'alreadyApproved' | 'takenByAnother' | 'expired'

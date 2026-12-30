@@ -409,6 +409,25 @@ describe('GET /auth/discord/callback', () => {
     expect(res.headers.get('location')).toBe('http://localhost:3001/')
   })
 
+  it('goes back to where the visitor started when they cancel on discord', async () => {
+    const app = buildApp(makeFakes())
+
+    const pages = [
+      ['secret.desktop-link.ABCD2345', '/desktop/link?code=ABCD-2345'],
+      ['secret.matches', '/matches'],
+      ['secret', '/account?error=state'],
+    ]
+
+    for (const [state, page] of pages) {
+      const res = await app.request(`/auth/discord/callback?error=access_denied&state=${state}`, {
+        headers: { cookie: `brawltome_oauth_state=${state}` },
+      })
+
+      expect(res.headers.get('location')).toBe(`http://localhost:3001${page}`)
+      expect(res.headers.get('set-cookie')).toContain('brawltome_oauth_state=;')
+    }
+  })
+
   it('does not take another page than the one in the visitor’s own cookie', async () => {
     const app = buildApp(makeFakes())
 

@@ -12,6 +12,7 @@ import { desktopSignInTestModules } from './test-modules'
 const connectionString = process.env.DATABASE_URL
 
 type Caller = { context: { isInternalCaller: boolean; visitorSessionToken?: string } }
+type Visitor = Caller & { accountId: string }
 
 describe.skipIf(!connectionString)('what the site calls to sign the app in', () => {
   let database: TestDatabase
@@ -32,11 +33,11 @@ describe.skipIf(!connectionString)('what the site calls to sign the app in', () 
     await database.sql`TRUNCATE desktop_sign_in.link_requests, desktop_sign_in.tokens`
   })
 
-  async function signIn(): Promise<Caller> {
+  async function signIn(): Promise<Visitor> {
     const profile = { providerAccountId: randomUUID(), displayName: 'Ada', avatarHash: null }
-    const { sessionToken } = await createPostgresAccounts(database).accounts.signInWithDiscord(profile)
+    const { account, sessionToken } = await createPostgresAccounts(database).accounts.signInWithDiscord(profile)
 
-    return { context: { isInternalCaller: true, visitorSessionToken: sessionToken } }
+    return { context: { isInternalCaller: true, visitorSessionToken: sessionToken }, accountId: account.id }
   }
 
   async function startLink() {
@@ -45,10 +46,15 @@ describe.skipIf(!connectionString)('what the site calls to sign the app in', () 
     return { deviceSecret, code: formatUserCode(userCode) }
   }
 
-  async function signInPc(visitor: Caller): Promise<string> {
+  // from the page that shows this visitor's account
+  function approve(code: string, visitor: Visitor) {
+    return call(procedures.approve, { code, accountId: visitor.accountId }, visitor)
+  }
+
+  async function signInPc(visitor: Visitor): Promise<string> {
     const { deviceSecret, code } = await startLink()
 
-    await call(procedures.approve, { code }, visitor)
+    await approve(code, visitor)
 
     const poll = await desktop.pollLink(deviceSecret)
 
@@ -69,7 +75,7 @@ describe.skipIf(!connectionString)('what the site calls to sign the app in', () 
   function callAll(caller: Caller, code: string, tokenId: string) {
     return [
       () => call(procedures.link, { code }, caller),
-      () => call(procedures.approve, { code }, caller),
+      () => call(procedures.approve, { code, accountId: randomUUID() }, caller),
       () => call(procedures.deny, { code }, caller),
       () => call(procedures.pcs, undefined, caller),
       () => call(procedures.signOutPc, { tokenId }, caller),
@@ -91,7 +97,7 @@ describe.skipIf(!connectionString)('what the site calls to sign the app in', () 
     const visitor = await signIn()
     const { deviceSecret, code } = await startLink()
 
-    expect(await call(procedures.approve, { code }, visitor)).toEqual({ outcome: 'approved' })
+    expect(await approve(code, visitor)).toEqual({ outcome: 'approved' })
     expect((await desktop.pollLink(deviceSecret)).status).toBe('approved')
     expect(await call(procedures.link, { code }, visitor)).toMatchObject({ status: 'claimed' })
 
@@ -103,6 +109,18 @@ describe.skipIf(!connectionString)('what the site calls to sign the app in', () 
         lastUsedAt: expect.any(String),
       },
     ])
+  })
+
+  test('nobody is approved from a page that shows another account', async () => {
+    const shown = await signIn()
+    const visitor = await signIn()
+    const { deviceSecret, code } = await startLink()
+
+    expect(await call(procedures.approve, { code, accountId: shown.accountId }, visitor)).toEqual({
+      outcome: 'otherAccount',
+    })
+
+    expect(await desktop.pollLink(deviceSecret)).toEqual({ status: 'waiting' })
   })
 
   test('denying ends the link', async () => {
@@ -122,7 +140,7 @@ describe.skipIf(!connectionString)('what the site calls to sign the app in', () 
 
     for (const wrong of [code, 'ABCD-2345', 'https://evil.test', '']) {
       expect(await call(procedures.link, { code: wrong }, visitor)).toEqual({ status: 'expired' })
-      expect(await call(procedures.approve, { code: wrong }, visitor)).toEqual({ outcome: 'expired' })
+      expect(await approve(wrong, visitor)).toEqual({ outcome: 'expired' })
       expect(await call(procedures.deny, { code: wrong }, visitor)).toEqual({ outcome: 'expired' })
     }
   })
@@ -132,11 +150,11 @@ describe.skipIf(!connectionString)('what the site calls to sign the app in', () 
     const other = await signIn()
     const { deviceSecret, code } = await startLink()
 
-    await call(procedures.approve, { code }, owner)
+    await approve(code, owner)
 
-    expect(await call(procedures.link, { code }, other)).toMatchObject({ status: 'approved' })
-    expect(await call(procedures.approve, { code }, other)).toEqual({ outcome: 'alreadyApproved' })
-    expect(await call(procedures.deny, { code }, other)).toEqual({ outcome: 'alreadyApproved' })
+    expect(await call(procedures.link, { code }, other)).toEqual({ status: 'takenByAnother' })
+    expect(await approve(code, other)).toEqual({ outcome: 'takenByAnother' })
+    expect(await call(procedures.deny, { code }, other)).toEqual({ outcome: 'takenByAnother' })
 
     expect((await desktop.pollLink(deviceSecret)).status).toBe('approved')
 
