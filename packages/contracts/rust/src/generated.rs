@@ -2,7 +2,7 @@
 #[allow(unused_imports)]
 pub use progenitor_client::{ByteStream, ClientInfo, Error, ResponseValue};
 #[allow(unused_imports)]
-use progenitor_client::{ClientHooks, OperationInfo, RequestBuilderExt, encode_path};
+use progenitor_client::{encode_path, ClientHooks, OperationInfo, RequestBuilderExt};
 /// Types used as operation parameters and responses.
 #[allow(clippy::all)]
 pub mod types {
@@ -12,12 +12,18 @@ pub mod types {
         pub struct ConversionError(::std::borrow::Cow<'static, str>);
         impl ::std::error::Error for ConversionError {}
         impl ::std::fmt::Display for ConversionError {
-            fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> Result<(), ::std::fmt::Error> {
+            fn fmt(
+                &self,
+                f: &mut ::std::fmt::Formatter<'_>,
+            ) -> Result<(), ::std::fmt::Error> {
                 ::std::fmt::Display::fmt(&self.0, f)
             }
         }
         impl ::std::fmt::Debug for ConversionError {
-            fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> Result<(), ::std::fmt::Error> {
+            fn fmt(
+                &self,
+                f: &mut ::std::fmt::Formatter<'_>,
+            ) -> Result<(), ::std::fmt::Error> {
                 ::std::fmt::Debug::fmt(&self.0, f)
             }
         }
@@ -219,14 +225,17 @@ pub mod types {
             &self.0
         }
     }
-    impl ::std::convert::From<DesktopLobbyCardTeamStandingTier> for ::std::string::String {
+    impl ::std::convert::From<DesktopLobbyCardTeamStandingTier>
+    for ::std::string::String {
         fn from(value: DesktopLobbyCardTeamStandingTier) -> Self {
             value.0
         }
     }
     impl ::std::str::FromStr for DesktopLobbyCardTeamStandingTier {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             if value.chars().count() < 1usize {
                 return Err("shorter than 1 characters".into());
             }
@@ -235,11 +244,14 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for DesktopLobbyCardTeamStandingTier {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
-    impl ::std::convert::TryFrom<&::std::string::String> for DesktopLobbyCardTeamStandingTier {
+    impl ::std::convert::TryFrom<&::std::string::String>
+    for DesktopLobbyCardTeamStandingTier {
         type Error = self::error::ConversionError;
         fn try_from(
             value: &::std::string::String,
@@ -247,7 +259,8 @@ pub mod types {
             value.parse()
         }
     }
-    impl ::std::convert::TryFrom<::std::string::String> for DesktopLobbyCardTeamStandingTier {
+    impl ::std::convert::TryFrom<::std::string::String>
+    for DesktopLobbyCardTeamStandingTier {
         type Error = self::error::ConversionError;
         fn try_from(
             value: ::std::string::String,
@@ -345,7 +358,7 @@ pub mod types {
         Hash,
         Ord,
         PartialEq,
-        PartialOrd,
+        PartialOrd
     )]
     pub enum DesktopLobbyInputMatchType {
         #[serde(rename = "1v1")]
@@ -363,7 +376,9 @@ pub mod types {
     }
     impl ::std::str::FromStr for DesktopLobbyInputMatchType {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             match value {
                 "1v1" => Ok(Self::X1v1),
                 "2v2" => Ok(Self::X2v2),
@@ -373,7 +388,9 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for DesktopLobbyInputMatchType {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -545,7 +562,9 @@ pub mod types {
         #[serde(rename = "oneVsOne")]
         pub one_vs_one: ::std::option::Option<DesktopLobbyPlayerOneVsOne>,
         #[serde(rename = "refreshedAt")]
-        pub refreshed_at: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+        pub refreshed_at: ::std::option::Option<
+            ::chrono::DateTime<::chrono::offset::Utc>,
+        >,
         pub region: ::std::option::Option<::std::string::String>,
         #[serde(rename = "regionRank")]
         pub region_rank: ::std::option::Option<::std::num::NonZeroU32>,
@@ -636,7 +655,9 @@ pub mod types {
     }
     impl ::std::str::FromStr for DesktopLobbyPlayerOneVsOneTier {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             if value.chars().count() < 1usize {
                 return Err("shorter than 1 characters".into());
             }
@@ -645,11 +666,14 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for DesktopLobbyPlayerOneVsOneTier {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
-    impl ::std::convert::TryFrom<&::std::string::String> for DesktopLobbyPlayerOneVsOneTier {
+    impl ::std::convert::TryFrom<&::std::string::String>
+    for DesktopLobbyPlayerOneVsOneTier {
         type Error = self::error::ConversionError;
         fn try_from(
             value: &::std::string::String,
@@ -657,7 +681,8 @@ pub mod types {
             value.parse()
         }
     }
-    impl ::std::convert::TryFrom<::std::string::String> for DesktopLobbyPlayerOneVsOneTier {
+    impl ::std::convert::TryFrom<::std::string::String>
+    for DesktopLobbyPlayerOneVsOneTier {
         type Error = self::error::ConversionError;
         fn try_from(
             value: ::std::string::String,
@@ -721,19 +746,24 @@ pub mod types {
             &self.0
         }
     }
-    impl ::std::convert::From<DesktopUpdateRequiredMinimumVersion> for ::std::string::String {
+    impl ::std::convert::From<DesktopUpdateRequiredMinimumVersion>
+    for ::std::string::String {
         fn from(value: DesktopUpdateRequiredMinimumVersion) -> Self {
             value.0
         }
     }
     impl ::std::str::FromStr for DesktopUpdateRequiredMinimumVersion {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-            static PATTERN: ::std::sync::LazyLock<::regress::Regex> =
-                ::std::sync::LazyLock::new(|| {
-                    ::regress::Regex::new("^\\d{1,5}\\.\\d{1,5}\\.\\d{1,5}(-[0-9A-Za-z.-]{1,20})?$")
-                        .unwrap()
-                });
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            static PATTERN: ::std::sync::LazyLock<::regress::Regex> = ::std::sync::LazyLock::new(||
+            {
+                ::regress::Regex::new(
+                        "^\\d{1,5}\\.\\d{1,5}\\.\\d{1,5}(-[0-9A-Za-z.-]{1,20})?$",
+                    )
+                    .unwrap()
+            });
             if PATTERN.find(value).is_none() {
                 return Err(
                     "doesn't match pattern \"^\\d{1,5}\\.\\d{1,5}\\.\\d{1,5}(-[0-9A-Za-z.-]{1,20})?$\""
@@ -745,11 +775,14 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for DesktopUpdateRequiredMinimumVersion {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
-    impl ::std::convert::TryFrom<&::std::string::String> for DesktopUpdateRequiredMinimumVersion {
+    impl ::std::convert::TryFrom<&::std::string::String>
+    for DesktopUpdateRequiredMinimumVersion {
         type Error = self::error::ConversionError;
         fn try_from(
             value: &::std::string::String,
@@ -757,7 +790,8 @@ pub mod types {
             value.parse()
         }
     }
-    impl ::std::convert::TryFrom<::std::string::String> for DesktopUpdateRequiredMinimumVersion {
+    impl ::std::convert::TryFrom<::std::string::String>
+    for DesktopUpdateRequiredMinimumVersion {
         type Error = self::error::ConversionError;
         fn try_from(
             value: ::std::string::String,
@@ -835,7 +869,9 @@ pub mod types {
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
     pub struct DesktopValhallans {
         #[serde(rename = "fixedTwoVsTwoTeams")]
-        pub fixed_two_vs_two_teams: ::std::vec::Vec<DesktopValhallansFixedTwoVsTwoTeamsItem>,
+        pub fixed_two_vs_two_teams: ::std::vec::Vec<
+            DesktopValhallansFixedTwoVsTwoTeamsItem,
+        >,
         #[serde(rename = "oneVsOne")]
         pub one_vs_one: ::std::vec::Vec<::std::num::NonZeroU64>,
         #[serde(rename = "soloTwoVsTwo")]
@@ -894,19 +930,24 @@ pub mod types {
             &self.0
         }
     }
-    impl ::std::convert::From<GetDesktopValhallansXDesktopVersion> for ::std::string::String {
+    impl ::std::convert::From<GetDesktopValhallansXDesktopVersion>
+    for ::std::string::String {
         fn from(value: GetDesktopValhallansXDesktopVersion) -> Self {
             value.0
         }
     }
     impl ::std::str::FromStr for GetDesktopValhallansXDesktopVersion {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-            static PATTERN: ::std::sync::LazyLock<::regress::Regex> =
-                ::std::sync::LazyLock::new(|| {
-                    ::regress::Regex::new("^\\d{1,5}\\.\\d{1,5}\\.\\d{1,5}(-[0-9A-Za-z.-]{1,20})?$")
-                        .unwrap()
-                });
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            static PATTERN: ::std::sync::LazyLock<::regress::Regex> = ::std::sync::LazyLock::new(||
+            {
+                ::regress::Regex::new(
+                        "^\\d{1,5}\\.\\d{1,5}\\.\\d{1,5}(-[0-9A-Za-z.-]{1,20})?$",
+                    )
+                    .unwrap()
+            });
             if PATTERN.find(value).is_none() {
                 return Err(
                     "doesn't match pattern \"^\\d{1,5}\\.\\d{1,5}\\.\\d{1,5}(-[0-9A-Za-z.-]{1,20})?$\""
@@ -918,11 +959,14 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for GetDesktopValhallansXDesktopVersion {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
-    impl ::std::convert::TryFrom<&::std::string::String> for GetDesktopValhallansXDesktopVersion {
+    impl ::std::convert::TryFrom<&::std::string::String>
+    for GetDesktopValhallansXDesktopVersion {
         type Error = self::error::ConversionError;
         fn try_from(
             value: &::std::string::String,
@@ -930,7 +974,8 @@ pub mod types {
             value.parse()
         }
     }
-    impl ::std::convert::TryFrom<::std::string::String> for GetDesktopValhallansXDesktopVersion {
+    impl ::std::convert::TryFrom<::std::string::String>
+    for GetDesktopValhallansXDesktopVersion {
         type Error = self::error::ConversionError;
         fn try_from(
             value: ::std::string::String,
@@ -970,19 +1015,24 @@ pub mod types {
             &self.0
         }
     }
-    impl ::std::convert::From<PostDesktopLobbyXDesktopVersion> for ::std::string::String {
+    impl ::std::convert::From<PostDesktopLobbyXDesktopVersion>
+    for ::std::string::String {
         fn from(value: PostDesktopLobbyXDesktopVersion) -> Self {
             value.0
         }
     }
     impl ::std::str::FromStr for PostDesktopLobbyXDesktopVersion {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-            static PATTERN: ::std::sync::LazyLock<::regress::Regex> =
-                ::std::sync::LazyLock::new(|| {
-                    ::regress::Regex::new("^\\d{1,5}\\.\\d{1,5}\\.\\d{1,5}(-[0-9A-Za-z.-]{1,20})?$")
-                        .unwrap()
-                });
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            static PATTERN: ::std::sync::LazyLock<::regress::Regex> = ::std::sync::LazyLock::new(||
+            {
+                ::regress::Regex::new(
+                        "^\\d{1,5}\\.\\d{1,5}\\.\\d{1,5}(-[0-9A-Za-z.-]{1,20})?$",
+                    )
+                    .unwrap()
+            });
             if PATTERN.find(value).is_none() {
                 return Err(
                     "doesn't match pattern \"^\\d{1,5}\\.\\d{1,5}\\.\\d{1,5}(-[0-9A-Za-z.-]{1,20})?$\""
@@ -994,11 +1044,14 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for PostDesktopLobbyXDesktopVersion {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
-    impl ::std::convert::TryFrom<&::std::string::String> for PostDesktopLobbyXDesktopVersion {
+    impl ::std::convert::TryFrom<&::std::string::String>
+    for PostDesktopLobbyXDesktopVersion {
         type Error = self::error::ConversionError;
         fn try_from(
             value: &::std::string::String,
@@ -1006,7 +1059,8 @@ pub mod types {
             value.parse()
         }
     }
-    impl ::std::convert::TryFrom<::std::string::String> for PostDesktopLobbyXDesktopVersion {
+    impl ::std::convert::TryFrom<::std::string::String>
+    for PostDesktopLobbyXDesktopVersion {
         type Error = self::error::ConversionError;
         fn try_from(
             value: ::std::string::String,
@@ -1045,9 +1099,7 @@ impl Client {
         #[cfg(not(target_arch = "wasm32"))]
         let client = {
             let dur = ::std::time::Duration::from_secs(15u64);
-            reqwest::ClientBuilder::new()
-                .connect_timeout(dur)
-                .timeout(dur)
+            reqwest::ClientBuilder::new().connect_timeout(dur).timeout(dur)
         };
         #[cfg(target_arch = "wasm32")]
         let client = reqwest::ClientBuilder::new();
@@ -1085,22 +1137,24 @@ impl ClientHooks<()> for &Client {}
 impl Client {
     /**Sends a `POST` request to `/desktop/v1/lobby`
 
-    */
+*/
     pub async fn post_desktop_lobby<'a>(
         &'a self,
         x_desktop_version: &'a types::PostDesktopLobbyXDesktopVersion,
         body: &'a types::DesktopLobbyInput,
-    ) -> Result<ResponseValue<types::DesktopLobby>, Error<types::DesktopUpdateRequired>> {
+    ) -> Result<
+        ResponseValue<types::DesktopLobby>,
+        Error<types::DesktopUpdateRequired>,
+    > {
         let url = format!("{}/desktop/v1/lobby", self.baseurl,);
         let mut header_map = ::reqwest::header::HeaderMap::with_capacity(2usize);
-        header_map.append(
-            ::reqwest::header::HeaderName::from_static("api-version"),
-            ::reqwest::header::HeaderValue::from_static(Self::api_version()),
-        );
-        header_map.append(
-            "x-desktop-version",
-            x_desktop_version.to_string().try_into()?,
-        );
+        header_map
+            .append(
+                ::reqwest::header::HeaderName::from_static("api-version"),
+                ::reqwest::header::HeaderValue::from_static(Self::api_version()),
+            );
+        header_map
+            .append("x-desktop-version", x_desktop_version.to_string().try_into()?);
         #[allow(unused_mut)]
         let mut request = self
             .client
@@ -1121,29 +1175,31 @@ impl Client {
         let response = result?;
         match response.status().as_u16() {
             200u16 => ResponseValue::from_response(response).await,
-            426u16 => Err(Error::ErrorResponse(
-                ResponseValue::from_response(response).await?,
-            )),
+            426u16 => {
+                Err(Error::ErrorResponse(ResponseValue::from_response(response).await?))
+            }
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
     /**Sends a `GET` request to `/desktop/v1/valhallans`
 
-    */
+*/
     pub async fn get_desktop_valhallans<'a>(
         &'a self,
         x_desktop_version: &'a types::GetDesktopValhallansXDesktopVersion,
-    ) -> Result<ResponseValue<types::DesktopValhallans>, Error<types::DesktopUpdateRequired>> {
+    ) -> Result<
+        ResponseValue<types::DesktopValhallans>,
+        Error<types::DesktopUpdateRequired>,
+    > {
         let url = format!("{}/desktop/v1/valhallans", self.baseurl,);
         let mut header_map = ::reqwest::header::HeaderMap::with_capacity(2usize);
-        header_map.append(
-            ::reqwest::header::HeaderName::from_static("api-version"),
-            ::reqwest::header::HeaderValue::from_static(Self::api_version()),
-        );
-        header_map.append(
-            "x-desktop-version",
-            x_desktop_version.to_string().try_into()?,
-        );
+        header_map
+            .append(
+                ::reqwest::header::HeaderName::from_static("api-version"),
+                ::reqwest::header::HeaderValue::from_static(Self::api_version()),
+            );
+        header_map
+            .append("x-desktop-version", x_desktop_version.to_string().try_into()?);
         #[allow(unused_mut)]
         let mut request = self
             .client
@@ -1163,9 +1219,9 @@ impl Client {
         let response = result?;
         match response.status().as_u16() {
             200u16 => ResponseValue::from_response(response).await,
-            426u16 => Err(Error::ErrorResponse(
-                ResponseValue::from_response(response).await?,
-            )),
+            426u16 => {
+                Err(Error::ErrorResponse(ResponseValue::from_response(response).await?))
+            }
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
