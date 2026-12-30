@@ -35,14 +35,19 @@ export const privacySections: LegalSection[] = [
     title: 'Signing in',
     body: (
       <>
-        <p>Signing in is optional. When you sign in with Discord we store:</p>
+        <p>
+          Signing in is optional on the site and needed for the Windows app. When you sign in with Discord we store:
+        </p>
         <ul>
           <li>your Discord user ID, display name and avatar</li>
           <li>a login session, kept until you sign out or for up to 30 days</li>
           <li>the players you pin</li>
           <li>your theme, and any themes you make</li>
           <li>the names of your API keys, when each was last used, and how much you use the API per day</li>
-          <li>the name of each PC you sign in to the Windows app on, when you did and when the app was last used</li>
+          <li>
+            the name of each PC you sign in to the Windows app on, when you did and when the app was last used, also
+            after you sign out there
+          </li>
         </ul>
         <p>We never see your Discord password or email address.</p>
       </>
@@ -64,15 +69,16 @@ export const privacySections: LegalSection[] = [
         <p>
           The app reads the match you're in from the running game. When a ranked match loads, it sends us your
           opponents' Brawlhalla IDs and team, whether it's 1v1 or 2v2, and the app's version, so we can answer with
-          their stats. We don't keep that.
+          their stats. We don't keep who was in a match together from this.
         </p>
         <p>
-          You need to sign in to use the app. It uploads the replays of the matches you play from a queue, and each
-          match gets a public page. You can turn that off in the app. Custom rooms only go up if you turn them on.
+          You need to sign in to use the app, and you stay signed in until you sign out or don't use it for 90 days. The
+          app uploads the replays of the matches you play from a queue, and each match gets a public page. You can turn
+          that off in the app. Custom rooms only go up if you turn them on.
         </p>
         <p>
-          Your settings, your recent matches and the app's log stay on your PC. The app asks GitHub for updates, so
-          GitHub sees your IP address then.
+          Your settings and the app's log stay on your PC. The app asks GitHub for updates, so GitHub sees your IP
+          address then.
         </p>
       </>
     ),
