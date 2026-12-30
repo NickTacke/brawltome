@@ -3,6 +3,7 @@ import * as accounts from '@brawltome/accounts'
 import * as analytics from '@brawltome/analytics'
 import * as apiKeys from '@brawltome/api-keys'
 import * as clan from '@brawltome/clan'
+import * as desktopSignIn from '@brawltome/desktop-sign-in'
 import * as discovery from '@brawltome/discovery'
 import * as esports from '@brawltome/esports'
 import type { BrawltomeModule } from '@brawltome/foundation'
@@ -27,6 +28,7 @@ const modulePackages: Record<string, ModulePackage> = {
   '@brawltome/analytics': { exports: analytics, module: analytics.analyticsModule },
   '@brawltome/api-keys': { exports: apiKeys, module: apiKeys.apiKeysModule },
   '@brawltome/clan': { exports: clan, module: clan.clanModule },
+  '@brawltome/desktop-sign-in': { exports: desktopSignIn, module: desktopSignIn.desktopSignInModule },
   '@brawltome/discovery': { exports: discovery, module: discovery.discoveryModule },
   '@brawltome/esports': { exports: esports, module: esports.esportsModule },
   '@brawltome/player': { exports: player, module: player.playerModule },

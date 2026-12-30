@@ -258,6 +258,8 @@ docker exec <api container> sh -c \
 - `readReplayUsage`, api-keys' `UsageReader` for replays, and `acceptsGzip`, whether a caller's `Accept-Encoding` takes a
   gzipped body.
 - `createMatchArt`, which reads a file of a match's art for the api to serve, keeping the packs read last in memory.
+- `canUseReplays`: whether an account may see and upload replays, which is everyone once they are open and only the
+  operators before that
 - `readReplaysConfig`, for the api: reads `REPLAY_OPERATOR_ACCOUNTS` (account ids, comma separated) and
   `REPLAYS_OPEN` (`true` opens replays to everyone) into the runtime part. The buckets and the worker token are read
   by the app.

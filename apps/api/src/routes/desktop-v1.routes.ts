@@ -1,98 +1,36 @@
 import type { VisitLimiter } from '@brawltome/analytics'
 import type { DesktopLobbyContract, DesktopLobbyInputContract, DesktopValhallansContract } from '@brawltome/contracts'
 import { desktopLobbyInputSchema } from '@brawltome/contracts'
-import type { Telemetry } from '@brawltome/telemetry'
-import type { Context, MiddlewareHandler } from 'hono'
+import type { Context } from 'hono'
 import { Hono } from 'hono'
-import { bodyLimit } from 'hono/body-limit'
 import { readClientIp } from '../client-ip'
-import type { DesktopVersion } from '../desktop/desktop-version'
+import { answerUnavailable } from '../desktop/answer-unavailable'
+import { limitByAddress } from '../desktop/limit-requests'
 import { buildLobbyCards } from '../desktop/lobby-cards'
+import type { DesktopTelemetry } from '../desktop/observe-request'
+import { observeRequest } from '../desktop/observe-request'
 import type { LobbyReads, StoredLobby } from '../desktop/read-lobby'
 import { readStoredLobby } from '../desktop/read-lobby'
+import { answerInvalidRequest, limitBody, readBody } from '../desktop/request-body'
 import type { DesktopRefresher } from '../desktop/request-refresh'
 import { opponentRefreshMaxUsageRatio } from '../desktop/request-refresh'
-import type { DesktopVariables } from '../desktop/require-desktop-version'
+import type { DesktopEnvironment } from '../desktop/require-desktop-version'
 import { requireDesktopVersion } from '../desktop/require-desktop-version'
+import type { DesktopSignInRouteDependencies } from '../desktop/sign-in-routes'
+import { createDesktopSignInRoutes } from '../desktop/sign-in-routes'
 import type { StoredPlayer } from '../desktop/stored-player'
 
 // far more than one app loads matches, so only a retry loop or many players behind one address reach it
 export const requestsPerMinute = 30
 
-// a full lobby is well under 1 KiB, and without a limit Bun would buffer up to 128 MB before the schema refuses it
+// a full lobby is well under 1 KiB
 const maxLobbyBodyBytes = 8 * 1024
 
-export type DesktopV1RouteDependencies = {
-  minimumVersion: DesktopVersion
+export type DesktopV1RouteDependencies = DesktopSignInRouteDependencies & {
   lobbyReads: LobbyReads
   readValhallanList(): Promise<DesktopValhallansContract>
   refresher: DesktopRefresher
   limiter: VisitLimiter
-  telemetry: Pick<Telemetry, 'metrics' | 'logger'>
-}
-
-type DesktopEnvironment = { Variables: DesktopVariables }
-type DesktopEndpoint = 'lobby' | 'valhallans'
-type RequestOutcome = 'ok' | 'update_required' | 'rate_limited' | 'invalid' | 'failed'
-
-const outcomesByStatus = new Map<number, RequestOutcome>([
-  [200, 'ok'],
-  [426, 'update_required'],
-  [429, 'rate_limited'],
-  [400, 'invalid'],
-])
-
-function observeRequest(
-  telemetry: DesktopV1RouteDependencies['telemetry'],
-  endpoint: DesktopEndpoint,
-): MiddlewareHandler<DesktopEnvironment> {
-  return async (context, next) => {
-    const startedMs = performance.now()
-    // stays 500 when a later handler throws instead of answering
-    let status = 500
-
-    try {
-      await next()
-      status = context.res.status
-    } finally {
-      const outcome = outcomesByStatus.get(status) ?? 'failed'
-
-      telemetry.metrics.add('desktop_requests_total', 1, { endpoint, outcome })
-      telemetry.metrics.observe('desktop_request_duration_ms', performance.now() - startedMs, { endpoint })
-    }
-  }
-}
-
-function limitByAddress(limiter: VisitLimiter): MiddlewareHandler<DesktopEnvironment> {
-  return async (context, next) => {
-    const clientIp = readClientIp(context.req.raw.headers)
-
-    if (!limiter.allow(clientIp)) {
-      context.header('retry-after', '60')
-
-      return context.json({ error: 'rate_limited' }, 429)
-    }
-
-    await next()
-  }
-}
-
-async function readLobbyInput(context: Context<DesktopEnvironment>): Promise<DesktopLobbyInputContract | null> {
-  let body: unknown
-
-  try {
-    body = await context.req.json()
-  } catch {
-    return null
-  }
-
-  const checked = desktopLobbyInputSchema.safeParse(body)
-
-  if (!checked.success) {
-    return null
-  }
-
-  return checked.data
 }
 
 // ids of the players whose refresh was requested; none while the V0 budget is closed
@@ -136,7 +74,7 @@ function markRefreshing(lobby: DesktopLobbyContract, refreshingIds: Set<number>)
 
 // counts only: the log names no player and no address
 function recordLobby(
-  telemetry: DesktopV1RouteDependencies['telemetry'],
+  telemetry: DesktopTelemetry,
   version: string,
   input: DesktopLobbyInputContract,
   stored: StoredLobby,
@@ -157,13 +95,6 @@ function recordLobby(
   })
 }
 
-// a failed read asks the app to come back, never answers with less than there is
-function answerUnavailable(context: Context<DesktopEnvironment>) {
-  context.header('retry-after', '5')
-
-  return context.json({ error: 'temporarily_unavailable' }, 503)
-}
-
 async function answerValhallans(dependencies: DesktopV1RouteDependencies, context: Context<DesktopEnvironment>) {
   try {
     return context.json(await dependencies.readValhallanList())
@@ -175,10 +106,10 @@ async function answerValhallans(dependencies: DesktopV1RouteDependencies, contex
 }
 
 async function answerLobby(dependencies: DesktopV1RouteDependencies, context: Context<DesktopEnvironment>) {
-  const input = await readLobbyInput(context)
+  const input = await readBody(context, desktopLobbyInputSchema)
 
   if (!input) {
-    return context.json({ error: 'invalid_request' }, 400)
+    return answerInvalidRequest(context)
   }
 
   let stored: StoredLobby
@@ -219,9 +150,11 @@ export function createDesktopV1Routes(dependencies: DesktopV1RouteDependencies):
     observeRequest(dependencies.telemetry, 'lobby'),
     isSupportedVersion,
     isWithinLimit,
-    bodyLimit({ maxSize: maxLobbyBodyBytes, onError: (context) => context.json({ error: 'invalid_request' }, 400) }),
+    limitBody(maxLobbyBodyBytes),
     (context) => answerLobby(dependencies, context),
   )
+
+  routes.route('/', createDesktopSignInRoutes(dependencies))
 
   return routes
 }

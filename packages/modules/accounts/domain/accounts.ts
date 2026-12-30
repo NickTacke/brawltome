@@ -89,6 +89,7 @@ export interface Accounts {
   signInWithDiscord(profile: DiscordSignInProfile): Promise<AccountSignIn>
   authenticate(sessionToken: string | null): Promise<AccountAuthentication>
   signOut(sessionToken: string): Promise<void>
+  findAccount(accountId: string): Promise<Account | null>
   beginPrimaryPlayerVerification(input: {
     accountId: string
     steamId: string
@@ -111,6 +112,7 @@ export interface AccountsStore {
   findSessionAccount(id: string): Promise<{ account: Account; expiresAt: Date } | null>
   extendSession(id: string, expiresAt: Date): Promise<void>
   deleteSession(id: string): Promise<void>
+  findAccount(id: string): Promise<Account | null>
   beginPrimaryPlayerVerification(input: {
     attemptId: string
     accountId: string
@@ -184,6 +186,10 @@ export function createAccounts({
 
     async signOut(sessionToken) {
       await store.deleteSession(hashSessionToken(sessionToken))
+    },
+
+    findAccount(accountId) {
+      return store.findAccount(accountId)
     },
 
     async beginPrimaryPlayerVerification(input) {

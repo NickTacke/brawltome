@@ -8,7 +8,7 @@ import {
   parseDesktopVersion,
   readMinimumDesktopVersion,
 } from '../src/desktop/desktop-version'
-import type { DesktopVariables } from '../src/desktop/require-desktop-version'
+import type { DesktopEnvironment } from '../src/desktop/require-desktop-version'
 import { requireDesktopVersion } from '../src/desktop/require-desktop-version'
 
 function version(text: string): DesktopVersion {
@@ -21,8 +21,8 @@ function version(text: string): DesktopVersion {
   return parsed
 }
 
-function createApp(): Hono<{ Variables: DesktopVariables }> {
-  const app = new Hono<{ Variables: DesktopVariables }>()
+function createApp(): Hono<DesktopEnvironment> {
+  const app = new Hono<DesktopEnvironment>()
 
   app.use('*', requireDesktopVersion(version('0.2.0')))
   app.get('/', (context) => context.text(context.var.desktopVersion))

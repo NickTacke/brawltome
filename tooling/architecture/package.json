@@ -16,6 +16,7 @@
     "@brawltome/analytics": "workspace:*",
     "@brawltome/api-keys": "workspace:*",
     "@brawltome/clan": "workspace:*",
+    "@brawltome/desktop-sign-in": "workspace:*",
     "@brawltome/discovery": "workspace:*",
     "@brawltome/esports": "workspace:*",
     "@brawltome/player": "workspace:*",

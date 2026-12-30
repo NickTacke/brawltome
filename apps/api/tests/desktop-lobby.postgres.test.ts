@@ -17,6 +17,7 @@ import { createTelemetry } from '@brawltome/telemetry'
 import { readMinimumDesktopVersion } from '../src/desktop/desktop-version'
 import { createDesktopRefresher } from '../src/desktop/request-refresh'
 import { createDesktopV1Routes, requestsPerMinute } from '../src/routes/desktop-v1.routes'
+import { idleSignIn } from './fixtures/desktop-sign-in'
 
 let database: TestDatabase
 
@@ -54,6 +55,7 @@ function createLobbyApp() {
   })
 
   return createDesktopV1Routes({
+    ...idleSignIn,
     minimumVersion: readMinimumDesktopVersion(undefined),
     lobbyReads: {
       rankedPlayers,

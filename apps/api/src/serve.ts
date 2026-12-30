@@ -7,6 +7,7 @@ import {
 } from '@brawltome/analytics'
 import { brawlhallaV0RequestLimit } from '@brawltome/bhapi'
 import { createClanRefreshReservations, createPostgresClans } from '@brawltome/clan'
+import { createPostgresDesktopSignIn } from '@brawltome/desktop-sign-in'
 import { createPostgresDiscovery } from '@brawltome/discovery'
 import type { Migration } from '@brawltome/foundation'
 import { checkModuleList, listPublicApiSections } from '@brawltome/foundation'
@@ -22,6 +23,7 @@ import {
 import { createPostgresRefreshOperations } from '@brawltome/queue'
 import { readBoardPlaces, readPlayerBoardRanks, readValhallanEvidence, readValhallanList } from '@brawltome/ranking'
 import {
+  canUseReplays,
   createMatchArt,
   createReplayJobs,
   inspectReplayQueue,
@@ -44,6 +46,7 @@ import { requestWithVerifiedClientIp } from './client-ip'
 import { createApiDatabase } from './database-pools'
 import { readMinimumDesktopVersion } from './desktop/desktop-version'
 import { createDesktopRefresher } from './desktop/request-refresh'
+import { linkRequestsPerMinute, tokenRequestsPerAddress, tokenRequestsPerMinute } from './desktop/sign-in-routes'
 import { createHealthRoutes } from './health-routes'
 import { jobContracts } from './job-contracts'
 import { createModuleLogger } from './module-logger'
@@ -273,6 +276,13 @@ app.route(
     readValhallanList: () => readValhallanList(database.sql),
     refresher: createDesktopRefresher({ playerRefreshReservations, requestAdmission, telemetry }),
     limiter: createVisitLimiter(requestsPerMinute, Date.now),
+    desktopSignIn: createPostgresDesktopSignIn(database),
+    siteOrigin: authConfig.webOrigin,
+    // without a bucket (local development) there is nowhere to upload to
+    canUpload: (accountId) => replayFiles !== null && canUseReplays(replaysConfig, accountId),
+    linkLimiter: createVisitLimiter(linkRequestsPerMinute, Date.now),
+    tokenLimiter: createVisitLimiter(tokenRequestsPerMinute, Date.now),
+    tokenAddressLimiter: createVisitLimiter(tokenRequestsPerAddress, Date.now),
     telemetry,
   }),
 )

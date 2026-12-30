@@ -62,6 +62,7 @@ describe('oRPC router built from a module list', () => {
       'accounts',
       'api-keys',
       'clan',
+      'desktop-sign-in',
       'discovery',
       'esports',
       'player',
@@ -124,6 +125,7 @@ describe('oRPC router built from a module list', () => {
     expect(Object.keys(router).sort()).toEqual([
       'accounts',
       'api-keys',
+      'desktop-sign-in',
       'discovery',
       'esports',
       'player',

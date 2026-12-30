@@ -869,6 +869,17 @@ describe('telemetry foundation', () => {
     expect(telemetry.stats().seriesDropped).toBe(1)
   })
 
+  test('counts every desktop sign-in endpoint, and the requests that were signed out', () => {
+    const telemetry = createTelemetry({ service: 'api', sink: createMemorySink(), capacity: 10 })
+
+    for (const endpoint of ['link', 'link_token', 'session', 'sign_out']) {
+      telemetry.metrics.add('desktop_requests_total', 1, { endpoint, outcome: 'signed_out' })
+      telemetry.metrics.observe('desktop_request_duration_ms', 12, { endpoint })
+    }
+
+    expect(telemetry.stats().seriesDropped).toBe(0)
+  })
+
   test('accepts analytics metrics with allow-listed labels and drops unknown values', () => {
     const telemetry = createTelemetry({ service: 'api', sink: createMemorySink(), capacity: 10 })
 

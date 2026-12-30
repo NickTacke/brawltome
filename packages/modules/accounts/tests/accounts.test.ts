@@ -60,6 +60,9 @@ function makeStore() {
     async deleteSession(id) {
       sessions.delete(id)
     },
+    async findAccount(id) {
+      return [...accounts.values()].find((account) => account.id === id) ?? null
+    },
     async beginPrimaryPlayerVerification() {
       throw new Error('not used')
     },
