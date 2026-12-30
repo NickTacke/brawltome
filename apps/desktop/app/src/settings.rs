@@ -8,13 +8,14 @@ use std::sync::{Arc, Mutex, PoisonError};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use tauri::State;
+use tauri::{AppHandle, Emitter, State};
 use tokio::sync::watch;
 
 use crate::overlay_window::{OverlayPosition, OverlayWindow};
 
 const FILE_NAME: &str = "settings.json";
 const TEMP_FILE_NAME: &str = "settings.json.tmp";
+const SETTINGS_EVENT: &str = "app://settings";
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -93,7 +94,11 @@ impl SettingsStore {
             return settings;
         }
 
-        let (settings, _) = read_settings(&self.path);
+        let (mut settings, is_missing) = read_settings(&self.path);
+        // there was a file, and it may have had uploading off
+        if is_missing {
+            settings = unreadable_settings();
+        }
         if !settings.is_unread {
             self.settings.send_replace(settings.clone());
         }
@@ -215,6 +220,23 @@ fn write_settings(path: &Path, settings: &Settings) -> Result<(), String> {
     std::fs::rename(&temp_path, path).map_err(|error| describe(&error))?;
 
     Ok(())
+}
+
+/// sends the page every change, also those it didn't make itself
+pub fn forward_changes(app: &AppHandle, mut settings: watch::Receiver<Settings>) {
+    let app = app.clone();
+
+    tauri::async_runtime::spawn(async move {
+        while settings.changed().await.is_ok() {
+            let current = settings.borrow_and_update().clone();
+
+            if let Err(error) =
+                app.emit_to(crate::main_window::MAIN_LABEL, SETTINGS_EVENT, &current)
+            {
+                log::warn!("send the settings to the main window: {error}");
+            }
+        }
+    });
 }
 
 #[tauri::command]
@@ -382,6 +404,19 @@ mod tests {
         assert_eq!(saved.overlay_position, OverlayPosition::Center);
         assert!(saved.uploads_matches);
         assert!(!saved.starts_with_windows);
+    }
+
+    #[test]
+    fn a_file_that_goes_missing_while_it_is_held_leaves_uploading_off() {
+        let directory = tempfile::tempdir().unwrap();
+        let path = directory.path().join(FILE_NAME);
+        std::fs::create_dir(&path).unwrap();
+        let store = SettingsStore::open(directory.path());
+
+        std::fs::remove_dir(&path).unwrap();
+
+        assert_eq!(store.read_again(), unreadable_settings());
+        assert!(!store.get().is_unread);
     }
 
     #[test]
