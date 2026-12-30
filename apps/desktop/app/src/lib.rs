@@ -1,6 +1,7 @@
 //! BrawlTome desktop overlay library entrypoint.
 //! Tauri builder + plugin wiring + setup callback that wires the focused modules.
 
+pub mod account;
 pub mod api_failure;
 pub mod app_status;
 pub mod autostart;
@@ -30,6 +31,7 @@ use tauri::{AppHandle, Manager, RunEvent};
 use tauri_plugin_opener::OpenerExt;
 use tokio::sync::mpsc;
 
+use account::{AccountClient, AccountPorts};
 use autostart::was_autostarted;
 use lobby_client::LobbyClient;
 use overlay_window::{OverlayPosition, OverlayWindow};
@@ -97,6 +99,10 @@ pub fn run() {
             main_window::get_app_status,
             main_window::close_main_window,
             main_window::set_overlay_paused,
+            account::get_account,
+            account::sign_in,
+            account::cancel_sign_in,
+            account::sign_out,
         ])
         .setup(|app| {
             // Best-effort: keep the log dir bounded. Runs synchronously on
@@ -108,6 +114,8 @@ pub fn run() {
 
             let settings = open_settings(app.handle());
             start_overlay(app.handle(), settings.get().overlay_position)?;
+
+            start_account(app.handle())?;
 
             // before the window reads the setting; a failure is not worth stopping the app
             if let Err(error) = autostart::sync_at_start(app.handle(), &settings) {
@@ -194,6 +202,28 @@ fn start_overlay(app: &AppHandle, position: OverlayPosition) -> Result<(), Strin
 
     app.manage(overlay);
     app.manage(session);
+
+    Ok(())
+}
+
+/// signing in and out, on a task of its own: a lobby's end drops what the session runs
+fn start_account(app: &AppHandle) -> Result<(), String> {
+    let app_version = app.package_info().version.to_string();
+    let api = Arc::new(AccountClient::new(&api_url(), &app_version)?);
+
+    let runtime = tauri::async_runtime::handle();
+    let _runtime_context = runtime.inner().enter();
+    let account = account::spawn(AccountPorts {
+        api,
+        store: account::system_token_store(),
+        links: Arc::new(BrowserLinks(app.clone())),
+        app_status: app.state::<SessionHandle>().status(),
+        // the name windows gives the pc; the site shows it to the player
+        device_name: std::env::var("COMPUTERNAME").unwrap_or_default(),
+    });
+
+    account::forward_state(app, account.state());
+    app.manage(account);
 
     Ok(())
 }
