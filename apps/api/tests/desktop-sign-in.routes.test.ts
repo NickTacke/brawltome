@@ -24,6 +24,7 @@ function createHarness(options: HarnessOptions = {}) {
     desktopSignIn: options.desktopSignIn ?? fakeDesktopSignIn().desktopSignIn,
     siteOrigin: 'https://brawltome.app',
     canUpload: options.canUpload ?? (() => true),
+    replays: null,
     linkLimiter: createVisitLimiter(linkRequestsPerMinute, Date.now),
     tokenLimiter: createVisitLimiter(tokenRequestsPerMinute, Date.now),
     tokenAddressLimiter: createVisitLimiter(tokenRequestsPerAddress, Date.now),

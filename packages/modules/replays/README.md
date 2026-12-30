@@ -18,7 +18,7 @@ The `replays` schema, made by `migrations/`. The main tables:
   `findShownMatchRow` or leaves out `isHidden`.
 - `uploads`: a BrawlTome player's upload of a file. One refused because the worker didn't play its patch, or failed
   itself, or because its match was private, is queued again when the player sends the file again, and counts as sent
-  then. Any other refusal stays.
+  then. Any other refusal stays. `by_app` says the Windows app sent it by itself.
 - `jobs`: one active job per file. `parse` for a site upload, `extract` for a replay API parse, `reparse` for a match on
   a new bh-native build. The worker claims them in that order. Of the re-parses, a match somebody uploaded goes first,
   also one of the newest patch before an older patch's that nobody uploaded. Then those of older patches go before the

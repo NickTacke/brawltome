@@ -4,6 +4,8 @@ import {
   desktopLinkPollSchema,
   desktopLinkStartSchema,
   desktopLobbyInputSchema,
+  desktopReplayQuerySchema,
+  desktopReplaySchema,
   desktopSessionSchema,
   desktopVersionSchema,
   parseDesktopLobbyOutput,
@@ -128,6 +130,7 @@ describe('desktop v1 lobby contract', () => {
       'DesktopLinkTokenInput',
       'DesktopLinkPoll',
       'DesktopSession',
+      'DesktopReplay',
     ]
 
     for (const name of names) {
@@ -189,15 +192,66 @@ describe('desktop v1 sign-in contract', () => {
       ((operation as { parameters?: Array<{ name: string }> })?.parameters ?? []).map(({ name }) => name)
 
     const linkRoutes = [paths['/desktop/v1/link']?.post, paths['/desktop/v1/link/token']?.post]
-    const tokenRoutes = [paths['/desktop/v1/session']?.get, paths['/desktop/v1/session/sign-out']?.post]
+
+    const tokenRoutes = [
+      paths['/desktop/v1/session']?.get,
+      paths['/desktop/v1/session/sign-out']?.post,
+      paths['/desktop/v1/replays']?.post,
+      paths['/desktop/v1/replays/{uploadId}']?.get,
+    ]
 
     expect(linkRoutes.map((route) => route?.operationId)).toEqual(['postDesktopLink', 'postDesktopLinkToken'])
-    expect(tokenRoutes.map((route) => route?.operationId)).toEqual(['getDesktopSession', 'postDesktopSessionSignOut'])
+
+    expect(tokenRoutes.map((route) => route?.operationId)).toEqual([
+      'getDesktopSession',
+      'postDesktopSessionSignOut',
+      'postDesktopReplay',
+      'getDesktopReplay',
+    ])
+
     expect(linkRoutes.map(headersOf)).toEqual([['x-desktop-version'], ['x-desktop-version']])
 
-    expect(tokenRoutes.map(headersOf)).toEqual([
-      ['x-desktop-version', 'authorization'],
-      ['x-desktop-version', 'authorization'],
-    ])
+    for (const route of tokenRoutes) {
+      expect(headersOf(route)).toEqual(expect.arrayContaining(['x-desktop-version', 'authorization']))
+    }
+  })
+})
+
+describe('desktop v1 replay contract', () => {
+  test('a file is sent with its name, and with its time when the pc knows it', () => {
+    const query = { fileName: '[11.00] Fangwild.replay' }
+
+    expect(desktopReplayQuerySchema.parse(query)).toEqual(query)
+
+    expect(desktopReplayQuerySchema.parse({ ...query, lastModifiedMs: '1798650000000' })).toEqual({
+      ...query,
+      lastModifiedMs: 1_798_650_000_000,
+    })
+  })
+
+  test('refuses a file without a usable name and a time that is no number', () => {
+    const refused = [
+      {},
+      { fileName: '' },
+      { fileName: 'x'.repeat(256) },
+      { fileName: 'a\0.replay' },
+      { fileName: 'a.replay', lastModifiedMs: 'yesterday' },
+    ]
+
+    for (const query of refused) {
+      expect(desktopReplayQuerySchema.safeParse(query).success).toBe(false)
+    }
+  })
+
+  test('an installed app takes a status and a refusal it does not know', () => {
+    const answer = {
+      uploadId: null,
+      status: 'added-later',
+      matchId: null,
+      rejection: 'added-later',
+      canSendAgain: true,
+    }
+
+    expect(desktopReplaySchema.parse({ ...answer, addedLater: true })).toEqual(answer)
   })
 })

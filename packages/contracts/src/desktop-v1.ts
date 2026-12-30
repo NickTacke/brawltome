@@ -109,6 +109,32 @@ export const desktopSessionSchema = z
   .object({ account: desktopAccountSchema, canUpload: z.boolean() })
   .meta({ id: 'DesktopSession' })
 
+// the file itself is the body. a query's numbers come as text
+export const desktopReplayQuerySchema = z.object({
+  fileName: z
+    .string()
+    .min(1)
+    .max(255)
+    .refine((name) => !name.includes('\0'), 'a file name has no null character'),
+  // when the file was last changed on the player's pc, in ms since 1970, which says when the match was played
+  lastModifiedMs: z.coerce.number<string>().optional(),
+})
+
+export const desktopReplaySchema = z
+  .object({
+    // null for a file that was refused right away
+    uploadId: z.string().nullable(),
+    // waiting, parsing, done or rejected. a string like the rejection below, since installed apps fail on an unknown value
+    status: z.string(),
+    matchId: z.string().nullable(),
+    // why it was refused, one of `replayUploadRejectionSchema`
+    rejection: z.string().nullable(),
+    // refused for now only: the app keeps the file and tries it again later
+    canSendAgain: z.boolean(),
+  })
+  .meta({ id: 'DesktopReplay' })
+
+export type DesktopReplayContract = z.infer<typeof desktopReplaySchema>
 export type DesktopLinkInputContract = z.infer<typeof desktopLinkInputSchema>
 export type DesktopLinkStartContract = z.infer<typeof desktopLinkStartSchema>
 export type DesktopLinkPollContract = z.infer<typeof desktopLinkPollSchema>

@@ -11,6 +11,8 @@ import type { DesktopTelemetry } from '../desktop/observe-request'
 import { observeRequest } from '../desktop/observe-request'
 import type { LobbyReads, StoredLobby } from '../desktop/read-lobby'
 import { readStoredLobby } from '../desktop/read-lobby'
+import type { DesktopReplayRouteDependencies } from '../desktop/replay-routes'
+import { createDesktopReplayRoutes } from '../desktop/replay-routes'
 import { answerInvalidRequest, limitBody, readBody } from '../desktop/request-body'
 import type { DesktopRefresher } from '../desktop/request-refresh'
 import { opponentRefreshMaxUsageRatio } from '../desktop/request-refresh'
@@ -26,12 +28,13 @@ export const requestsPerMinute = 30
 // a full lobby is well under 1 KiB
 const maxLobbyBodyBytes = 8 * 1024
 
-export type DesktopV1RouteDependencies = DesktopSignInRouteDependencies & {
-  lobbyReads: LobbyReads
-  readValhallanList(): Promise<DesktopValhallansContract>
-  refresher: DesktopRefresher
-  limiter: VisitLimiter
-}
+export type DesktopV1RouteDependencies = DesktopSignInRouteDependencies &
+  DesktopReplayRouteDependencies & {
+    lobbyReads: LobbyReads
+    readValhallanList(): Promise<DesktopValhallansContract>
+    refresher: DesktopRefresher
+    limiter: VisitLimiter
+  }
 
 // ids of the players whose refresh was requested; none while the V0 budget is closed
 async function requestRefreshes(
@@ -155,6 +158,7 @@ export function createDesktopV1Routes(dependencies: DesktopV1RouteDependencies):
   )
 
   routes.route('/', createDesktopSignInRoutes(dependencies))
+  routes.route('/', createDesktopReplayRoutes(dependencies))
 
   return routes
 }

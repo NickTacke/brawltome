@@ -51,6 +51,7 @@ describe.skipIf(!connectionString)('signing the app in, from the app to the site
       desktopSignIn: createPostgresDesktopSignIn(database),
       siteOrigin: 'https://brawltome.app',
       canUpload: () => true,
+      replays: null,
       linkLimiter: unlimited,
       tokenLimiter: unlimited,
       tokenAddressLimiter: unlimited,
