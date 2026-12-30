@@ -3,6 +3,7 @@
 export type SignInProblem = 'cancelled' | 'expired' | 'offline' | 'unavailable' | 'updateRequired' | 'signedOut'
 
 export type Account =
+  | { state: 'loading' }
   | { state: 'signedOut'; problem: SignInProblem | null }
   | { state: 'starting' }
   | { state: 'waitingForApproval'; userCode: string }

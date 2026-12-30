@@ -109,6 +109,8 @@ pub struct Session {
     is_skipped_match_running: bool,
     /// what the match under way has used so far; none outside a match
     match_meter: Option<MatchMeter>,
+    /// the player was signed out during a match and hasn't been told
+    is_sign_in_card_due: bool,
     valhallans: Valhallans,
     /// none before the first read and after a failed one, so the next chance reads again
     valhallans_read_at_ms: Option<u64>,
@@ -183,10 +185,7 @@ impl Session {
                 self.status.is_overlay_paused = is_paused;
                 self.close_cards_if_off()
             }
-            Input::SignedOut(is_signed_out) => {
-                self.status.is_signed_out = is_signed_out;
-                self.close_cards_if_off()
-            }
+            Input::SignedOut(is_signed_out) => self.on_signed_out(is_signed_out),
             Input::UpdateStatusChanged(update) => {
                 self.status.update = update;
                 Vec::new()
@@ -257,6 +256,9 @@ impl Session {
 
                 let mut effects = self.change_phase(Phase::Menus);
                 effects.extend(self.read_valhallans(now_ms));
+                if self.is_sign_in_card_due {
+                    effects.extend(self.ask_to_sign_in());
+                }
 
                 effects
             }
@@ -339,6 +341,7 @@ impl Session {
 
         // nothing else about the overlay matters until then
         if self.status.is_signed_out {
+            self.is_sign_in_card_due = false;
             let status = StatusView::SignedOut;
             return self.show_notice(Card::Status { status }, SIGNED_OUT_VISIBLE_MS, true);
         }
@@ -557,6 +560,42 @@ impl Session {
 
         // players want the profile during the loading screen, even though the browser takes focus from the game
         vec![Effect::OpenLinks(vec![profile_url(brawlhalla_id)])]
+    }
+
+    /// the site can end a sign-in while the game runs, and then the cards would only stop coming
+    fn on_signed_out(&mut self, is_signed_out: bool) -> Vec<Effect> {
+        if self.status.is_signed_out == is_signed_out {
+            return Vec::new();
+        }
+
+        self.status.is_signed_out = is_signed_out;
+        if !is_signed_out {
+            self.is_sign_in_card_due = false;
+            return self.close_status();
+        }
+
+        let mut effects = self.close_cards_if_off();
+        if self.status.game != GameStatus::NotRunning {
+            effects.extend(self.ask_to_sign_in());
+        }
+
+        effects
+    }
+
+    /// during a match it waits for the next queue
+    fn ask_to_sign_in(&mut self) -> Vec<Effect> {
+        self.is_sign_in_card_due = true;
+
+        self.show_status(StatusView::SignedOut, SIGNED_OUT_VISIBLE_MS)
+    }
+
+    fn close_status(&mut self) -> Vec<Effect> {
+        match self.phase {
+            Phase::Notice {
+                is_status: true, ..
+            } => self.change_phase(Phase::Menus),
+            _ => Vec::new(),
+        }
     }
 
     fn close_cards_if_off(&mut self) -> Vec<Effect> {
@@ -2002,6 +2041,37 @@ mod tests {
         assert_eq!(shown(&started).len(), 0);
         assert_eq!(lookups(&started).len(), 0);
         assert!(session.status().is_match_running);
+    }
+
+    #[test]
+    fn a_sign_in_that_ends_while_the_game_runs_is_said_once() {
+        let mut in_menus = Session::new();
+        in_menus.handle(detection(Event::GameFound { process_id: 7 }), 0);
+        let at_once = in_menus.handle(Input::SignedOut(true), 60_000);
+        assert_eq!(status_of(shown(&at_once)[0]), &StatusView::SignedOut);
+        let queued = in_menus.handle(detection(Event::Queueing), 90_000);
+        assert!(shown(&queued).is_empty());
+
+        let mut in_match = Session::new();
+        in_match.handle(detection(Event::GameFound { process_id: 7 }), 0);
+        start(&mut in_match, ranked_1v1(), 10_000);
+        let during = in_match.handle(Input::SignedOut(true), 60_000);
+        assert!(shown(&during).is_empty());
+        in_match.handle(detection(Event::MatchEnded), 100_000);
+        let queued = in_match.handle(detection(Event::Queueing), 110_000);
+        assert_eq!(status_of(shown(&queued)[0]), &StatusView::SignedOut);
+    }
+
+    #[test]
+    fn signing_in_takes_the_card_away() {
+        let mut session = Session::new();
+        session.handle(Input::SignedOut(true), 0);
+        session.handle(detection(Event::GameFound { process_id: 7 }), 1_000);
+
+        let signed_in = session.handle(Input::SignedOut(false), 3_000);
+
+        assert!(signed_in.contains(&Effect::HideCards));
+        assert_eq!(session.overlay_view(), None);
     }
 
     #[test]

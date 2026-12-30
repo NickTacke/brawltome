@@ -1,6 +1,7 @@
 //! The settings file: `settings.json` inside the app's config folder.
 
-use std::io::ErrorKind;
+use std::fs::File;
+use std::io::{ErrorKind, Write};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
 
@@ -108,24 +109,34 @@ fn read_settings(path: &Path) -> (Settings, bool) {
         Err(error) if error.kind() == ErrorKind::NotFound => return (Settings::default(), true),
         Err(error) => {
             log::warn!("read settings from {}: {error}", path.display());
-            return (Settings::default(), false);
+            return (unreadable_settings(), false);
         }
     };
 
     (parse_settings(&text), false)
 }
 
+/// the player may have turned uploading off, and a match can't be made private again once it was public
+fn unreadable_settings() -> Settings {
+    Settings {
+        uploads_matches: false,
+        ..Settings::default()
+    }
+}
+
 /// each field is taken on its own, so one bad field doesn't cost the others
 fn parse_settings(text: &str) -> Settings {
     let defaults = Settings::default();
     let Ok(file) = serde_json::from_str::<Value>(text) else {
-        return defaults;
+        return unreadable_settings();
     };
 
     Settings {
         overlay_position: read_field(&file, "overlayPosition", defaults.overlay_position),
         starts_with_windows: read_field(&file, "startsWithWindows", defaults.starts_with_windows),
-        uploads_matches: read_field(&file, "uploadsMatches", defaults.uploads_matches),
+        uploads_matches: file
+            .get("uploadsMatches")
+            .is_none_or(|value| *value == Value::Bool(true)),
         uploads_custom_rooms: read_field(
             &file,
             "uploadsCustomRooms",
@@ -142,14 +153,20 @@ fn read_field<T: DeserializeOwned>(file: &Value, name: &str, fallback: T) -> T {
     serde_json::from_value(value.clone()).unwrap_or(fallback)
 }
 
-/// a temp file renamed over the old one, so a crash can't leave half a file
+/// a temp file, on the disk before it is renamed over the old one, so neither a crash nor a power cut leaves half a
+/// file
 fn write_settings(path: &Path, settings: &Settings) -> Result<(), String> {
     let describe =
         |error: &dyn std::fmt::Display| format!("save settings to {}: {error}", path.display());
     let text = serde_json::to_string_pretty(settings).map_err(|error| describe(&error))?;
     let temp_path = path.with_file_name(TEMP_FILE_NAME);
 
-    std::fs::write(&temp_path, text).map_err(|error| describe(&error))?;
+    let mut file = File::create(&temp_path).map_err(|error| describe(&error))?;
+    file.write_all(text.as_bytes())
+        .and_then(|()| file.sync_all())
+        .map_err(|error| describe(&error))?;
+    drop(file);
+
     std::fs::rename(&temp_path, path).map_err(|error| describe(&error))?;
 
     Ok(())
@@ -279,12 +296,12 @@ mod tests {
     }
 
     #[test]
-    fn a_cut_off_file_falls_back_to_defaults() {
+    fn a_cut_off_file_falls_back_to_defaults_without_uploading() {
         let directory = tempfile::tempdir().unwrap();
         write_settings_file(directory.path(), "{\"overlayPosi");
 
         let store = SettingsStore::open(directory.path());
-        assert_defaults(&store.get());
+        assert_eq!(store.get(), unreadable_settings());
         store
             .update(|settings| settings.starts_with_windows = false)
             .unwrap();
@@ -310,6 +327,18 @@ mod tests {
 
         assert_eq!(settings.overlay_position, OverlayPosition::Center);
         assert!(settings.starts_with_windows);
+    }
+
+    #[test]
+    fn uploading_is_on_until_a_file_says_or_hides_otherwise() {
+        let is_on = |text: &str| parse_settings(text).uploads_matches;
+
+        assert!(is_on("{}"));
+        assert!(is_on(r#"{"uploadsMatches":true}"#));
+        assert!(!is_on(r#"{"uploadsMatches":false}"#));
+        assert!(!is_on(r#"{"uploadsMatches":"no"}"#));
+        assert!(!is_on(""));
+        assert!(!is_on("\0\0\0\0"));
     }
 
     #[test]
@@ -339,7 +368,7 @@ mod tests {
     }
 
     #[test]
-    fn a_folder_that_cannot_be_made_still_opens_with_the_defaults() {
+    fn a_folder_that_cannot_be_made_still_opens() {
         let directory = tempfile::tempdir().unwrap();
         let file = directory.path().join("a-file");
         std::fs::write(&file, "").unwrap();
@@ -349,7 +378,7 @@ mod tests {
             .update(|settings| settings.starts_with_windows = false)
             .unwrap_err();
 
-        assert_defaults(&store.get());
+        assert_eq!(store.get(), unreadable_settings());
         assert!(message.contains("save settings to"), "{message}");
     }
 

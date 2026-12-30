@@ -25,15 +25,16 @@ pub mod uploads;
 pub mod valhallans;
 
 use std::sync::Arc;
-use std::time::SystemTime;
+use std::time::{Duration, SystemTime};
 
 use brawltome_detection::Event;
 use tauri::{AppHandle, Manager, RunEvent};
 use tauri_plugin_opener::OpenerExt;
-use tokio::sync::{mpsc, watch};
+use tokio::sync::mpsc;
 
-use account::{AccountClient, AccountHandle, AccountPorts, AccountState};
-use autostart::{opens_window, was_autostarted};
+use account::{AccountClient, AccountHandle, AccountPorts};
+use app_status::GameStatus;
+use autostart::{was_autostarted, window_at_start, WindowAtStart};
 use lobby_client::LobbyClient;
 use overlay_window::{OverlayPosition, OverlayWindow};
 use session::Input;
@@ -45,6 +46,9 @@ const DEFAULT_API_URL: &str = "https://api.brawltome.app";
 
 /// in the user folder, where the game writes a replay of every online match
 const REPLAYS_FOLDER: &str = "BrawlhallaReplays";
+
+/// detection needs a moment after the start to find a game that runs already
+const FIND_GAME_TIME: Duration = Duration::from_secs(5);
 
 /// a development build uploads to another server, so it keeps off the installed app's list
 const UPLOADS_LIST: &str = if cfg!(debug_assertions) {
@@ -146,12 +150,17 @@ pub fn run() {
             let launch_arguments: Vec<String> = std::env::args().collect();
             // the marker is taken at every start, so a stale one can't close the window of a later start
             let is_restart_after_update = is_restart_after_update(app.handle());
-            let should_open = opens_window(
+            let is_signed_out = app
+                .state::<AccountHandle>()
+                .state()
+                .borrow()
+                .is_signed_out();
+            let window = window_at_start(
                 was_autostarted(&launch_arguments),
                 is_restart_after_update,
-                is_signed_out(&app.state::<AccountHandle>().state().borrow()),
+                is_signed_out,
             );
-            start_main_window(app.handle(), should_open);
+            start_main_window(app.handle(), window);
 
             // Open devtools automatically in dev builds. Tauri compiles devtools
             // into debug builds only; this just auto-launches the panel so we
@@ -243,29 +252,15 @@ fn start_account(app: &AppHandle) -> Result<(), String> {
     });
 
     account::forward_state(app, account.state());
-    tokio::spawn(report_sign_in(
+    // the overlay needs an account
+    let session = app.state::<SessionHandle>().inner().clone();
+    tokio::spawn(account::follow_signed_out(
         account.state(),
-        app.state::<SessionHandle>().inner().clone(),
+        move |is_signed_out| session.send(Input::SignedOut(is_signed_out)),
     ));
     app.manage(account);
 
     Ok(())
-}
-
-/// the overlay needs an account, so the session follows whether there is one
-async fn report_sign_in(mut account: watch::Receiver<AccountState>, session: SessionHandle) {
-    loop {
-        let is_signed_out = is_signed_out(&account.borrow_and_update());
-        session.send(Input::SignedOut(is_signed_out));
-
-        if account.changed().await.is_err() {
-            return;
-        }
-    }
-}
-
-fn is_signed_out(account: &AccountState) -> bool {
-    !matches!(account, AccountState::SignedIn { .. })
 }
 
 /// between matches only, for a player who is signed in
@@ -305,14 +300,31 @@ fn is_restart_after_update(app: &AppHandle) -> bool {
 }
 
 /// the window follows the session's status; a start that doesn't show it doesn't build it at all
-fn start_main_window(app: &AppHandle, should_open: bool) {
+fn start_main_window(app: &AppHandle, window: WindowAtStart) {
     let status = app.state::<SessionHandle>().status();
 
     main_window::forward_status(app, status);
 
-    if should_open {
-        main_window::open(app);
+    match window {
+        WindowAtStart::Open => main_window::open(app),
+        WindowAtStart::OpenUnlessGameRuns => open_unless_game_runs(app),
+        WindowAtStart::StayInTray => {}
     }
+}
+
+/// with the game open, its card asks to sign in instead
+fn open_unless_game_runs(app: &AppHandle) {
+    let app = app.clone();
+
+    tauri::async_runtime::spawn(async move {
+        tokio::time::sleep(FIND_GAME_TIME).await;
+
+        let status = app.state::<SessionHandle>().status();
+        let is_game_closed = status.borrow().game == GameStatus::NotRunning;
+        if is_game_closed {
+            main_window::open(&app);
+        }
+    });
 }
 
 fn api_url() -> String {

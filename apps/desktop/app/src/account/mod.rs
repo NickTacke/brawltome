@@ -50,6 +50,8 @@ impl fmt::Debug for Token {
     rename_all_fields = "camelCase"
 )]
 pub enum AccountState {
+    /// windows wouldn't give the stored sign-in yet, so whether there is one isn't known
+    Loading,
     SignedOut {
         problem: Option<SignInProblem>,
     },
@@ -66,6 +68,13 @@ pub enum AccountState {
         #[serde(skip)]
         token: Token,
     },
+}
+
+impl AccountState {
+    /// not while it isn't known: a slow start must cost nobody the overlay
+    pub fn is_signed_out(&self) -> bool {
+        !matches!(self, Self::SignedIn { .. } | Self::Loading)
+    }
 }
 
 /// why the last try to sign in ended without an account
@@ -131,6 +140,18 @@ impl AccountHandle {
     }
 }
 
+/// says at once and after every change whether nobody is signed in
+pub async fn follow_signed_out(mut state: watch::Receiver<AccountState>, report: impl Fn(bool)) {
+    loop {
+        let is_signed_out = state.borrow_and_update().is_signed_out();
+        report(is_signed_out);
+
+        if state.changed().await.is_err() {
+            return;
+        }
+    }
+}
+
 /// sends the page every new state
 pub fn forward_state(app: &AppHandle, mut state: watch::Receiver<AccountState>) {
     let app = app.clone();
@@ -188,6 +209,27 @@ mod tests {
         assert!(!format!("{state:?}").contains("very-secret"));
     }
 
+    #[tokio::test]
+    async fn the_overlay_hears_who_is_signed_out_from_the_start_on() {
+        let signed_in = AccountState::SignedIn {
+            name: "Ada".to_string(),
+            can_upload: true,
+            token: Token::new("token".to_string()),
+        };
+        let (sender, state) = watch::channel(AccountState::Loading);
+        let (reports, mut reported) = mpsc::unbounded_channel();
+        let report = move |is_signed_out| reports.send(is_signed_out).unwrap();
+        tokio::spawn(follow_signed_out(state, report));
+
+        assert_eq!(reported.recv().await, Some(false));
+        sender.send_replace(AccountState::SignedOut { problem: None });
+        assert_eq!(reported.recv().await, Some(true));
+        sender.send_replace(AccountState::Starting);
+        assert_eq!(reported.recv().await, Some(true));
+        sender.send_replace(signed_in);
+        assert_eq!(reported.recv().await, Some(false));
+    }
+
     // the page's tests read the same file
     #[test]
     fn the_page_gets_every_state_in_the_shape_it_reads() {
@@ -199,7 +241,10 @@ mod tests {
             SignInProblem::UpdateRequired,
             SignInProblem::SignedOut,
         ];
-        let mut states = vec![AccountState::SignedOut { problem: None }];
+        let mut states = vec![
+            AccountState::Loading,
+            AccountState::SignedOut { problem: None },
+        ];
         states.extend(problems.map(|problem| AccountState::SignedOut {
             problem: Some(problem),
         }));
