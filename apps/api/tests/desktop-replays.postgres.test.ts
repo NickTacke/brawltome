@@ -5,7 +5,7 @@ import { desktopReplaySchema } from '@brawltome/contracts'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
 import type { ObjectStore } from '@brawltome/replays'
-import { MAX_REPLAY_BYTES } from '@brawltome/replays'
+import { MAX_PENDING_PER_ACCOUNT, MAX_REPLAY_BYTES } from '@brawltome/replays'
 import { createMemoryObjectStore, replaysTestModules } from '@brawltome/replays/testing'
 import { createTelemetry } from '@brawltome/telemetry'
 import { createDesktopReplays } from '../src/desktop/desktop-replays'
@@ -18,7 +18,11 @@ const authorization = `Bearer ${desktopToken}`
 const modifiedMs = Date.UTC(2026, 10, 5, 18, 30)
 
 type Options = { objectStore?: ObjectStore; canUpload?: boolean; hasStore?: boolean; tokenLimiter?: typeof unlimited }
-type Sent = { bytes?: Uint8Array<ArrayBuffer>; query?: Record<string, string>; headers?: Record<string, string> }
+type Sent = {
+  bytes?: Uint8Array<ArrayBuffer> | ReadableStream
+  query?: Record<string, string>
+  headers?: Record<string, string>
+}
 
 function someReplay(byteSize = 64): Uint8Array<ArrayBuffer> {
   const bytes = crypto.getRandomValues(new Uint8Array(byteSize))
@@ -89,7 +93,13 @@ describe.skipIf(!connectionString)('sending replays from the app', () => {
 
     const replay = desktopReplaySchema.parse(await sent.json())
 
-    expect(replay).toEqual({ uploadId: expect.any(String), status: 'waiting', matchId: null, rejection: null })
+    expect(replay).toEqual({
+      uploadId: expect.any(String),
+      status: 'waiting',
+      matchId: null,
+      rejection: null,
+      canSendAgain: false,
+    })
     expect(await (await app.read(replay.uploadId ?? '')).json()).toEqual(replay)
 
     const [upload] = await database.sql<Array<Record<string, unknown>>>`
@@ -124,6 +134,7 @@ describe.skipIf(!connectionString)('sending replays from the app', () => {
       status: 'rejected',
       matchId: null,
       rejection: 'not-a-replay',
+      canSendAgain: false,
     })
   })
 
@@ -141,6 +152,69 @@ describe.skipIf(!connectionString)('sending replays from the app', () => {
     }
 
     expect(await countUploads()).toBe(1)
+  })
+
+  test('a refusal that may pass says so, and the file is then queued again', async () => {
+    const app = createApp()
+    const bytes = someReplay()
+    const { uploadId } = desktopReplaySchema.parse(await (await app.send({ bytes })).json())
+
+    for (const [code, canSendAgain] of [
+      ['unreadable', false],
+      ['patch-not-supported', true],
+    ] as const) {
+      await database.sql`
+        UPDATE replays.uploads SET status = 'rejected', rejection = jsonb_build_object('code', ${code}::text)
+      `
+
+      expect(await (await app.read(uploadId ?? '')).json()).toMatchObject({ rejection: code, canSendAgain })
+      expect((await (await app.send({ bytes })).json()).status).toBe(canSendAgain ? 'waiting' : 'rejected')
+    }
+  })
+
+  test('a file over a limit is refused for now', async () => {
+    const app = createApp()
+
+    for (let sent = 0; sent < MAX_PENDING_PER_ACCOUNT; sent++) {
+      await app.send()
+    }
+
+    expect(await (await app.send()).json()).toMatchObject({ rejection: 'too-many-pending', canSendAgain: true })
+  })
+
+  test('an account sends one file at a time', async () => {
+    const stored = Promise.withResolvers<void>()
+    const reached = Promise.withResolvers<void>()
+
+    const objectStore = {
+      ...createMemoryObjectStore(),
+      put: () => {
+        reached.resolve()
+
+        return stored.promise
+      },
+    }
+
+    const app = createApp({ objectStore })
+    const first = app.send()
+
+    await reached.promise
+
+    expect((await app.send()).status).toBe(429)
+
+    stored.resolve()
+
+    expect((await first).status).toBe(200)
+    expect((await app.send()).status).toBe(200)
+  })
+
+  test('a connection that breaks on the way keeps nothing and is no error of the server', async () => {
+    const broken = new ReadableStream({ pull: (controller) => controller.error(new Error('the connection broke')) })
+
+    const headers = { 'content-length': '64' }
+
+    expect((await createApp().send({ bytes: broken, headers })).status).toBe(400)
+    expect(await countUploads()).toBe(0)
   })
 
   test('nothing is kept without a working token, from an old app or while uploads are closed', async () => {

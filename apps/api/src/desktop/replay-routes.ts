@@ -1,11 +1,11 @@
 import { desktopReplayQuerySchema } from '@brawltome/contracts'
 import { MAX_REPLAY_BYTES } from '@brawltome/replays'
-import type { Context } from 'hono'
+import type { Context, MiddlewareHandler } from 'hono'
 import { Hono } from 'hono'
 import { z } from 'zod'
 import { answerUnavailable } from './answer-unavailable'
 import type { DesktopReplays } from './desktop-replays'
-import { limitByAddress } from './limit-requests'
+import { answerRateLimited, limitByAddress } from './limit-requests'
 import { observeRequest } from './observe-request'
 import { answerInvalidRequest, limitBody } from './request-body'
 import type { SignedInEnvironment } from './require-desktop-token'
@@ -20,6 +20,32 @@ export type DesktopReplayRouteDependencies = Pick<
 > & {
   // null without a place to keep replays
   replays: DesktopReplays | null
+}
+
+// the app sends one file at a time, and files are held in memory while they are read and stored
+function allowOneUploadPerAccount(): MiddlewareHandler<SignedInEnvironment> {
+  const uploadingAccountIds = new Set<string>()
+
+  return async (context, next) => {
+    const { accountId } = context.get('desktopAccount')
+
+    if (uploadingAccountIds.has(accountId)) {
+      return answerRateLimited(context)
+    }
+
+    uploadingAccountIds.add(accountId)
+
+    try {
+      await next()
+    } finally {
+      uploadingAccountIds.delete(accountId)
+    }
+  }
+}
+
+// null when the connection broke on the way, which is no error of the server
+function readFileBody(context: Context): Promise<ArrayBuffer | null> {
+  return context.req.arrayBuffer().catch(() => null)
 }
 
 async function answerUpload(dependencies: DesktopReplayRouteDependencies, context: Context<SignedInEnvironment>) {
@@ -37,7 +63,13 @@ async function answerUpload(dependencies: DesktopReplayRouteDependencies, contex
   }
 
   const { fileName, lastModifiedMs } = query.data
-  const file = new File([await context.req.arrayBuffer()], fileName)
+  const bytes = await readFileBody(context)
+
+  if (!bytes) {
+    return answerInvalidRequest(context)
+  }
+
+  const file = new File([bytes], fileName)
   const replay = await replays.upload({ accountId, file, lastModifiedMs })
 
   telemetry.logger.info('desktop.replay.received', {
@@ -84,6 +116,7 @@ export function createDesktopReplayRoutes(dependencies: DesktopReplayRouteDepend
     isWithinAddressLimit,
     isSignedIn,
     isWithinTokenLimit,
+    allowOneUploadPerAccount(),
     limitBody(MAX_REPLAY_BYTES),
     (context) => answerUpload(dependencies, context),
   )

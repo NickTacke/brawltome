@@ -183,7 +183,8 @@ until the player approved there. The app sends that token as `Authorization: Bea
 
 With that token the app also sends replays: `POST /replays` takes one file as its body, with its name and the time it was
 last changed in the query, and `GET /replays/{uploadId}` says where that upload stands. Both answer in one shape, and a
-refused file is a `200` with its `rejection`. `503` and `429` ask the app to come back, so it keeps the file.
+refused file is a `200` with its `rejection`. The app keeps a file while `canSendAgain` is true, and after a `503` or a
+`429`. An account sends one file at a time.
 
 The API's own procedures live in `apps/api/src/orpc`: `status`, the bot's `discord.*`, the visitor's `refresh.*` and
 `views.player`, and `visits.*`. The refresh and view procedures call the request handlers in `apps/api/src`
