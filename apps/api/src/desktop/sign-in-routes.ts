@@ -19,10 +19,14 @@ import { requireDesktopVersion } from './require-desktop-version'
 
 const pollIntervalSeconds = 3
 
-// for starting a link and asking after it together, which takes one app 20 a minute
-export const linkRequestsPerMinute = 40
+// for starting a link and asking after it together, which takes one app 20 a minute. several people sign in at once
+// behind one address, as at a tournament
+export const linkRequestsPerMinute = 120
 
 export const tokenRequestsPerMinute = 60
+
+// before a token is looked up, so made-up ones can't keep the database busy
+export const tokenRequestsPerAddress = 600
 
 const maxLinkBodyBytes = 1024
 
@@ -34,6 +38,7 @@ export type DesktopSignInRouteDependencies = {
   canUpload(accountId: string): boolean
   linkLimiter: VisitLimiter
   tokenLimiter: VisitLimiter
+  tokenAddressLimiter: VisitLimiter
   telemetry: DesktopTelemetry
 }
 
@@ -109,6 +114,7 @@ export function createDesktopSignInRoutes(dependencies: DesktopSignInRouteDepend
   const isWithinLinkLimit = limitByAddress(dependencies.linkLimiter)
   const isSmall = limitBody(maxLinkBodyBytes)
   const isSignedIn = requireDesktopToken(dependencies.desktopSignIn)
+  const isWithinAddressLimit = limitByAddress(dependencies.tokenAddressLimiter)
   const isWithinTokenLimit = limitByToken(dependencies.tokenLimiter)
 
   // a 401 makes the app forget its token, so a failed read must never look like one
@@ -135,6 +141,7 @@ export function createDesktopSignInRoutes(dependencies: DesktopSignInRouteDepend
     '/session',
     observeRequest(telemetry, 'session'),
     isSupportedVersion,
+    isWithinAddressLimit,
     isSignedIn,
     isWithinTokenLimit,
     (context) => answerSession(dependencies, context),
@@ -144,6 +151,7 @@ export function createDesktopSignInRoutes(dependencies: DesktopSignInRouteDepend
     '/session/sign-out',
     observeRequest(telemetry, 'sign_out'),
     isSupportedVersion,
+    isWithinAddressLimit,
     isSignedIn,
     isWithinTokenLimit,
     (context) => answerSignOut(dependencies, context),

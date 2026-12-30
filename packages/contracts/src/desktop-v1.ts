@@ -78,10 +78,11 @@ export const desktopLinkInputSchema = z.object({ deviceName: z.string().max(200)
 
 export const desktopLinkStartSchema = z
   .object({
+    // neither has its format here, since installed apps would refuse a longer one
     // the app keeps this one to itself and asks for its token with it
-    deviceSecret: z.string().min(43),
+    deviceSecret: z.string(),
     // shown in the app and on the approve page, so the player can compare them
-    userCode: z.string().regex(/^[A-Z0-9]{4}-[A-Z0-9]{4}$/),
+    userCode: z.string(),
     approveUrl: z.url(),
     intervalSeconds: positiveInt32,
     expiresInSeconds: positiveInt32,

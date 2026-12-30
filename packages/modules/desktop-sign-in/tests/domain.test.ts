@@ -67,6 +67,7 @@ describe('a device name', () => {
   test('is Windows PC when nothing visible is left', () => {
     expect(cleanDeviceName('')).toBe('Windows PC')
     expect(cleanDeviceName(' \u0000\u200b\u202e ')).toBe('Windows PC')
+    expect(cleanDeviceName('\u3164\u115f')).toBe('Windows PC')
   })
 
   test('has no characters that hide or turn the text around', () => {

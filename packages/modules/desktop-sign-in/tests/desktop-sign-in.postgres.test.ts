@@ -192,6 +192,40 @@ describe.skipIf(!connectionString)('signing the app in', () => {
       expect(await approveLink(database.sql, { userCode, accountId: first })).toBe('alreadyApproved')
     })
 
+    test('can be taken back by who approved it, until the app has its token', async () => {
+      const accountId = await makeAccount()
+      const { deviceSecret, userCode } = await approvedLink(accountId)
+
+      expect(await denyLink(database.sql, { userCode, accountId })).toBe('denied')
+      expect(await desktop.pollLink(deviceSecret)).toEqual({ status: 'denied' })
+
+      const fetched = await approvedLink(accountId)
+
+      await desktop.pollLink(fetched.deviceSecret)
+
+      expect(await denyLink(database.sql, { userCode: fetched.userCode, accountId })).toBe('alreadyApproved')
+      expect(await listSignedInPcs(database.sql, accountId)).toHaveLength(1)
+    })
+
+    test('that is approved in its last seconds still gives the app time to fetch its token', async () => {
+      const accountId = await makeAccount()
+      const { userCode } = await desktop.startLink({ deviceName: 'ADA-PC' })
+
+      await database.sql`
+        UPDATE desktop_sign_in.link_requests SET expires_at = clock_timestamp() + interval '2 seconds'
+      `
+
+      await approveLink(database.sql, { userCode, accountId })
+
+      const [link] = await database.sql`
+        SELECT extract(epoch FROM expires_at - clock_timestamp())::float AS "secondsLeft"
+        FROM desktop_sign_in.link_requests
+      `
+
+      expect(link?.secondsLeft).toBeGreaterThan(100)
+      expect(link?.secondsLeft).toBeLessThanOrEqual(120)
+    })
+
     test('that was denied gives no token, also when it is approved after that', async () => {
       const accountId = await makeAccount()
       const { deviceSecret, userCode } = await desktop.startLink({ deviceName: 'ADA-PC' })

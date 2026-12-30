@@ -46,7 +46,7 @@ import { requestWithVerifiedClientIp } from './client-ip'
 import { createApiDatabase } from './database-pools'
 import { readMinimumDesktopVersion } from './desktop/desktop-version'
 import { createDesktopRefresher } from './desktop/request-refresh'
-import { linkRequestsPerMinute, tokenRequestsPerMinute } from './desktop/sign-in-routes'
+import { linkRequestsPerMinute, tokenRequestsPerAddress, tokenRequestsPerMinute } from './desktop/sign-in-routes'
 import { createHealthRoutes } from './health-routes'
 import { jobContracts } from './job-contracts'
 import { createModuleLogger } from './module-logger'
@@ -282,6 +282,7 @@ app.route(
     canUpload: (accountId) => replayFiles !== null && canUseReplays(replaysConfig, accountId),
     linkLimiter: createVisitLimiter(linkRequestsPerMinute, Date.now),
     tokenLimiter: createVisitLimiter(tokenRequestsPerMinute, Date.now),
+    tokenAddressLimiter: createVisitLimiter(tokenRequestsPerAddress, Date.now),
     telemetry,
   }),
 )

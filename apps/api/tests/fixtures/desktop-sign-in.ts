@@ -53,4 +53,5 @@ export const idleSignIn = {
   canUpload: () => false,
   linkLimiter: { allow: () => true },
   tokenLimiter: { allow: () => true },
+  tokenAddressLimiter: { allow: () => true },
 }

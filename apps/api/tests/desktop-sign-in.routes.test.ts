@@ -3,7 +3,7 @@ import { createVisitLimiter } from '@brawltome/analytics'
 import type { DesktopSignIn } from '@brawltome/desktop-sign-in'
 import { createMemorySink, createTelemetry } from '@brawltome/telemetry'
 import { readMinimumDesktopVersion } from '../src/desktop/desktop-version'
-import { linkRequestsPerMinute, tokenRequestsPerMinute } from '../src/desktop/sign-in-routes'
+import { linkRequestsPerMinute, tokenRequestsPerAddress, tokenRequestsPerMinute } from '../src/desktop/sign-in-routes'
 import { createDesktopV1Routes, requestsPerMinute } from '../src/routes/desktop-v1.routes'
 import { ada, desktopToken, deviceSecret, fakeDesktopSignIn } from './fixtures/desktop-sign-in'
 import { fakeLobbyReads } from './fixtures/desktop-stored-data'
@@ -26,6 +26,7 @@ function createHarness(options: HarnessOptions = {}) {
     canUpload: options.canUpload ?? (() => true),
     linkLimiter: createVisitLimiter(linkRequestsPerMinute, Date.now),
     tokenLimiter: createVisitLimiter(tokenRequestsPerMinute, Date.now),
+    tokenAddressLimiter: createVisitLimiter(tokenRequestsPerAddress, Date.now),
     telemetry: options.telemetry ?? createTelemetry({ service: 'api', drainIntervalMs: 0 }),
   })
 
@@ -101,6 +102,7 @@ describe('linking the desktop app', () => {
       await harness.startLink({ deviceName: 'ADA-PC', padding: 'x'.repeat(2048) }),
       await harness.poll('not json'),
       await harness.poll({ deviceSecret: '' }),
+      await harness.poll({ deviceSecret, padding: 'x'.repeat(2048) }),
     ]
 
     for (const response of refused) {
@@ -109,12 +111,12 @@ describe('linking the desktop app', () => {
     }
   })
 
-  test('starting and asking share 40 requests a minute per address, apart from the lobby', async () => {
+  test('starting and asking share 120 requests a minute per address, apart from the lobby', async () => {
     const harness = createHarness()
 
     expect((await harness.startLink()).status).toBe(200)
 
-    for (let poll = 0; poll < 39; poll++) {
+    for (let poll = 0; poll < 119; poll++) {
       expect((await harness.poll()).status).toBe(200)
     }
 
@@ -127,6 +129,17 @@ describe('linking the desktop app', () => {
 
     expect((await harness.readLobby()).status).toBe(200)
     expect((await harness.poll(undefined, { 'x-client-ip': '203.0.113.2' })).status).toBe(200)
+  })
+
+  test('one household counts as one address, whichever of its ipv6 addresses asks', async () => {
+    const harness = createHarness()
+
+    for (let poll = 0; poll < 120; poll++) {
+      await harness.poll(undefined, { 'x-client-ip': `2001:db8:1:2::${poll.toString(16)}` })
+    }
+
+    expect((await harness.poll(undefined, { 'x-client-ip': '2001:db8:1:2:aaaa::1' })).status).toBe(429)
+    expect((await harness.poll(undefined, { 'x-client-ip': '2001:db8:1:3::1' })).status).toBe(200)
   })
 })
 
@@ -184,6 +197,18 @@ describe('the desktop session', () => {
     }
 
     expect((await harness.readSession(bearer)).status).toBe(429)
+    expect((await harness.signOut(bearer)).status).toBe(429)
+  })
+
+  test('stops looking up made-up tokens after 600 a minute from one address', async () => {
+    const harness = createHarness()
+
+    for (let request = 0; request < 600; request++) {
+      await harness.readSession('Bearer other')
+    }
+
+    expect((await harness.readSession('Bearer other')).status).toBe(429)
+    expect((await harness.signOut('Bearer other')).status).toBe(429)
   })
 })
 
