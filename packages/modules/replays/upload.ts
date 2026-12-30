@@ -32,6 +32,8 @@ type UploadInput = {
   files: UploadFile[]
   // when each file was last changed on the uploader's computer, in the order of the files
   lastModifiedMs?: number[]
+  // the windows app sent them by itself
+  byApp?: boolean
 }
 
 // stores each file once and queues one parse job per distinct file; one outcome per file, in order
@@ -255,9 +257,9 @@ async function recordUpload(
     await trackReplayFile(deps.objectStore, transaction, file)
 
     await transaction`
-      INSERT INTO replays.uploads (account_id, digest, byte_size, file_name, by_operator, played_at)
+      INSERT INTO replays.uploads (account_id, digest, byte_size, file_name, by_operator, by_app, played_at)
       VALUES (${input.accountId}, ${digest}, ${file.bytes.byteLength}, ${file.name.slice(0, 255)}, ${input.isOperator},
-        ${file.playedAt})
+        ${input.byApp ?? false}, ${file.playedAt})
       ON CONFLICT (account_id, digest) DO UPDATE SET status = 'queued', rejection = NULL,
         created_at = clock_timestamp(),
         played_at = least(replays.uploads.played_at, excluded.played_at)

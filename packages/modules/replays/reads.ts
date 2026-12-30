@@ -174,6 +174,30 @@ export async function listMyReplays(sql: Sql, accountId: string, limit = 50): Pr
   }))
 }
 
+export type UploadState = Pick<MyReplayContract, 'uploadId' | 'status' | 'matchId' | 'rejection'>
+
+// null for an upload that isn't the account's, or that went with its match
+export async function readUpload(sql: Sql, accountId: string, uploadId: string): Promise<UploadState | null> {
+  const [row] = await sql<Array<{ status: string; code: string | null; matchId: string | null; parsing: boolean }>>`
+    SELECT upload.status, upload.rejection->>'code' AS code, link.match_id AS "matchId",
+      EXISTS (SELECT 1 FROM replays.jobs AS job WHERE job.digest = upload.digest AND job.status = 'processing') AS parsing
+    FROM replays.uploads AS upload
+    LEFT JOIN replays.match_uploads AS link ON link.upload_id = upload.id
+    WHERE upload.id = ${uploadId} AND upload.account_id = ${accountId}
+  `
+
+  if (!row) {
+    return null
+  }
+
+  return {
+    uploadId,
+    status: myStatus(row.status, row.parsing),
+    matchId: row.matchId,
+    rejection: storedRejection(row.code),
+  }
+}
+
 function myStatus(status: string, parsing: boolean): MyReplayContract['status'] {
   if (status === 'done') {
     return 'done'

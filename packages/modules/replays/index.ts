@@ -22,6 +22,7 @@ import { moveClientTables } from './migrations/0017-move-client-tables'
 import { addSkinId } from './migrations/0018-add-skin-id'
 import { addStartingStocks } from './migrations/0019-add-starting-stocks'
 import { addBuildRereads } from './migrations/0020-add-build-rereads'
+import { addByApp } from './migrations/0021-add-by-app'
 import { createReplayApi } from './migrations/replay-api/0001-create-replay-api'
 import { addParses } from './migrations/replay-api/0002-add-parses'
 import { addClientRequestLimits } from './migrations/replay-api/0003-add-client-request-limits'
@@ -60,6 +61,7 @@ export { keepMatch } from './match-expiry'
 export type { ReplaysDeps, WorkerReport } from './model'
 export { type PlaybackTimeline, trimPlaybackTimeline } from './playback'
 export { inspectReplayQueue, type ReplayQueueInspection } from './queue-inspection'
+export { readUpload, type UploadState } from './reads'
 export { readPatchNotes } from './source/brawlhalla-news'
 export { type UploadFile, type UploadOutcome, type UploadRejectionCode, uploadReplays } from './upload'
 
@@ -93,6 +95,7 @@ const migrations = [
   addSkinId,
   addStartingStocks,
   addBuildRereads,
+  addByApp,
 ] as const
 
 export const replaysModule = {
