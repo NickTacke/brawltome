@@ -2,9 +2,10 @@ use std::collections::{HashSet, VecDeque};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
+use brawltome_desktop::api_failure::ApiFailure;
 use brawltome_desktop::app_status::GameStatus;
 use brawltome_desktop::lobby_client::{
-    LobbyAnswer, LobbyLookup, LobbyRequest, LookupFailure, PlayerAnswer, Standing, TeamAnswer,
+    LobbyAnswer, LobbyLookup, LobbyRequest, PlayerAnswer, Standing, TeamAnswer,
 };
 use brawltome_desktop::overlay_view::{Card, CardData, OverlayView};
 use brawltome_desktop::session::{Input, REFRESH_REASK_DELAY_MS};
@@ -66,8 +67,8 @@ fn answer_for(brawlhalla_id: u32, is_refreshing: bool) -> LobbyAnswer {
     }
 }
 
-fn unavailable() -> Result<LobbyAnswer, LookupFailure> {
-    Err(LookupFailure::Unavailable {
+fn unavailable() -> Result<LobbyAnswer, ApiFailure> {
+    Err(ApiFailure::Unavailable {
         retry_after_seconds: None,
     })
 }
@@ -89,7 +90,7 @@ impl TestClock {
 /// a scripted answer: how long the lookup takes, then what it gives
 struct Scripted {
     delay_ms: u64,
-    result: Result<LobbyAnswer, LookupFailure>,
+    result: Result<LobbyAnswer, ApiFailure>,
 }
 
 /// pops one scripted answer per call; records when each call started and finished
@@ -128,7 +129,7 @@ impl FakeLookup {
 }
 
 impl LobbyLookup for FakeLookup {
-    async fn look_up(&self, _request: LobbyRequest) -> Result<LobbyAnswer, LookupFailure> {
+    async fn look_up(&self, _request: LobbyRequest) -> Result<LobbyAnswer, ApiFailure> {
         self.started_at_ms.lock().unwrap().push(self.clock.now_ms());
         let scripted = self.answers.lock().unwrap().pop_front();
         let Some(scripted) = scripted else {

@@ -4,9 +4,9 @@ use std::net::TcpListener;
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
+use brawltome_desktop::api_failure::ApiFailure;
 use brawltome_desktop::lobby_client::{
-    LobbyAnswer, LobbyClient, LobbyKind, LobbyLookup, LobbyPlayer, LobbyRequest, LookupFailure,
-    Standing,
+    LobbyAnswer, LobbyClient, LobbyKind, LobbyLookup, LobbyPlayer, LobbyRequest, Standing,
 };
 use brawltome_desktop::valhallans::{Team, Valhallans};
 
@@ -109,14 +109,14 @@ async fn look_up_with(
     extra_headers: &str,
     body: &str,
     request: LobbyRequest,
-) -> Result<LobbyAnswer, LookupFailure> {
+) -> Result<LobbyAnswer, ApiFailure> {
     let server = serve_once(status_line, extra_headers, body);
     let result = client(&server).look_up(request).await;
     server.request_text();
     result
 }
 
-async fn failure_for(status_line: &str, extra_headers: &str, body: &str) -> LookupFailure {
+async fn failure_for(status_line: &str, extra_headers: &str, body: &str) -> ApiFailure {
     look_up_with(status_line, extra_headers, body, one_vs_one_request())
         .await
         .expect_err("a failure status")
@@ -224,7 +224,7 @@ async fn an_old_app_is_told_the_minimum_version() {
 
     assert_eq!(
         failure,
-        LookupFailure::UpdateRequired {
+        ApiFailure::UpdateRequired {
             minimum_version: "0.2.0".to_string()
         }
     );
@@ -236,7 +236,7 @@ async fn a_limit_carries_its_wait() {
 
     assert_eq!(
         failure,
-        LookupFailure::RateLimited {
+        ApiFailure::RateLimited {
             retry_after_seconds: Some(60)
         }
     );
@@ -253,7 +253,7 @@ async fn a_wait_that_is_not_whole_seconds_is_left_out() {
 
     assert_eq!(
         failure,
-        LookupFailure::RateLimited {
+        ApiFailure::RateLimited {
             retry_after_seconds: None
         }
     );
@@ -265,7 +265,7 @@ async fn a_wait_of_zero_is_one_second() {
 
     assert_eq!(
         failure,
-        LookupFailure::RateLimited {
+        ApiFailure::RateLimited {
             retry_after_seconds: Some(1)
         }
     );
@@ -277,7 +277,7 @@ async fn a_signed_wait_is_left_out() {
 
     assert_eq!(
         failure,
-        LookupFailure::RateLimited {
+        ApiFailure::RateLimited {
             retry_after_seconds: None
         }
     );
@@ -295,13 +295,13 @@ async fn a_huge_wait_is_capped_at_five_minutes() {
 
     assert_eq!(
         big,
-        LookupFailure::Unavailable {
+        ApiFailure::Unavailable {
             retry_after_seconds: Some(300)
         }
     );
     assert_eq!(
         beyond_u64,
-        LookupFailure::RateLimited {
+        ApiFailure::RateLimited {
             retry_after_seconds: Some(300)
         }
     );
@@ -319,13 +319,13 @@ async fn a_busy_server_carries_its_wait() {
 
     assert_eq!(
         busy,
-        LookupFailure::Unavailable {
+        ApiFailure::Unavailable {
             retry_after_seconds: Some(5)
         }
     );
     assert_eq!(
         broken,
-        LookupFailure::Unavailable {
+        ApiFailure::Unavailable {
             retry_after_seconds: None
         }
     );
@@ -337,8 +337,8 @@ async fn a_refused_request_is_not_retried_as_a_server_fault() {
         failure_for("400 Bad Request", "", r#"{"error":"invalid_request"}"#).await;
     let other_client_error = failure_for("404 Not Found", "", "{}").await;
 
-    assert_eq!(invalid_request, LookupFailure::Rejected);
-    assert_eq!(other_client_error, LookupFailure::Rejected);
+    assert_eq!(invalid_request, ApiFailure::Rejected);
+    assert_eq!(other_client_error, ApiFailure::Rejected);
 }
 
 #[tokio::test]
@@ -351,7 +351,7 @@ async fn no_server_is_offline() {
 
     let failure = client.look_up(one_vs_one_request()).await;
 
-    assert_eq!(failure, Err(LookupFailure::Offline));
+    assert_eq!(failure, Err(ApiFailure::Offline));
 }
 
 #[tokio::test]
@@ -364,7 +364,7 @@ async fn a_server_that_never_answers_is_offline_within_five_seconds() {
 
     let failure = client.look_up(one_vs_one_request()).await;
 
-    assert_eq!(failure, Err(LookupFailure::Offline));
+    assert_eq!(failure, Err(ApiFailure::Offline));
     assert!(started.elapsed() < Duration::from_secs(5));
     drop(listener);
 }
@@ -373,7 +373,7 @@ async fn a_server_that_never_answers_is_offline_within_five_seconds() {
 async fn an_answer_that_is_not_a_lobby_is_invalid() {
     let failure = look_up_with("200 OK", "", "<html>", one_vs_one_request()).await;
 
-    assert_eq!(failure, Err(LookupFailure::InvalidAnswer));
+    assert_eq!(failure, Err(ApiFailure::InvalidAnswer));
 }
 
 #[tokio::test]
@@ -385,7 +385,7 @@ async fn an_answer_missing_a_requested_player_is_invalid() {
 
     let failure = look_up_with("200 OK", "", ONE_VS_ONE, request).await;
 
-    assert_eq!(failure, Err(LookupFailure::InvalidAnswer));
+    assert_eq!(failure, Err(ApiFailure::InvalidAnswer));
 }
 
 #[tokio::test]
@@ -403,7 +403,7 @@ async fn an_id_the_contract_refuses_sends_nothing() {
 
         let failure = client.look_up(request).await;
 
-        assert_eq!(failure, Err(LookupFailure::Rejected));
+        assert_eq!(failure, Err(ApiFailure::Rejected));
     }
 
     let connection = listener.accept();

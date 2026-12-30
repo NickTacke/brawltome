@@ -1,6 +1,7 @@
 //! BrawlTome desktop overlay library entrypoint.
 //! Tauri builder + plugin wiring + setup callback that wires the focused modules.
 
+pub mod api_failure;
 pub mod app_status;
 pub mod autostart;
 pub mod detection_source;

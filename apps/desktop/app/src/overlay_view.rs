@@ -3,7 +3,8 @@
 use brawltome_detection::{MatchSnapshot, MatchType, Player};
 use serde::Serialize;
 
-use crate::lobby_client::{LobbyAnswer, LobbyKind, LookupFailure};
+use crate::api_failure::ApiFailure;
+use crate::lobby_client::{LobbyAnswer, LobbyKind};
 use crate::post_match::PostMatchCard;
 use crate::valhallans::Valhallans;
 
@@ -267,14 +268,14 @@ pub fn remark_valhallans(view: &mut OverlayView, opponents: &LobbyOpponents) {
     }
 }
 
-pub fn failure_reason(failure: &LookupFailure) -> FailureReason {
+pub fn failure_reason(failure: &ApiFailure) -> FailureReason {
     match failure {
-        LookupFailure::UpdateRequired { .. } => FailureReason::UpdateRequired,
-        LookupFailure::RateLimited { .. } => FailureReason::RateLimited,
-        LookupFailure::Unavailable { .. } => FailureReason::Unavailable,
-        LookupFailure::Offline => FailureReason::Offline,
+        ApiFailure::UpdateRequired { .. } => FailureReason::UpdateRequired,
+        ApiFailure::RateLimited { .. } => FailureReason::RateLimited,
+        ApiFailure::Unavailable { .. } => FailureReason::Unavailable,
+        ApiFailure::Offline => FailureReason::Offline,
         // an answer we can't read is shown like a refused one: "Couldn't load"
-        LookupFailure::Rejected | LookupFailure::InvalidAnswer => FailureReason::Rejected,
+        ApiFailure::Rejected | ApiFailure::InvalidAnswer => FailureReason::Rejected,
     }
 }
 
