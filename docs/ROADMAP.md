@@ -9,7 +9,8 @@ replay analysis). Don't chase parity with other stat sites unless it serves one 
 ## Live since the last review
 
 - **Replays and matches (#116):** people upload replays, every match gets its own page, and `/matches` lists them.
-- **Windows app (#332):** `v0.2.0` is the first public release of the rebuilt app, with its own page at `/app`. See
+- **Windows app (#332):** `v0.2.0` was the first public release of the rebuilt app, with its own page at `/app`. Since
+  `v0.3.0` it needs a sign-in and uploads ranked and unranked matches by itself. See
   [operations/desktop-releases.md](operations/desktop-releases.md).
 - **Statistics (#244):** `/stats` shows the ladder, legend picks, busiest hours and climbers. Marked WIP. Season
   numbers are kept from Season 43 on.
@@ -34,7 +35,6 @@ replay analysis). Don't chase parity with other stat sites unless it serves one 
 
 | Issue | Notes |
 | --- | --- |
-| #116 Replay uploads from the desktop app | The main feature of 0.3.0. Until then uploading is only possible on the site and through the API |
 | #578 Match records from the overlay | Would turn the ranked results the overlay reads into match history |
 | #366 Postgres maintenance | Rebuilding the indexes took the database from 71 to 26 GB on 2026-11-03. Left: check how fast they grow back |
 
