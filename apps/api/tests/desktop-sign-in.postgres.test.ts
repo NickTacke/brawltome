@@ -97,7 +97,10 @@ describe.skipIf(!connectionString)('signing the app in, from the app to the site
     const { approveUrl, deviceSecret } = desktopLinkStartSchema.parse(await started.json())
     const code = new URL(approveUrl).searchParams.get('code')
 
-    await sendAsSite(sessionToken, '/account/desktop-link/approve', { method: 'POST', body: { code } })
+    const session = accountSessionSchema.parse(await (await sendAsSite(sessionToken, '/account')).json())
+    const accountId = session.status === 'signedIn' ? session.account.id : undefined
+
+    await sendAsSite(sessionToken, '/account/desktop-link/approve', { method: 'POST', body: { code, accountId } })
 
     const poll = await sendAsApp('/link/token', { method: 'POST', body: { deviceSecret } })
     const { token } = desktopLinkPollSchema.parse(await poll.json())
