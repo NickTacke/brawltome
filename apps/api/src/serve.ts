@@ -22,6 +22,7 @@ import {
 } from '@brawltome/player'
 import { createPostgresRefreshOperations } from '@brawltome/queue'
 import { readBoardPlaces, readPlayerBoardRanks, readValhallanEvidence, readValhallanList } from '@brawltome/ranking'
+import type { ReplaysDeps } from '@brawltome/replays'
 import {
   canUseReplays,
   createMatchArt,
@@ -44,6 +45,7 @@ import { secretsMatch } from './auth/secrets-match'
 import { verifyTurnstileResult } from './auth/turnstile'
 import { requestWithVerifiedClientIp } from './client-ip'
 import { createApiDatabase } from './database-pools'
+import { createDesktopReplays } from './desktop/desktop-replays'
 import { readMinimumDesktopVersion } from './desktop/desktop-version'
 import { createDesktopRefresher } from './desktop/request-refresh'
 import { linkRequestsPerMinute, tokenRequestsPerAddress, tokenRequestsPerMinute } from './desktop/sign-in-routes'
@@ -131,10 +133,19 @@ const replayArt = replayConfig.art
   ? { store: createS3ObjectStore(replayConfig.art.storage), hosts: replayConfig.art.hosts }
   : null
 
+const moduleLogger = createModuleLogger(telemetry.logger)
+
+// null without a bucket (local development), where there is nowhere to keep a replay
+const replaysDeps: ReplaysDeps | null = replayFiles && {
+  database,
+  objectStore: replayFiles,
+  artStore: replayArt?.store ?? null,
+  accounts,
+  logger: moduleLogger,
+}
+
 // about sixty matches' art packs
 const matchArtCacheBytes = 32 * 1024 * 1024
-
-const moduleLogger = createModuleLogger(telemetry.logger)
 
 const moduleRuntime: ApiRuntime = {
   database,
@@ -278,8 +289,8 @@ app.route(
     limiter: createVisitLimiter(requestsPerMinute, Date.now),
     desktopSignIn: createPostgresDesktopSignIn(database),
     siteOrigin: authConfig.webOrigin,
-    // without a bucket (local development) there is nowhere to upload to
-    canUpload: (accountId) => replayFiles !== null && canUseReplays(replaysConfig, accountId),
+    canUpload: (accountId) => replaysDeps !== null && canUseReplays(replaysConfig, accountId),
+    replays: replaysDeps && createDesktopReplays(replaysDeps, replaysConfig.operatorAccountIds),
     linkLimiter: createVisitLimiter(linkRequestsPerMinute, Date.now),
     tokenLimiter: createVisitLimiter(tokenRequestsPerMinute, Date.now),
     tokenAddressLimiter: createVisitLimiter(tokenRequestsPerAddress, Date.now),
@@ -289,16 +300,9 @@ app.route(
 
 app.route('/events', createRefreshEventRoutes(refreshEvents))
 
-// the replay worker on VM 106 claims parse jobs here; without a bucket (local development) there is nothing to serve
-if (replayFiles) {
-  const replayJobs = createReplayJobs({
-    database,
-    objectStore: replayFiles,
-    artStore: replayArt?.store ?? null,
-    accounts,
-    logger: moduleLogger,
-    readPatchNotes,
-  })
+// the replay worker on VM 106 claims parse jobs here
+if (replaysDeps) {
+  const replayJobs = createReplayJobs({ ...replaysDeps, readPatchNotes })
 
   app.route('/internal/replays', createReplayWorkerRoutes({ jobs: replayJobs, token: replayConfig.workerToken }))
 }

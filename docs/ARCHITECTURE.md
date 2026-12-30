@@ -181,6 +181,10 @@ until the player approved there. The app sends that token as `Authorization: Bea
 `/session/sign-out`, which answer `401` with `signed_out` once it no longer works. The token opens nothing outside
 `/desktop/v1`. [`desktop-sign-in`](../packages/modules/desktop-sign-in/README.md) has the rules.
 
+With that token the app also sends replays: `POST /replays` takes one file as its body, with its name and the time it was
+last changed in the query, and `GET /replays/{uploadId}` says where that upload stands. Both answer in one shape, and a
+refused file is a `200` with its `rejection`. `503` and `429` ask the app to come back, so it keeps the file.
+
 The API's own procedures live in `apps/api/src/orpc`: `status`, the bot's `discord.*`, the visitor's `refresh.*` and
 `views.player`, and `visits.*`. The refresh and view procedures call the request handlers in `apps/api/src`
 (`player-refresh-request.ts`, `clan-refresh-request.ts`, `profile-view-request.ts`). Everything else comes from the

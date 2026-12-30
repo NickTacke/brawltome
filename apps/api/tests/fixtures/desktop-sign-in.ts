@@ -51,6 +51,7 @@ export const idleSignIn = {
   desktopSignIn: fakeDesktopSignIn().desktopSignIn,
   siteOrigin: 'https://brawltome.app',
   canUpload: () => false,
+  replays: null,
   linkLimiter: { allow: () => true },
   tokenLimiter: { allow: () => true },
   tokenAddressLimiter: { allow: () => true },

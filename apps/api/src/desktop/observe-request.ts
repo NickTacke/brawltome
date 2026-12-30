@@ -4,14 +4,32 @@ import type { DesktopEnvironment } from './require-desktop-version'
 
 export type DesktopTelemetry = Pick<Telemetry, 'metrics' | 'logger'>
 
-type DesktopEndpoint = 'lobby' | 'valhallans' | 'link' | 'link_token' | 'session' | 'sign_out'
-type RequestOutcome = 'ok' | 'update_required' | 'rate_limited' | 'invalid' | 'signed_out' | 'failed'
+type DesktopEndpoint =
+  | 'lobby'
+  | 'valhallans'
+  | 'link'
+  | 'link_token'
+  | 'session'
+  | 'sign_out'
+  | 'replay'
+  | 'replay_status'
+type RequestOutcome =
+  | 'ok'
+  | 'update_required'
+  | 'rate_limited'
+  | 'invalid'
+  | 'signed_out'
+  | 'not_allowed'
+  | 'not_found'
+  | 'failed'
 
 const outcomesByStatus = new Map<number, RequestOutcome>([
   [200, 'ok'],
   [204, 'ok'],
   [400, 'invalid'],
   [401, 'signed_out'],
+  [403, 'not_allowed'],
+  [404, 'not_found'],
   [426, 'update_required'],
   [429, 'rate_limited'],
 ])
