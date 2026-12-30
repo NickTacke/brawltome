@@ -21,6 +21,7 @@ pub mod tray;
 mod tray_icon;
 pub mod updater;
 pub mod updater_artifact;
+pub mod uploads;
 pub mod valhallans;
 
 use std::sync::Arc;
@@ -31,14 +32,18 @@ use tauri::{AppHandle, Manager, RunEvent};
 use tauri_plugin_opener::OpenerExt;
 use tokio::sync::mpsc;
 
-use account::{AccountClient, AccountPorts};
+use account::{AccountClient, AccountHandle, AccountPorts};
 use autostart::was_autostarted;
 use lobby_client::LobbyClient;
 use overlay_window::{OverlayPosition, OverlayWindow};
 use session_runner::{LinkOpener, OverlaySurface, SessionHandle};
 use settings::SettingsStore;
+use uploads::{UploadClient, UploadPorts};
 
 const DEFAULT_API_URL: &str = "https://api.brawltome.app";
+
+/// in the user folder, where the game writes a replay of every online match
+const REPLAYS_FOLDER: &str = "BrawlhallaReplays";
 
 /// Build the log plugin with our standard config: rotating per-launch files
 /// in the platform log dir, plus stdout + webview targets in dev only.
@@ -95,6 +100,7 @@ pub fn run() {
             overlay_window::retry_lookup,
             settings::get_settings,
             settings::set_overlay_position,
+            settings::set_uploads_custom_rooms,
             autostart::set_starts_with_windows,
             main_window::get_app_status,
             main_window::close_main_window,
@@ -123,6 +129,7 @@ pub fn run() {
             }
 
             app.manage(settings);
+            start_uploads(app.handle())?;
             let session = app.state::<SessionHandle>().inner().clone();
             updater::spawn(app.handle(), session.clone());
             tray::install(app.handle(), session)?;
@@ -224,6 +231,39 @@ fn start_account(app: &AppHandle) -> Result<(), String> {
 
     account::forward_state(app, account.state());
     app.manage(account);
+
+    Ok(())
+}
+
+/// between matches only, for a player who is signed in
+fn start_uploads(app: &AppHandle) -> Result<(), String> {
+    let app_version = app.package_info().version.to_string();
+    let api = Arc::new(UploadClient::new(&api_url(), &app_version)?);
+    let home = app
+        .path()
+        .home_dir()
+        .map_err(|error| format!("find the replays folder: {error}"))?;
+    let data_directory = app
+        .path()
+        .app_local_data_dir()
+        .map_err(|error| format!("find the folder for the uploads list: {error}"))?;
+    let settings_app = app.clone();
+
+    let runtime = tauri::async_runtime::handle();
+    let _runtime_context = runtime.inner().enter();
+    uploads::spawn(UploadPorts {
+        api,
+        account: app.state::<AccountHandle>().inner().clone(),
+        app_status: app.state::<SessionHandle>().status(),
+        folder: home.join(REPLAYS_FOLDER),
+        queue_path: data_directory.join("uploads.json"),
+        uploads_custom_rooms: Arc::new(move || {
+            settings_app
+                .state::<SettingsStore>()
+                .get()
+                .uploads_custom_rooms
+        }),
+    });
 
     Ok(())
 }
