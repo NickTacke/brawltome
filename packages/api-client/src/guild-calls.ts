@@ -14,7 +14,7 @@ export type GuildsOptions = {
 export type GuildCalls = {
   /** a guild with its points, its places and all its members */
   getGuild(id: number): Promise<GuildAnswer>
-  /** the best guilds, in one of four orders */
+  /** the best guilds, in one of five orders */
   getGuilds(options?: GuildsOptions): Promise<GuildsAnswer>
 }
 

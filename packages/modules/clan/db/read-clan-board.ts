@@ -1,8 +1,10 @@
 import type { ClanBoardOrder } from '@brawltome/contracts'
 import type { Database, Queryable } from '@brawltome/foundation'
 import type { BoardFind } from '../domain/board-find'
+import { runningGuildWeek } from '../domain/guild-week'
 import { lastWeekPoints } from './last-week-points'
 import { newestBoardRanks } from './newest-board-ranks'
+import { thisWeekPoints } from './this-week-points'
 
 export type ClanBoardRow = {
   position: number
@@ -14,6 +16,7 @@ export type ClanBoardRow = {
   weekRank: number | null
   previousWeekRank: number | null
   lastWeekPoints: string | null
+  thisWeekPoints: string | null
   guildPoints: string | null
   lifetimeXp: string
   averageRating: number | null
@@ -36,9 +39,15 @@ type Fragment = ReturnType<Queryable>
 // a guild with fewer players on the ladder would lead the board with one good player
 const averageEloMinimumMembers = 10
 
-// the guilds an order ranks, each with its place. last week keeps the game's own ranks, with their gaps and ties
-function rankedClans(sql: Queryable, order: ClanBoardOrder): Fragment {
+// the guilds an order ranks, each with its place. last week keeps the game's own ranks, with their gaps and ties. now
+// says which week is this week, with only the guilds that have earned something in it
+function rankedClans(sql: Queryable, order: ClanBoardOrder, now: Date): Fragment {
   switch (order) {
+    case 'thisWeek':
+      return sql`
+        SELECT clan_id, rank() OVER (ORDER BY points DESC) AS place
+        FROM (${thisWeekPoints(sql, runningGuildWeek(now))}) AS this_week WHERE points > 0
+      `
     case 'lastWeek':
       return sql`SELECT clan_id, rank AS place FROM (${newestBoardRanks(sql)}) AS week`
     case 'allTime':
@@ -60,22 +69,23 @@ function rankedClans(sql: Queryable, order: ClanBoardOrder): Fragment {
 
 // position counts the rows, so a page can be cut where places have gaps or ties. a guild whose profile was never fetched
 // has no name to show yet
-function placedClans(sql: Queryable, order: ClanBoardOrder): Fragment {
+function placedClans(sql: Queryable, order: ClanBoardOrder, now: Date): Fragment {
   return sql`
     SELECT ranked.clan_id, ranked.place::integer AS place,
            (row_number() OVER (ORDER BY ranked.place, ranked.clan_id))::integer AS position
-    FROM (${rankedClans(sql, order)}) AS ranked
+    FROM (${rankedClans(sql, order, now)}) AS ranked
     JOIN clans.profiles USING (clan_id)
   `
 }
 
 // picked is a query for the rows to read: their clan_id, place and position, and the listing number they come back in.
 // a best player who has left the guild since it was rated isn't shown
-function readRows(sql: Queryable, picked: Fragment): Promise<ClanBoardRow[]> {
+function readRows(sql: Queryable, picked: Fragment, now: Date): Promise<ClanBoardRow[]> {
   return sql<ClanBoardRow[]>`
     WITH picked AS MATERIALIZED (${picked}),
     week AS (${newestBoardRanks(sql)}),
-    last_week AS (${lastWeekPoints(sql)})
+    last_week AS (${lastWeekPoints(sql)}),
+    this_week AS (${thisWeekPoints(sql, runningGuildWeek(now))})
     SELECT
       picked.position,
       picked.place,
@@ -86,6 +96,7 @@ function readRows(sql: Queryable, picked: Fragment): Promise<ClanBoardRow[]> {
       week.rank AS "weekRank",
       week.previous_rank AS "previousWeekRank",
       last_week.points::text AS "lastWeekPoints",
+      this_week.points::text AS "thisWeekPoints",
       clan.guild_points::text AS "guildPoints",
       clan.clan_lifetime_xp::text AS "lifetimeXp",
       rated.average_rating AS "averageRating",
@@ -107,6 +118,7 @@ function readRows(sql: Queryable, picked: Fragment): Promise<ClanBoardRow[]> {
     LEFT JOIN clans.roster_state AS roster USING (clan_id)
     LEFT JOIN week USING (clan_id)
     LEFT JOIN last_week USING (clan_id)
+    LEFT JOIN this_week USING (clan_id)
     LEFT JOIN clans.ratings AS rated USING (clan_id)
     LEFT JOIN clans.members AS top_player
       ON top_player.clan_id = clan.clan_id AND top_player.brawlhalla_id = rated.top_player_id
@@ -114,39 +126,47 @@ function readRows(sql: Queryable, picked: Fragment): Promise<ClanBoardRow[]> {
   `
 }
 
-type PageInput = { order: ClanBoardOrder; page: number; pageSize: number }
+type PageInput = { order: ClanBoardOrder; page: number; pageSize: number; now: Date }
 
 // the total and the page come from one snapshot
-export async function readClanBoardPage(database: Database, { order, page, pageSize }: PageInput) {
+export async function readClanBoardPage(database: Database, { order, page, pageSize, now }: PageInput) {
   return database.sql.begin('isolation level repeatable read read only', async (transaction) => {
     const [total] = await transaction<Array<{ totalRows: number }>>`
-      SELECT count(*)::integer AS "totalRows" FROM (${placedClans(transaction, order)}) AS placed
+      SELECT count(*)::integer AS "totalRows" FROM (${placedClans(transaction, order, now)}) AS placed
     `
 
     const rows = await readRows(
       transaction,
       transaction`
-        SELECT clan_id, place, position, position AS listing FROM (${placedClans(transaction, order)}) AS placed
+        SELECT clan_id, place, position, position AS listing FROM (${placedClans(transaction, order, now)}) AS placed
         ORDER BY position LIMIT ${pageSize} OFFSET ${(page - 1) * pageSize}
       `,
+      now,
     )
 
     return { totalRows: total?.totalRows ?? 0, rows: [...rows] }
   })
 }
 
-export type ClanPlaces = { allTime: number | null; xp: number | null; averageElo: number | null }
+export type ClanPlaces = {
+  thisWeek: number | null
+  allTime: number | null
+  xp: number | null
+  averageElo: number | null
+}
 
 // one guild as its row on a board shows it, with its place in the orders of our own. null when its profile was never
 // fetched
 export async function readClanOnBoards(
   database: Database,
   clanId: number,
+  now: Date,
 ): Promise<{ row: ClanBoardRow; places: ClanPlaces } | null> {
   return database.sql.begin('isolation level repeatable read read only', async (transaction) => {
     const [row] = await readRows(
       transaction,
       transaction`SELECT ${clanId}::integer AS clan_id, 0 AS place, 0 AS position, 0 AS listing`,
+      now,
     )
 
     if (!row) {
@@ -154,25 +174,29 @@ export async function readClanOnBoards(
     }
 
     const placeIn = (order: ClanBoardOrder) => transaction`
-      (SELECT place::integer FROM (${rankedClans(transaction, order)}) AS ranked WHERE clan_id = ${clanId})
+      (SELECT place::integer FROM (${rankedClans(transaction, order, now)}) AS ranked WHERE clan_id = ${clanId})
     `
 
-    const [places = { allTime: null, xp: null, averageElo: null }] = await transaction<ClanPlaces[]>`
-      SELECT ${placeIn('allTime')} AS "allTime", ${placeIn('xp')} AS xp, ${placeIn('averageElo')} AS "averageElo"
+    const [places = { thisWeek: null, allTime: null, xp: null, averageElo: null }] = await transaction<ClanPlaces[]>`
+      SELECT ${placeIn('thisWeek')} AS "thisWeek", ${placeIn('allTime')} AS "allTime", ${placeIn('xp')} AS xp,
+             ${placeIn('averageElo')} AS "averageElo"
     `
 
     return { row, places }
   })
 }
 
-type FindInput = { order: ClanBoardOrder; find: BoardFind; limit: number }
+type FindInput = { order: ClanBoardOrder; find: BoardFind; limit: number; now: Date }
 
 // the guild at the asked place first, then names from the top of the board down. a place nobody has gives the next one
-export async function findOnClanBoard({ sql }: Database, { order, find, limit }: FindInput): Promise<ClanBoardRow[]> {
+export async function findOnClanBoard(
+  { sql }: Database,
+  { order, find, limit, now }: FindInput,
+): Promise<ClanBoardRow[]> {
   const rows = await readRows(
     sql,
     sql`
-      WITH placed AS MATERIALIZED (${placedClans(sql, order)}),
+      WITH placed AS MATERIALIZED (${placedClans(sql, order, now)}),
       asked AS (SELECT min(place) AS place FROM placed WHERE place >= ${find.place}::integer)
       SELECT placed.clan_id, placed.place, placed.position,
              row_number() OVER (
@@ -185,6 +209,7 @@ export async function findOnClanBoard({ sql }: Database, { order, find, limit }:
       ORDER BY listing
       LIMIT ${limit}
     `,
+    now,
   )
 
   return [...rows]

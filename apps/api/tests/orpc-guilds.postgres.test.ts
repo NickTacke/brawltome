@@ -220,6 +220,7 @@ describe.skipIf(!connectionString)('the public guild reads', () => {
       guildPoints: 500,
       lifetimeXp: 30,
       lastWeek: { rank: 4, previousRank: 2, guildPoints: 40 },
+      thisWeek: { guildPoints: null },
       oneVsOne: {
         averageRating: 1700,
         ratedMembers: 10,
@@ -237,7 +238,7 @@ describe.skipIf(!connectionString)('the public guild reads', () => {
       tags: ['2v2'],
       discordInvite: 'https://discord.gg/horns',
       isRecruiting: true,
-      places: { allTime: 1, xp: 1, averageElo: 1 },
+      places: { thisWeek: null, allTime: 1, xp: 1, averageElo: 1 },
       members: [
         { brawlhallaId: 1, name: 'Ada Main', role: 'Leader', joinedAt, xp: 900, guildPoints: 80 },
         { brawlhallaId: 2, name: 'Jörmungandr', role: null, joinedAt: null, xp: 5, guildPoints: null },
@@ -254,7 +255,7 @@ describe.skipIf(!connectionString)('the public guild reads', () => {
       message: null,
       tags: [],
       discordInvite: null,
-      places: { allTime: 1, xp: 2, averageElo: null },
+      places: { thisWeek: null, allTime: 1, xp: 2, averageElo: null },
       members: [],
       membersSeenAt: null,
     })
@@ -263,7 +264,7 @@ describe.skipIf(!connectionString)('the public guild reads', () => {
       guildPoints: null,
       lastWeek: { rank: null, previousRank: null, guildPoints: null },
       oneVsOne: { averageRating: null, ratedMembers: 0, bestPlayer: null },
-      places: { allTime: null, xp: 3, averageElo: null },
+      places: { thisWeek: null, allTime: null, xp: 3, averageElo: null },
     })
   })
 
@@ -313,7 +314,7 @@ describe.skipIf(!connectionString)('the public guild reads', () => {
   })
 
   test.each([
-    ['?order=name', 400, 'INVALID_REQUEST', 'order has to be one of lastWeek, allTime, xp, averageElo'],
+    ['?order=name', 400, 'INVALID_REQUEST', 'order has to be one of thisWeek, lastWeek, allTime, xp, averageElo'],
     ['?page=0', 400, 'INVALID_REQUEST', 'page has to be a whole number from 1 to 10000'],
     ['?perPage=101', 400, 'INVALID_REQUEST', 'perPage has to be a whole number from 1 to 100'],
     ['/horns', 400, 'INVALID_REQUEST', 'id has to be a guild id, like 1083041'],

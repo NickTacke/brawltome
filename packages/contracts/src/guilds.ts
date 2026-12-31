@@ -5,7 +5,7 @@ import { z } from './zod'
 
 // what the public api says about guilds. like in players.ts a field is only ever added, so no answer is strict
 
-export const clanBoardOrderSchema = z.enum(['lastWeek', 'allTime', 'xp', 'averageElo'])
+export const clanBoardOrderSchema = z.enum(['thisWeek', 'lastWeek', 'allTime', 'xp', 'averageElo'])
 
 export const maxGuildsPerPage = 100
 export const lastGuildsPage = 10_000
@@ -36,6 +36,13 @@ const guildSchema = z.object({
         ),
     })
     .describe("The game's own weekly ranking of 2,000 guilds, for the last week that ended"),
+  thisWeek: z
+    .object({
+      guildPoints: pointsSchema
+        .nullable()
+        .describe('Earned so far. Null until we have seen the guild this week, and without a count from its start'),
+    })
+    .describe('The guild week being played, which starts on Thursday at 09:00 UTC'),
   oneVsOne: z
     .object({
       averageRating: z.int().nullable().describe('Null without rated members'),
@@ -77,6 +84,7 @@ const guildDetailSchema = guildSchema.extend({
   isRecruiting: z.boolean().nullable(),
   places: z
     .object({
+      thisWeek: placeSchema.nullable().describe('Null until it has earned points this week'),
       allTime: placeSchema.nullable(),
       xp: placeSchema.nullable(),
       averageElo: placeSchema.nullable().describe('Null with fewer than 10 rated members'),

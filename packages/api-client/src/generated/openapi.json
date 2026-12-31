@@ -18,7 +18,7 @@
     {
       "name": "guilds",
       "x-displayName": "Guilds",
-      "description": "The guild rankings, and every guild in them with its members.\n\n## Orders\n\n- `lastWeek`: the game's own ranking of the last week that ended, its best 2,000. A few are left out\n  until we have seen their profile.\n- `allTime`: guild points earned in all.\n- `xp`: lifetime XP.\n- `averageElo`: the average 1v1 Elo of the members on this season's ladder, for guilds with at least 10 of them.\n\nA guild week starts on Thursday at 09:00 UTC. The game ranks the week before on Wednesday, around 10:15 UTC, and a\nguild's points of that week follow once we have counted them, the guilds the game ranks first, all within a day.\nUntil then they are null.\n\n## How fresh it is\n\nWe look at the guilds at the top about every 12 hours, and at their members once a day. For the others we get the\npoints and XP once a week, and the members only when somebody opens the guild on BrawlTome. `seenAt` and\n`membersSeenAt` say when that was. The ratings of the members we know are at most an hour behind the ladder. For\nthe Elo of each member, send their ids to [Players](/docs/reference/players), 100 at a time."
+      "description": "The guild rankings, and every guild in them with its members.\n\n## Orders\n\n- `thisWeek`: guild points earned so far in the week being played. A guild joins once it has earned some.\n- `lastWeek`: the game's own ranking of the last week that ended, its best 2,000. A few are left out\n  until we have seen their profile.\n- `allTime`: guild points earned in all.\n- `xp`: lifetime XP.\n- `averageElo`: the average 1v1 Elo of the members on this season's ladder, for guilds with at least 10 of them.\n\nA guild week starts on Thursday at 09:00 UTC. The game ranks the week before on Wednesday, around 10:15 UTC, and a\nguild's points of that week follow once we have counted them, the guilds the game ranks first, all within a day.\nUntil then they are null. Points stand still from that Wednesday at 09:00 UTC, so `thisWeek` keeps the final\nstandings until the new week starts. Then it is empty, and fills up again within a few hours.\n\n## How fresh it is\n\nWe look at the guilds at the top about every 3 hours, and at their members once a day. For the others we get the\npoints and XP once a day, and the members only when somebody opens the guild on BrawlTome. `seenAt` and\n`membersSeenAt` say when that was. The ratings of the members we know are at most an hour behind the ladder. For\nthe Elo of each member, send their ids to [Players](/docs/reference/players), 100 at a time."
     },
     {
       "name": "legends",
@@ -2994,6 +2994,27 @@
                           ],
                           "description": "The game's own weekly ranking of 2,000 guilds, for the last week that ended"
                         },
+                        "thisWeek": {
+                          "type": "object",
+                          "properties": {
+                            "guildPoints": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "minimum": 0
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "description": "Earned so far. Null until we have seen the guild this week, and without a count from its start"
+                            }
+                          },
+                          "required": [
+                            "guildPoints"
+                          ],
+                          "description": "The guild week being played, which starts on Thursday at 09:00 UTC"
+                        },
                         "oneVsOne": {
                           "type": "object",
                           "properties": {
@@ -3187,6 +3208,18 @@
                         "places": {
                           "type": "object",
                           "properties": {
+                            "thisWeek": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "exclusiveMinimum": 0
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "description": "Null until it has earned points this week"
+                            },
                             "allTime": {
                               "anyOf": [
                                 {
@@ -3223,6 +3256,7 @@
                             }
                           },
                           "required": [
+                            "thisWeek",
                             "allTime",
                             "xp",
                             "averageElo"
@@ -3311,6 +3345,7 @@
                         "guildPoints",
                         "lifetimeXp",
                         "lastWeek",
+                        "thisWeek",
                         "oneVsOne",
                         "seenAt",
                         "membersSeenAt",
@@ -3630,6 +3665,7 @@
             "in": "query",
             "schema": {
               "enum": [
+                "thisWeek",
                 "lastWeek",
                 "allTime",
                 "xp",
@@ -3673,6 +3709,7 @@
                   "properties": {
                     "order": {
                       "enum": [
+                        "thisWeek",
                         "lastWeek",
                         "allTime",
                         "xp",
@@ -3800,6 +3837,27 @@
                                   "guildPoints"
                                 ],
                                 "description": "The game's own weekly ranking of 2,000 guilds, for the last week that ended"
+                              },
+                              "thisWeek": {
+                                "type": "object",
+                                "properties": {
+                                  "guildPoints": {
+                                    "anyOf": [
+                                      {
+                                        "type": "number",
+                                        "minimum": 0
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ],
+                                    "description": "Earned so far. Null until we have seen the guild this week, and without a count from its start"
+                                  }
+                                },
+                                "required": [
+                                  "guildPoints"
+                                ],
+                                "description": "The guild week being played, which starts on Thursday at 09:00 UTC"
                               },
                               "oneVsOne": {
                                 "type": "object",
@@ -3958,6 +4016,7 @@
                               "guildPoints",
                               "lifetimeXp",
                               "lastWeek",
+                              "thisWeek",
                               "oneVsOne",
                               "seenAt",
                               "membersSeenAt"
