@@ -3,6 +3,7 @@ import { defineJob, JobLeaseLostError } from '@brawltome/queue'
 import type { DueClan } from '../db/list-due-leaderboard-clans'
 import { listDueLeaderboardClans } from '../db/list-due-leaderboard-clans'
 import { listDueQuietClanIds } from '../db/list-due-quiet-clans'
+import { areGuildPointsPaused } from '../domain/guild-week'
 import type { ClanRefreshSection } from '../domain/refresh-section'
 import { isRateLimited } from '../domain/source-failure'
 import type { ClanLeaderboardPayload } from './clan-leaderboard-contracts'
@@ -29,6 +30,9 @@ const hourMs = 60 * 60 * 1000
 
 // the points of this week are at most this far behind for a guild on the rankings
 const profileStaleMs = 3 * hourMs
+
+// while points stand still the weekly snapshot needs the time, and it reads every guild anyway
+const pausedProfileStaleMs = 12 * hourMs
 
 // often enough to notice a quiet guild that starts playing
 const quietProfileStaleMs = 24 * hourMs
@@ -69,9 +73,12 @@ type RefreshRun = {
   failedAtMs: Map<ClanRefreshSection, number>
 }
 
-// the guilds on the rankings first, then the others in what is left of the run
+// the guilds on the rankings first, then the others in what is left of the run. a quiet one that failed rests for a day,
+// the time in which a healthy one is read once
 async function listDueClans({ database, now }: ClanLeaderboardRefreshJobDependencies): Promise<DueClan[]> {
-  const nowMs = now().getTime()
+  const at = now()
+  const nowMs = at.getTime()
+  const arePointsPaused = areGuildPointsPaused(at)
 
   const restRules = {
     restedBefore: new Date(nowMs - restAfterCheckMs),
@@ -82,15 +89,22 @@ async function listDueClans({ database, now }: ClanLeaderboardRefreshJobDependen
 
   const rankedClans = await listDueLeaderboardClans(database, {
     ...restRules,
-    profileStaleBefore: new Date(nowMs - profileStaleMs),
+    profileStaleBefore: new Date(nowMs - (arePointsPaused ? pausedProfileStaleMs : profileStaleMs)),
     rosterStaleBefore: new Date(nowMs - rosterStaleMs),
     allTimeClans: allTimeLeaderboardGuilds,
     limit: clanLeaderboardRefreshGuilds,
   })
 
+  if (arePointsPaused) {
+    return rankedClans
+  }
+
+  const quietStaleBefore = new Date(nowMs - quietProfileStaleMs)
+
   const quietClanIds = await listDueQuietClanIds(database, {
     ...restRules,
-    profileStaleBefore: new Date(nowMs - quietProfileStaleMs),
+    restedBefore: quietStaleBefore,
+    profileStaleBefore: quietStaleBefore,
     answeredAfter: new Date(nowMs - quietAnsweredMs),
     exceptClanIds: rankedClans.map(({ clanId }) => clanId),
     limit: clanLeaderboardRefreshGuilds - rankedClans.length,

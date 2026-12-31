@@ -527,6 +527,7 @@ describe('clan leaderboard refresh job', () => {
   })
 
   test('takes the profile of a guild outside the rankings once a day, after those on them', async () => {
+    // noon is on a Tuesday, two days later the new guild week has started
     const lastRanked = allTimeLeaderboardGuilds
     const quiet = lastRanked + 1
     const gone = lastRanked + 2
@@ -540,7 +541,7 @@ describe('clan leaderboard refresh job', () => {
 
     await database.sql`
       INSERT INTO clans.roster_state (clan_id, checked_at, check_provenance, last_success_at, last_success_provenance)
-      SELECT id, ${hoursAfterNoon(26)}::timestamptz, '{}', ${hoursAfterNoon(26)}::timestamptz, '{}'
+      SELECT id, ${hoursAfterNoon(74)}::timestamptz, '{}', ${hoursAfterNoon(74)}::timestamptz, '{}'
       FROM generate_series(1, ${lastRanked}::int) id
     `
 
@@ -550,20 +551,34 @@ describe('clan leaderboard refresh job', () => {
       FROM clans.clans
       CROSS JOIN LATERAL (
         SELECT CASE clan_id
-          WHEN ${lastRanked} THEN ${hoursAfterNoon(22)}::timestamptz
-          WHEN ${quiet} THEN ${noon}::timestamptz
-          WHEN ${gone} THEN ${hoursAfterNoon(-9 * 24)}::timestamptz
-          ELSE ${hoursAfterNoon(26)}::timestamptz
+          WHEN ${lastRanked} THEN ${hoursAfterNoon(70)}::timestamptz
+          WHEN ${quiet} THEN ${hoursAfterNoon(48)}::timestamptz
+          WHEN ${gone} THEN ${hoursAfterNoon(-7 * 24)}::timestamptz
+          ELSE ${hoursAfterNoon(74)}::timestamptz
         END AS seen_at
       ) AS state
     `
 
-    expect((await refresh(undefined, hoursAfterNoon(23))).calls).toEqual([])
+    expect((await refresh(undefined, hoursAfterNoon(71))).calls).toEqual([])
 
-    expect((await refresh(undefined, hoursAfterNoon(26.5))).calls).toEqual([
+    expect((await refresh(() => 'missing', hoursAfterNoon(74.5))).calls).toEqual([
+      `profile ${lastRanked}`,
       `profile ${lastRanked}`,
       `profile ${quiet}`,
+      `profile ${quiet}`,
     ])
+
+    // the quiet one rests for a day after a failure, the ranked one for an hour
+    expect((await refresh(undefined, hoursAfterNoon(76))).calls).toEqual([`profile ${lastRanked}`])
+  })
+
+  test('leaves the time to the weekly count while points stand still', async () => {
+    await saveGuilds([10])
+    await refresh(undefined, hoursAfterNoon(20))
+
+    // wednesday at 13:00 and 21:00 UTC
+    expect((await refresh(undefined, hoursAfterNoon(25))).calls).toEqual([])
+    expect((await refresh(undefined, hoursAfterNoon(33))).calls).toEqual(['profile 10'])
   })
 
   test('lets a guild that failed rest for an hour and puts it behind the ones not checked yet', async () => {

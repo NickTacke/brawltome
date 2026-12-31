@@ -4,7 +4,7 @@ import { foundGuildsSchema } from '@brawltome/contracts'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
 import { findGuilds } from '../api/find-guilds'
-import { readClanBoardPage } from '../db/read-clan-board'
+import { readClanBoardPage, readClanOnBoards } from '../db/read-clan-board'
 import { saveClanRatings } from '../db/save-clan-ratings'
 import { saveLeaderboard } from '../db/save-leaderboard'
 import type { MemberRating } from '../domain/clan-ratings'
@@ -374,6 +374,7 @@ describe('readClanBoardPage', () => {
       ]
 
       expect(await thisWeek()).toEqual(standings)
+      expect((await readClanOnBoards(database, quiet.clanId, later))?.places.thisWeek).toBe(2)
       expect(await thisWeek(new Date('2027-01-07T08:59:00.000Z'))).toEqual(standings)
       expect(await thisWeek(new Date('2027-01-07T09:00:00.000Z'))).toEqual([])
     })

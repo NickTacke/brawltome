@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { guildWeekStarting, rankedWeekEnding, runningGuildWeek } from '../domain/guild-week'
+import { areGuildPointsPaused, guildWeekStarting, rankedWeekEnding, runningGuildWeek } from '../domain/guild-week'
 
 describe('guildWeekStarting', () => {
   test.each([
@@ -19,6 +19,17 @@ describe('runningGuildWeek', () => {
     ['2027-01-06T23:00:00.000Z', '2026-12-31'],
   ])('at %s the week of %s is being played', (at, weekStarting) => {
     expect(runningGuildWeek(new Date(at))).toBe(weekStarting)
+  })
+})
+
+describe('areGuildPointsPaused', () => {
+  test.each([
+    ['2026-12-30T08:59:59.000Z', false],
+    ['2026-12-30T09:00:00.000Z', true],
+    ['2026-12-31T08:59:59.000Z', true],
+    ['2026-12-31T09:00:00.000Z', false],
+  ])('at %s: %p', (at, isPaused) => {
+    expect(areGuildPointsPaused(new Date(at))).toBe(isPaused)
   })
 })
 

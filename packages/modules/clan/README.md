@@ -136,7 +136,8 @@ Two jobs keep the guilds at the top of the game's weekly ranking stored, whether
   or whose roster is older than a day, the longest unchecked first. It covers the newest board and the top 500 of all time
   by points and by lifetime xp, since a big guild can be too quiet for the weekly ranking. In what is left of the 200 it
   takes the profiles of all other guilds once a day, so one that starts playing shows up in this week. A quiet guild that
-  hasn't answered for 8 days is left to the weekly snapshot. The job publishes the way a refresh
+  hasn't answered for 8 days is left to the weekly snapshot. From Wednesday to Thursday at 09:00 UTC, while points stand
+  still, it leaves the time to the weekly snapshot: ranked profiles only every 12 hours and no quiet ones. The job publishes the way a refresh
   does. A section that was just checked rests for an hour, also when the check failed. Three guilds in a row with no
   answer at all end the run, since V1 is down then. A run of four and a half minutes starts no new guild. V1's cache keeps
   an error for about 10 s and gives it to every guild asked for on the same page, so one guild that is gone fails the
@@ -154,8 +155,8 @@ A rate limit ends either run too, and pauses V1 for every caller as any 429 does
 ## Weekly snapshot
 
 The `clan-weekly-snapshot` job runs once a week in the maintenance work class. It fetches every stored clan's guild
-stats from V1 with a pause between calls, first the clans on the newest `leaderboard_ranks` by rank, then the others by
-id. It does two things with each answer:
+stats from V1 with a pause between calls, first the clans on the newest `leaderboard_ranks` by rank, also those whose
+profile was never fetched, then the others with a profile by id. It does two things with each answer:
 
 1. publishes the profile the same way a refresh does, so guild points and lifetime xp stay fresh for every clan
 2. saves the clan's guild points in `weekly_snapshots`, under the Thursday of the week they open, with the rank V1
@@ -163,7 +164,7 @@ id. It does two things with each answer:
 
 The game's guild week starts on Thursday at 09:00 UTC, and for the 24 hours before that nobody earns guild points. This
 was measured on 23 and 24 December 2026: 2,188 guilds read during that day, most of them twice, and none had changed. So
-the job comes due on Wednesday at 10:30 UTC. It takes about nine hours and finishes before the new week. Counts before
+the job comes due on Wednesday at 10:30 UTC. It takes about eleven hours and finishes before the new week. Counts before
 30 December 2026 ran on Thursday and hold some points of the week they open.
 
 Both writes carry `trigger: 'weekly-snapshot'` in their provenance, so they can be told apart from a refresh. They
