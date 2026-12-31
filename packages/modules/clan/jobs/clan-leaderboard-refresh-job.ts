@@ -2,6 +2,8 @@ import type { AttemptOutcome, JobDefinition, JobTools, Lease, SourceAdmitter } f
 import { defineJob, JobLeaseLostError } from '@brawltome/queue'
 import type { DueClan } from '../db/list-due-leaderboard-clans'
 import { listDueLeaderboardClans } from '../db/list-due-leaderboard-clans'
+import { listDueQuietClanIds } from '../db/list-due-quiet-clans'
+import { areGuildPointsPaused } from '../domain/guild-week'
 import type { ClanRefreshSection } from '../domain/refresh-section'
 import { isRateLimited } from '../domain/source-failure'
 import type { ClanLeaderboardPayload } from './clan-leaderboard-contracts'
@@ -12,8 +14,9 @@ import { rateClans } from './rate-clans'
 import type { ClanRefreshResult, ClanSectionStore, ClanSource } from './refresh-clan'
 import { processRefreshClanSection } from './refresh-clan'
 
-// the 2,400 or so guilds on the rankings need about 17 a run on average, but those refreshed together come due
-// together, and a new week brings hundreds of unknown ones: a full run takes about four minutes and 22% of the calls V1 allows
+// the 2,400 or so guilds on the rankings need about 70 a run on average and the 5,000 others about 17, but those refreshed
+// together come due together, and a new week brings hundreds of unknown ones: a full run takes about four minutes and
+// 22% of the calls V1 allows
 export const clanLeaderboardRefreshGuilds = 200
 export const clanLeaderboardRefreshIntervalMs = 5 * 60 * 1000
 
@@ -24,7 +27,15 @@ export const clanLeaderboardRefreshLimitMs = 4.5 * 60 * 1000
 export const allTimeLeaderboardGuilds = 500
 
 const hourMs = 60 * 60 * 1000
-const profileStaleMs = 12 * hourMs
+
+// the points of this week are at most this far behind for a guild on the rankings
+const profileStaleMs = 3 * hourMs
+
+// while points stand still the weekly snapshot needs the time, and it reads every guild anyway
+const pausedProfileStaleMs = 12 * hourMs
+
+// often enough to notice a quiet guild that starts playing
+const quietProfileStaleMs = 24 * hourMs
 const rosterStaleMs = 24 * hourMs
 const restAfterCheckMs = hourMs
 
@@ -33,6 +44,9 @@ const restAfterCheckMs = hourMs
 const brokenAfterMs = 48 * hourMs
 const brokenRestMs = 24 * hourMs
 const unansweredRestMs = 4 * hourMs
+
+// the weekly snapshot asks every guild once a week, so a quiet one that is gone is out of here a week later
+const quietAnsweredMs = 8 * 24 * hourMs
 
 const guildDelayMs = 250
 
@@ -59,19 +73,44 @@ type RefreshRun = {
   failedAtMs: Map<ClanRefreshSection, number>
 }
 
-function listDueClans({ database, now }: ClanLeaderboardRefreshJobDependencies): Promise<DueClan[]> {
-  const nowMs = now().getTime()
+// the guilds on the rankings first, then the others in what is left of the run. a quiet one that failed rests for a day,
+// the time in which a healthy one is read once
+async function listDueClans({ database, now }: ClanLeaderboardRefreshJobDependencies): Promise<DueClan[]> {
+  const at = now()
+  const nowMs = at.getTime()
+  const arePointsPaused = areGuildPointsPaused(at)
 
-  return listDueLeaderboardClans(database, {
-    profileStaleBefore: new Date(nowMs - profileStaleMs),
-    rosterStaleBefore: new Date(nowMs - rosterStaleMs),
+  const restRules = {
     restedBefore: new Date(nowMs - restAfterCheckMs),
     brokenBefore: new Date(nowMs - brokenAfterMs),
     brokenRestedBefore: new Date(nowMs - brokenRestMs),
     unansweredRestedBefore: new Date(nowMs - unansweredRestMs),
+  }
+
+  const rankedClans = await listDueLeaderboardClans(database, {
+    ...restRules,
+    profileStaleBefore: new Date(nowMs - (arePointsPaused ? pausedProfileStaleMs : profileStaleMs)),
+    rosterStaleBefore: new Date(nowMs - rosterStaleMs),
     allTimeClans: allTimeLeaderboardGuilds,
     limit: clanLeaderboardRefreshGuilds,
   })
+
+  if (arePointsPaused) {
+    return rankedClans
+  }
+
+  const quietStaleBefore = new Date(nowMs - quietProfileStaleMs)
+
+  const quietClanIds = await listDueQuietClanIds(database, {
+    ...restRules,
+    restedBefore: quietStaleBefore,
+    profileStaleBefore: quietStaleBefore,
+    answeredAfter: new Date(nowMs - quietAnsweredMs),
+    exceptClanIds: rankedClans.map(({ clanId }) => clanId),
+    limit: clanLeaderboardRefreshGuilds - rankedClans.length,
+  })
+
+  return [...rankedClans, ...quietClanIds.map((clanId): DueClan => ({ clanId, sections: ['profile'] }))]
 }
 
 function isOutOfTime({ dependencies, endsAtMs }: RefreshRun): boolean {

@@ -117,11 +117,11 @@ async function storeWeeklySnapshots(
 }
 
 async function placesOf(clanId: number) {
-  return (await readClanOnBoards(database, clanId))?.places
+  return (await readClanOnBoards(database, clanId, new Date()))?.places
 }
 
 async function lastWeekOf(clanId: number, target: TestDatabase = database) {
-  return (await readClanOnBoards(target, clanId))?.row.lastWeekPoints
+  return (await readClanOnBoards(target, clanId, new Date()))?.row.lastWeekPoints
 }
 
 beforeAll(async () => {
@@ -162,12 +162,12 @@ describe('the places of a guild', () => {
   })
 
   test('are null for points a guild does not have', async () => {
-    expect(await placesOf(haze.clanId)).toEqual({ allTime: null, xp: 4, averageElo: null })
+    expect(await placesOf(haze.clanId)).toEqual({ thisWeek: null, allTime: null, xp: 4, averageElo: null })
   })
 
   test('are not there for an unknown guild, or one whose profile was never fetched', async () => {
-    expect(await readClanOnBoards(database, unknownClanId)).toBeNull()
-    expect(await readClanOnBoards(database, identityOnlyClanId)).toBeNull()
+    expect(await readClanOnBoards(database, unknownClanId, new Date())).toBeNull()
+    expect(await readClanOnBoards(database, identityOnlyClanId, new Date())).toBeNull()
   })
 })
 

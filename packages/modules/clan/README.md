@@ -92,7 +92,7 @@ docs](https://api.brawltome.app/docs/reference/guilds): they take a key, or the 
 the same rows as `clan.findOnBoard`, so a guild has the same place on both, and they never fetch or refresh anything.
 The site reads its guild pages and rankings from them.
 
-`clan.guilds` ranks by `lastWeek`, `allTime`, `xp` or `averageElo`. Last week shows the newest `leaderboard_ranks` as they
+`clan.guilds` ranks by `thisWeek`, `lastWeek`, `allTime`, `xp` or `averageElo`. Last week shows the newest `leaderboard_ranks` as they
 are, with the game's gaps and ties. All-time ranks every stored clan that has guild points, xp all of them, and average
 elo those with at least 10 members on this season's ladder. A clan whose profile was never fetched has no name yet, so
 it is left out. The points of last week always belong to the week the board ranks. Each guild gets them once the weekly
@@ -132,9 +132,12 @@ Two jobs keep the guilds at the top of the game's weekly ranking stored, whether
   saved, since the week turned over halfway. A guild's `previous_rank` comes from the newest of the 8 days before on
   which most ranks differ: the last board of the week before. It is null for a guild that wasn't on that board, and for
   all of them when that board is missing or older. After an outage of nearly a week it can be from two weeks back
-- `clan-leaderboard-refresh` runs every five minutes and refreshes up to 200 guilds whose profile is older than 12 hours
+- `clan-leaderboard-refresh` runs every five minutes and refreshes up to 200 guilds whose profile is older than 3 hours
   or whose roster is older than a day, the longest unchecked first. It covers the newest board and the top 500 of all time
-  by points and by lifetime xp, since a big guild can be too quiet for the weekly ranking. It publishes the way a refresh
+  by points and by lifetime xp, since a big guild can be too quiet for the weekly ranking. In what is left of the 200 it
+  takes the profiles of all other guilds once a day, so one that starts playing shows up in this week. A quiet guild that
+  hasn't answered for 8 days is left to the weekly snapshot. From Wednesday to Thursday at 09:00 UTC, while points stand
+  still, it leaves the time to the weekly snapshot: ranked profiles only every 12 hours and no quiet ones. The job publishes the way a refresh
   does. A section that was just checked rests for an hour, also when the check failed. Three guilds in a row with no
   answer at all end the run, since V1 is down then. A run of four and a half minutes starts no new guild. V1's cache keeps
   an error for about 10 s and gives it to every guild asked for on the same page, so one guild that is gone fails the
@@ -152,8 +155,8 @@ A rate limit ends either run too, and pauses V1 for every caller as any 429 does
 ## Weekly snapshot
 
 The `clan-weekly-snapshot` job runs once a week in the maintenance work class. It fetches every stored clan's guild
-stats from V1 with a pause between calls, first the clans on the newest `leaderboard_ranks` by rank, then the others by
-id. It does two things with each answer:
+stats from V1 with a pause between calls, first the clans on the newest `leaderboard_ranks` by rank, also those whose
+profile was never fetched, then the others with a profile by id. It does two things with each answer:
 
 1. publishes the profile the same way a refresh does, so guild points and lifetime xp stay fresh for every clan
 2. saves the clan's guild points in `weekly_snapshots`, under the Thursday of the week they open, with the rank V1
@@ -161,7 +164,7 @@ id. It does two things with each answer:
 
 The game's guild week starts on Thursday at 09:00 UTC, and for the 24 hours before that nobody earns guild points. This
 was measured on 23 and 24 December 2026: 2,188 guilds read during that day, most of them twice, and none had changed. So
-the job comes due on Wednesday at 10:30 UTC. It takes about nine hours and finishes before the new week. Counts before
+the job comes due on Wednesday at 10:30 UTC. It takes about eleven hours and finishes before the new week. Counts before
 30 December 2026 ran on Thursday and hold some points of the week they open.
 
 Both writes carry `trigger: 'weekly-snapshot'` in their provenance, so they can be told apart from a refresh. They
@@ -196,3 +199,8 @@ Last week is a clan's points in the snapshot of that Thursday minus those of the
 completed. A clan whose points went down gets no figure, since that isn't a week of earned points, and neither does one
 counted once the next week has started, on Thursday at 09:00 UTC, whose points hold some of that week.
 `clan.guild` and `clan.guilds` serve it as the points of `lastWeek`.
+
+This week is a clan's stored points minus its snapshot of the Thursday on which the running week started. It needs a
+snapshot from before that Thursday at 09:00 UTC and a profile read after it, and is null without them, so a clan found
+during the week has none until the next. The ranking has the clans that earned something. It keeps the final standings
+through the pause on Wednesday and starts empty on Thursday at 09:00 UTC.

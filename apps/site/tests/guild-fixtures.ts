@@ -28,7 +28,7 @@ export function guildDetail(overrides: Partial<GuildDetailContract> = {}): Guild
     tags: [],
     discordInvite: null,
     isRecruiting: false,
-    places: { allTime: 3, xp: 9, averageElo: null },
+    places: { thisWeek: 2, allTime: 3, xp: 9, averageElo: null },
     members: [],
     ...overrides,
   }
@@ -44,6 +44,7 @@ export function listedGuild(place: number, overrides: Partial<GuildContract> = {
     guildPoints: 34_500_000,
     lifetimeXp: 123_400_000,
     lastWeek: { rank: place, previousRank: place + 3, guildPoints: 100_000 - place },
+    thisWeek: { guildPoints: 50_000 - place },
     oneVsOne: {
       averageRating: 1654,
       ratedMembers: 40,

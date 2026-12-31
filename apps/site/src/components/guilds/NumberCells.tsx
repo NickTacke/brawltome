@@ -7,6 +7,7 @@ import { RepeatedGuildLink } from './RepeatedGuildLink'
 
 export function numberOf(guild: GuildContract, column: GuildOrder): number | null {
   const numbers = {
+    thisWeek: guild.thisWeek.guildPoints,
     lastWeek: guild.lastWeek.guildPoints,
     allTime: guild.guildPoints,
     xp: guild.lifetimeXp,

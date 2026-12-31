@@ -8,6 +8,7 @@ export type GuildOrder = ClanBoardOrder
 export const defaultGuildOrder: GuildOrder = 'allTime'
 
 export const guildOrders: ReadonlyArray<FilterOption<GuildOrder>> = [
+  { value: 'thisWeek', label: 'This week' },
   { value: 'lastWeek', label: 'Last week' },
   { value: 'allTime', label: 'All-time' },
   { value: 'xp', label: 'XP' },

@@ -450,13 +450,13 @@ describe('clan weekly snapshot job', () => {
     await runJobOnce(queue, job, { sourceAdmission })
     expect(sourceCalls).toEqual([214, 212])
 
-    // one guild that was counted, one that waits and one we had never seen
-    await storeGuild(216)
+    // one guild that was counted, one that waits and one whose profile was never fetched
     answers.set(216, { guildPoints: '1' })
     await saveBoard('2026-12-30', [212, 216, 215])
 
     await runJobOnce(queue, job, { sourceAdmission })
     expect(sourceCalls.slice(2)).toEqual([216, 215])
+    expect(await readStoredGuildPoints(216)).toBe('1')
 
     await runJobOnce(queue, job, { sourceAdmission })
     await runJobOnce(queue, job, { sourceAdmission })

@@ -64,7 +64,7 @@ describe('the tier and weekly rank of a clan', () => {
   ])('come with the guild and with the clan of a member', async (guild, expected) => {
     const { clanId, playerId } = guild
 
-    const onBoards = await readClanOnBoards(database, clanId)
+    const onBoards = await readClanOnBoards(database, clanId, new Date())
     const mapped = onBoards && mapGuild(onBoards.row)
 
     expect({ tier: mapped?.tier, weekRank: mapped?.lastWeek.rank }).toEqual(expected)

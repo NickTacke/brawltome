@@ -72,6 +72,20 @@ describe('guilds page', () => {
     ])
   })
 
+  test('ranks this week by what each guild earned so far, beside its last week', () => {
+    const html = renderBoard(boardWith({ thisWeek: { guildPoints: 12_345 } }), { order: 'thisWeek' })
+
+    expect(columnNames(html).slice(2, 5)).toEqual(['This week', 'Last week', 'Avg. Elo'])
+    expect(html).toContain('>12,345<')
+  })
+
+  test('says that nobody has points when the week has just started', () => {
+    const empty: GuildBoardPage = { guilds: 0, standings: [] }
+
+    expect(renderBoard(empty, { order: 'thisWeek' })).toContain('No points earned yet this week')
+    expect(renderBoard(empty)).toContain('No guilds on this board yet')
+  })
+
   test('writes the ranked number out and shortens the others', () => {
     const numbers = { lastWeek: { ...lastWeek, guildPoints: 418_250 }, guildPoints: 34_512_345 }
     const byWeek = renderBoard(boardWith(numbers))

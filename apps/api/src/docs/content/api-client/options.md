@@ -30,7 +30,7 @@ getLegendPlaces(id) // a player's place among the best of each of their legends
 
 ```ts
 getGuilds() // the best guilds of last week, 100 to a page
-getGuilds({ order: 'allTime' }) // by all guild points, or `xp` or `averageElo`
+getGuilds({ order: 'allTime' }) // by all guild points, or `thisWeek`, `xp` or `averageElo`
 getGuilds({ page: 2, perPage: 50 }) // the next ones, or fewer at a time
 getGuild(id) // one guild with all its members
 ```

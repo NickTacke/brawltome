@@ -65,6 +65,7 @@ export function mapGuild(row: ClanBoardRow): GuildContract {
       previousRank: row.previousWeekRank,
       guildPoints: toNumber(row.lastWeekPoints),
     },
+    thisWeek: { guildPoints: toNumber(row.thisWeekPoints) },
     oneVsOne: {
       averageRating: row.averageRating,
       ratedMembers: row.ratedMembers,

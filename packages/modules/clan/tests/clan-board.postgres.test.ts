@@ -4,7 +4,7 @@ import { foundGuildsSchema } from '@brawltome/contracts'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
 import { findGuilds } from '../api/find-guilds'
-import { readClanBoardPage } from '../db/read-clan-board'
+import { readClanBoardPage, readClanOnBoards } from '../db/read-clan-board'
 import { saveClanRatings } from '../db/save-clan-ratings'
 import { saveLeaderboard } from '../db/save-leaderboard'
 import type { MemberRating } from '../domain/clan-ratings'
@@ -133,8 +133,11 @@ async function pointsByName() {
   return Object.fromEntries(rows.map(({ clanName, lastWeekPoints }) => [clanName, lastWeekPoints]))
 }
 
-function readBoard(order: ClanBoardOrder, page = 1) {
-  return readClanBoardPage(database, { order, page, pageSize: 30 })
+// in the week that starts on 17 December
+const now = new Date('2026-12-22T12:00:00.000Z')
+
+function readBoard(order: ClanBoardOrder, page = 1, at = now) {
+  return readClanBoardPage(database, { order, page, pageSize: 30, now: at })
 }
 
 async function placesBy(order: ClanBoardOrder) {
@@ -204,6 +207,7 @@ describe('readClanBoardPage', () => {
       weekRank: 2,
       previousWeekRank: 1,
       lastWeekPoints: '250',
+      thisWeekPoints: null,
       guildPoints: '9007199254740993',
       lifetimeXp: '9000000',
       averageRating: 1500,
@@ -311,6 +315,87 @@ describe('readClanBoardPage', () => {
       })
 
       expect(await pointsByName()).toEqual({ Horns: null, Rockwell: null })
+    })
+  })
+
+  describe('this week', () => {
+    const seen = '2026-12-31T12:00:00.000Z'
+    const later = new Date('2026-12-31T13:00:00.000Z')
+
+    // what a guild had when the week of 31 December started, and has now. all were seen after the start unless told
+    // otherwise
+    async function play(
+      guild: Guild,
+      opening: string | null,
+      points: string,
+      { seenAt = seen, takenAt = '2026-12-30T12:00Z' } = {},
+    ) {
+      const { clanId } = guild
+
+      await storeWeeklyPoints({ weekStarting: '2026-12-31', clanId, points: opening, takenAt })
+      await database.sql`UPDATE clans.profiles SET guild_points = ${points} WHERE clan_id = ${clanId}`
+
+      await database.sql`
+        INSERT INTO clans.profile_state (clan_id, checked_at, check_provenance, last_success_at, last_success_provenance)
+        VALUES (${clanId}, ${seenAt}, '{}', ${seenAt}, '{}')
+      `
+    }
+
+    async function thisWeek(at = later) {
+      const { rows, totalRows } = await readBoard('thisWeek', 1, at)
+
+      expect(totalRows).toBe(rows.length)
+
+      return rows.map(({ place, clanName, thisWeekPoints }) => [place, clanName, thisWeekPoints])
+    }
+
+    beforeEach(async () => {
+      await startWeek('2026-12-31', null)
+    })
+
+    afterEach(async () => {
+      await database.sql`DELETE FROM clans.weekly_snapshot_runs WHERE week_starting = '2026-12-31'`
+      await database.sql`DELETE FROM clans.profile_state`
+
+      for (const { clanId, points = '0' } of guilds) {
+        await database.sql`UPDATE clans.profiles SET guild_points = ${points} WHERE clan_id = ${clanId}`
+      }
+    })
+
+    test('ranks what each guild earned since the week started, until the next one starts', async () => {
+      await play(horns, '1000', '1040')
+      await play(rockwell, '900719925474099300000', '900719925474099300060')
+      await play(quiet, '5', '45')
+
+      const standings = [
+        [1, 'Rockwell', '60'],
+        [2, 'Horns', '40'],
+        [2, 'Quiet 4', '40'],
+      ]
+
+      expect(await thisWeek()).toEqual(standings)
+      expect((await readClanOnBoards(database, quiet.clanId, later))?.places.thisWeek).toBe(2)
+      expect(await thisWeek(new Date('2027-01-07T08:59:00.000Z'))).toEqual(standings)
+      expect(await thisWeek(new Date('2027-01-07T09:00:00.000Z'))).toEqual([])
+    })
+
+    test('leaves out a guild that earned nothing yet, but knows it did', async () => {
+      await play(horns, '1000', '1000')
+
+      expect(await thisWeek()).toEqual([])
+
+      const { rows } = await readBoard('allTime', 1, later)
+
+      expect(rows.find(({ clanName }) => clanName === 'Horns')?.thisWeekPoints).toBe('0')
+    })
+
+    test('leaves out a guild whose points since the start are not known', async () => {
+      await play(horns, '1000', '1040', { seenAt: '2026-12-31T08:59:00.000Z' })
+      await play(rockwell, '1000', '1040', { takenAt: '2026-12-31T09:00:00.000Z' })
+      await play(quiet, null, '1040')
+      await play(solo, '1000', '900')
+
+      expect(await thisWeek()).toEqual([])
     })
   })
 

@@ -8,7 +8,7 @@ import { guildDetail, guildMember } from './guild-fixtures'
 import { renderWithRoutes } from './render-in-router'
 
 const loadedAt = '2026-12-26T12:00:00.000Z'
-const places = { allTime: 3, xp: 9, averageElo: 1234 }
+const places = { thisWeek: 2, allTime: 3, xp: 9, averageElo: 1234 }
 
 function summary(brawlhallaId: number, rating: number, overrides: Partial<MemberSummary> = {}): MemberSummary {
   return {

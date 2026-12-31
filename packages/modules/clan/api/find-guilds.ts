@@ -9,7 +9,8 @@ export async function findGuilds(
   database: Database,
   { order, text }: { order: ClanBoardOrder; text: string },
 ): Promise<FoundGuildsContract> {
-  const rows = await findOnClanBoard(database, { order, find: parseBoardFind(text), limit: maxFoundGuilds })
+  const find = parseBoardFind(text)
+  const rows = await findOnClanBoard(database, { order, find, limit: maxFoundGuilds, now: new Date() })
 
   return rows.map((row) => ({ place: row.place, position: row.position, guild: mapGuild(row) }))
 }

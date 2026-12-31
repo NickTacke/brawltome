@@ -206,7 +206,8 @@ console.log(guild.name, guild.members.length, guild.places.xp)
 ```
 
 `lastWeek` changes once a week, on Wednesday, and `averageElo` follows the ladder within the hour. The points of last week
-are null on Wednesday until BrawlTome has counted them, so read those on Thursday. Guild points in all and XP are read twice a day at the top and once a week for the others. `seenAt` says when, and `membersSeenAt` when the members were.
+are null on Wednesday until BrawlTome has counted them, so read those on Thursday. Guild points, those of `thisWeek` too, and XP
+are read every 3 hours at the top and once a day for the others. A guild week starts on Thursday at 09:00 UTC. `seenAt` says when, and `membersSeenAt` when the members were.
 
 ## API
 
@@ -220,7 +221,7 @@ are null on Wednesday until BrawlTome has counted them, so read those on Thursda
 | `getLadder(mode, { region? })` | `LadderAnswer`: how many players stand at each rating this season, and the share at it or higher. `region` is like `EU`, or `all` for every region together |
 | `getLegendPlayers(legend, { region?, page? })` | `LegendPlayersAnswer`: the best players of a legend this season, 50 to a page. `legend` is its name or id |
 | `getLegendPlaces(id)` | `PlayerLegendPlaces`: a player's place on the board of each of their legends, in their region and over all |
-| `getGuilds({ order?, page?, perPage? })` | `GuildsAnswer`: the best guilds, up to 100 to a page. `order` is `lastWeek`, `allTime`, `xp` or `averageElo` |
+| `getGuilds({ order?, page?, perPage? })` | `GuildsAnswer`: the best guilds, up to 100 to a page. `order` is `thisWeek`, `lastWeek`, `allTime`, `xp` or `averageElo` |
 | `getGuild(id)` | `{ guild }`: its points, its places and all its members |
 | `uploadReplay(file, { fileName?, visibility? })` | the parse, usually `queued`. `file` is a `Blob`, `Uint8Array` (a Node `Buffer` too) or `ArrayBuffer`. A string in place of the options is the file name |
 | `setVisibility(id, visibility)` | nothing, once the replay is `public` or `private` |

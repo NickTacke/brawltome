@@ -35,7 +35,7 @@ export function createGuildProcedures(runtime: ApiKeysRuntime) {
     .output(guildAnswerSchema)
     .handler(async ({ input, errors }) => {
       const [onBoards, profile] = await Promise.all([
-        readClanOnBoards(database, input.id),
+        readClanOnBoards(database, input.id, new Date()),
         getClanProfile(database, input.id),
       ])
 
@@ -58,7 +58,8 @@ export function createGuildProcedures(runtime: ApiKeysRuntime) {
     .input(guildsInputSchema)
     .output(guildsAnswerSchema)
     .handler(async ({ input: { order = 'lastWeek', page = 1, perPage = maxGuildsPerPage } }) => {
-      const { totalRows, rows } = await readClanBoardPage(database, { order, page, pageSize: perPage })
+      const now = new Date()
+      const { totalRows, rows } = await readClanBoardPage(database, { order, page, pageSize: perPage, now })
 
       return {
         order,

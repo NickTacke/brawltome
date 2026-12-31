@@ -1312,6 +1312,11 @@ export interface operations {
                                 /** @description Earned that week. Null on Wednesday until we have counted it, and without a count from before and after */
                                 guildPoints: number | null;
                             };
+                            /** @description The guild week being played, which starts on Thursday at 09:00 UTC */
+                            thisWeek: {
+                                /** @description Earned so far. Null until we have seen the guild this week, and without a count from its start */
+                                guildPoints: number | null;
+                            };
                             /** @description Its members' 1v1 this season */
                             oneVsOne: {
                                 /** @description Null without rated members */
@@ -1354,6 +1359,8 @@ export interface operations {
                             isRecruiting: boolean | null;
                             /** @description Its place in the other orders of the guild list */
                             places: {
+                                /** @description Null until it has earned points this week */
+                                thisWeek: number | null;
                                 allTime: number | null;
                                 xp: number | null;
                                 /** @description Null with fewer than 10 rated members */
@@ -1497,7 +1504,7 @@ export interface operations {
     "clan.guilds": {
         parameters: {
             query?: {
-                order?: "lastWeek" | "allTime" | "xp" | "averageElo";
+                order?: "thisWeek" | "lastWeek" | "allTime" | "xp" | "averageElo";
                 page?: number;
                 perPage?: number;
             };
@@ -1515,7 +1522,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        order: "lastWeek" | "allTime" | "xp" | "averageElo";
+                        order: "thisWeek" | "lastWeek" | "allTime" | "xp" | "averageElo";
                         /** @description How many are in this order */
                         guilds: number;
                         page: number;
@@ -1545,6 +1552,11 @@ export interface operations {
                                     /** @description The week before */
                                     previousRank: number | null;
                                     /** @description Earned that week. Null on Wednesday until we have counted it, and without a count from before and after */
+                                    guildPoints: number | null;
+                                };
+                                /** @description The guild week being played, which starts on Thursday at 09:00 UTC */
+                                thisWeek: {
+                                    /** @description Earned so far. Null until we have seen the guild this week, and without a count from its start */
                                     guildPoints: number | null;
                                 };
                                 /** @description Its members' 1v1 this season */
