@@ -35,6 +35,7 @@ beforeAll(async () => {
   // only the newest board counts, so off board's old rank is gone
   await saveLeaderboard(database, {
     collectedOn: '2026-12-21',
+    weekEnding: '2026-12-17',
     entries: [
       { clanId: purple.clanId, rank: 9, previousRank: null },
       { clanId: offBoard.clanId, rank: 1, previousRank: null },
@@ -43,6 +44,7 @@ beforeAll(async () => {
 
   await saveLeaderboard(database, {
     collectedOn: '2026-12-22',
+    weekEnding: '2026-12-17',
     entries: [
       { clanId: purple.clanId, rank: 4, previousRank: 9 },
       { clanId: blue.clanId, rank: 12, previousRank: null },

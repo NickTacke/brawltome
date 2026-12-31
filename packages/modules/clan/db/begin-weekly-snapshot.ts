@@ -2,15 +2,14 @@ import type { Database } from '@brawltome/foundation'
 import { eq } from 'drizzle-orm'
 import { weeklySnapshotRuns } from './tables'
 
-export type WeeklySnapshotRun = { lastClanId: number; isSourceDown: boolean; isCompleted: boolean }
+export type WeeklySnapshotRun = { isSourceDown: boolean; isCompleted: boolean }
 
-// reuses the run an earlier attempt left, so the job carries on after the last stored clan
+// reuses the run an earlier attempt left, so the job carries on with the clans it has yet to ask for
 export async function beginWeeklySnapshot(database: Database, weekStarting: string): Promise<WeeklySnapshotRun> {
   await database.db.insert(weeklySnapshotRuns).values({ weekStarting }).onConflictDoNothing()
 
   const [run] = await database.db
     .select({
-      lastClanId: weeklySnapshotRuns.lastClanId,
       sourceDownSince: weeklySnapshotRuns.sourceDownSince,
       completedAt: weeklySnapshotRuns.completedAt,
     })
@@ -22,7 +21,6 @@ export async function beginWeeklySnapshot(database: Database, weekStarting: stri
   }
 
   return {
-    lastClanId: run.lastClanId,
     isSourceDown: run.sourceDownSince !== null,
     isCompleted: run.completedAt !== null,
   }

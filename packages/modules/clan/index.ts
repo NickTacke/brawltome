@@ -10,6 +10,7 @@ import { addClanWeeklySnapshots } from './migrations/0005-add-weekly-snapshots'
 import { addClanLeaderboardRanks } from './migrations/0006-add-leaderboard-ranks'
 import { addClanPreviousRanks } from './migrations/0007-add-previous-ranks'
 import { addClanRatings } from './migrations/0008-add-ratings'
+import { addRankedClanWeeks } from './migrations/0009-rank-guilds-by-week'
 
 export { toClanProfileContract } from './api/clan-profile-contract'
 export { createPostgresClanDiscoverySource } from './db/postgres-clan-discovery-source'
@@ -50,6 +51,7 @@ const migrations = [
   addClanLeaderboardRanks,
   addClanPreviousRanks,
   addClanRatings,
+  addRankedClanWeeks,
 ] as const
 
 export const clanModule = {

@@ -6,6 +6,7 @@ import { createPostgresDeadLetterOperations, createPostgresRefreshOperations } f
 import { runJobOnce } from '@brawltome/queue/testing'
 import { createTelemetry } from '@brawltome/telemetry'
 import { createPostgresWeeklySnapshots } from '../../db/postgres-weekly-snapshots'
+import { saveLeaderboard } from '../../db/save-leaderboard'
 import { guildWeekStarting } from '../../domain/guild-week'
 import {
   clanWeeklySnapshotOutageGuilds,
@@ -198,11 +199,24 @@ async function readSnapshots(weekStarting: string) {
   const rows = await database.sql<Array<{ clanId: number; guildPoints: string }>>`
     SELECT clan_id AS "clanId", guild_points::text AS "guildPoints"
     FROM clans.weekly_snapshots
-    WHERE week_starting = ${weekStarting}
+    WHERE week_starting = ${weekStarting} AND guild_points IS NOT NULL
     ORDER BY clan_id
   `
 
   return [...rows]
+}
+
+// with those that gave no answer and won't be asked again
+async function countAskedGuilds(weekStarting: string): Promise<number> {
+  const rows = await database.sql`SELECT 1 FROM clans.weekly_snapshots WHERE week_starting = ${weekStarting}`
+
+  return rows.length
+}
+
+async function saveBoard(collectedOn: string, clanIds: number[]): Promise<void> {
+  const entries = clanIds.map((clanId, index) => ({ clanId, rank: index + 1, previousRank: null }))
+
+  await saveLeaderboard(database, { collectedOn, weekEnding: '2026-12-24', entries })
 }
 
 async function isWeekCompleted(weekStarting: string): Promise<boolean> {
@@ -271,14 +285,6 @@ async function readStoredGuildPoints(clanId: number): Promise<string | null> {
   `
 
   return profile?.guildPoints ?? null
-}
-
-async function readLastClanId(weekStarting: string): Promise<number | null> {
-  const [run] = await database.sql<Array<{ lastClanId: number }>>`
-    SELECT last_clan_id AS "lastClanId" FROM clans.weekly_snapshot_runs WHERE week_starting = ${weekStarting}
-  `
-
-  return run?.lastClanId ?? null
 }
 
 async function makeOperationDue(): Promise<void> {
@@ -426,6 +432,57 @@ describe('clan weekly snapshot job', () => {
     expect(sourceCalls).toEqual([201, 202, 203])
     expect(await readSnapshots(week)).toHaveLength(3)
     expect(await isWeekCompleted(week)).toBe(true)
+  })
+
+  test('counts the guilds the game ranks first, also when a new board comes in on the way', async () => {
+    const clanIds = [211, 212, 213, 214, 215]
+
+    for (const clanId of clanIds) {
+      await storeGuild(clanId)
+    }
+
+    await saveBoard('2026-12-29', [214, 212])
+
+    const answers = new Map<number, SourceAnswer>(clanIds.map((clanId) => [clanId, { guildPoints: '1' }]))
+    const { job, queue, sourceCalls, sourceAdmission } = createHarness(answers, 2)
+
+    await scheduleWeek(queue, 'ranked-first')
+    await runJobOnce(queue, job, { sourceAdmission })
+    expect(sourceCalls).toEqual([214, 212])
+
+    // one guild that was counted, one that waits and one we had never seen
+    await storeGuild(216)
+    answers.set(216, { guildPoints: '1' })
+    await saveBoard('2026-12-30', [212, 216, 215])
+
+    await runJobOnce(queue, job, { sourceAdmission })
+    expect(sourceCalls.slice(2)).toEqual([216, 215])
+
+    await runJobOnce(queue, job, { sourceAdmission })
+    await runJobOnce(queue, job, { sourceAdmission })
+    expect(sourceCalls.slice(4)).toEqual([211, 213])
+  })
+
+  test('asks a skipped guild only once a week', async () => {
+    for (const clanId of [221, 222, 223]) {
+      await storeGuild(clanId)
+    }
+
+    const answers = new Map<number, SourceAnswer>([
+      [221, 'invalid'],
+      [222, { guildPoints: '2' }],
+      [223, { guildPoints: '3' }],
+    ])
+
+    const { job, queue, sourceCalls, sourceAdmission } = createHarness(answers, 2)
+
+    const week = await scheduleWeek(queue, 'skipped-once')
+
+    await runJobOnce(queue, job, { sourceAdmission })
+
+    expect(await runJobOnce(queue, job, { sourceAdmission })).toBe('succeeded')
+    expect(sourceCalls).toEqual([221, 222, 223])
+    expect(await countAskedGuilds(week)).toBe(3)
   })
 
   test('skips a guild the source no longer has or sends unreadable, and finishes the others', async () => {
@@ -846,7 +903,7 @@ describe('clan weekly snapshot job', () => {
     expect(await readSnapshots(week)).toEqual([])
     expect(await readStoredGuildPoints(811)).toBe('1')
     expect(await readProfileCheck(811)).toBeNull()
-    expect(await readLastClanId(week)).toBe(0)
+    expect(await countAskedGuilds(week)).toBe(0)
     expect(await isWeekCompleted(week)).toBe(false)
 
     hooks.afterSourceCall = async () => {}
@@ -868,7 +925,7 @@ describe('clan weekly snapshot job', () => {
 
     expect(await runJobOnce(queue, job, { sourceAdmission })).toBe('lease_lost')
     expect(await readProfileCheck(821)).toBeNull()
-    expect(await readLastClanId(week)).toBe(0)
+    expect(await countAskedGuilds(week)).toBe(0)
     expect(await isWeekCompleted(week)).toBe(false)
 
     hooks.afterSourceCall = async () => {}

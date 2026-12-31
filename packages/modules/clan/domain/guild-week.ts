@@ -1,10 +1,27 @@
 const dayMs = 24 * 60 * 60 * 1000
+const wednesday = 3
 const thursday = 4
+
+export function utcDay(at: Date): string {
+  return at.toISOString().slice(0, 10)
+}
 
 // the day the game's guild week starts whose opening points are counted at this time: that Thursday, or the next one.
 // guild points stand still from Wednesday 09:00 to Thursday 09:00 UTC, so a count on Wednesday opens Thursday's week
 export function guildWeekStarting(countedAt: Date): string {
   const daysToThursday = (thursday - countedAt.getUTCDay() + 7) % 7
 
-  return new Date(countedAt.getTime() + daysToThursday * dayMs).toISOString().slice(0, 10)
+  return utcDay(new Date(countedAt.getTime() + daysToThursday * dayMs))
+}
+
+// the Thursday on which the week a board ranks ends. the game ranks a week on Wednesday morning, a day before it ends, so
+// a board read on Wednesday can still be of the week before
+export function rankedWeekEnding(collectedAt: Date, isNewRanking: boolean): string {
+  if (collectedAt.getUTCDay() === wednesday && isNewRanking) {
+    return guildWeekStarting(collectedAt)
+  }
+
+  const daysSinceThursday = (collectedAt.getUTCDay() - thursday + 7) % 7
+
+  return utcDay(new Date(collectedAt.getTime() - daysSinceThursday * dayMs))
 }

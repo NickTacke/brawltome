@@ -82,7 +82,10 @@ function guildOnPage(page: number) {
   return { guilds: [{ guild_id: 1_000 + page, rank: page }] }
 }
 
-async function collect(answer: PageAnswer = guildOnPage, { pageMs = 0, admission = sourceAdmission } = {}) {
+async function collect(
+  answer: PageAnswer = guildOnPage,
+  { pageMs = 0, admission = sourceAdmission, startsAt = noon } = {},
+) {
   const pages: number[] = []
   const waits: number[] = []
   const events: string[] = []
@@ -98,7 +101,7 @@ async function collect(answer: PageAnswer = guildOnPage, { pageMs = 0, admission
       },
     }),
     wait: async (delayMs) => void waits.push(delayMs),
-    now: () => new Date(Date.parse(noon) + pages.length * pageMs),
+    now: () => new Date(Date.parse(startsAt) + pages.length * pageMs),
     logger: { info: (event) => void events.push(event), error: (event) => void events.push(event) },
   })
 
@@ -133,7 +136,7 @@ function ranksBelow(places: number): number[] {
 function saveWeek(collectedOn: string, placesBelow: number) {
   const entries = boardClanIds.map((clanId, index) => ({ clanId, rank: index + 1 + placesBelow, previousRank: null }))
 
-  return saveLeaderboard(database, { collectedOn, entries })
+  return saveLeaderboard(database, { collectedOn, weekEnding: '2026-12-17', entries })
 }
 
 type StoredRatings = {
@@ -243,7 +246,7 @@ async function refresh(
 function saveGuilds(clanIds: number[], collectedOn = '2026-12-22') {
   const entries = clanIds.map((clanId, index) => ({ clanId, rank: index + 1, previousRank: null }))
 
-  return saveLeaderboard(database, { collectedOn, entries })
+  return saveLeaderboard(database, { collectedOn, weekEnding: '2026-12-17', entries })
 }
 
 beforeAll(async () => {
@@ -308,6 +311,21 @@ describe('clan leaderboard job', () => {
     await collect()
 
     expect(await readPreviousRanks('2026-12-22')).toEqual(ranksBelow(1))
+  })
+
+  // the game ranks a week on Wednesday morning, the day before it ends
+  test.each([
+    { ranks: 'old', placesBelow: 0, weekEnding: '2026-12-17' },
+    { ranks: 'new', placesBelow: 1, weekEnding: '2026-12-24' },
+  ])('files a Wednesday board with $ranks ranks under $weekEnding', async ({ placesBelow, weekEnding }) => {
+    await saveWeek('2026-12-22', placesBelow)
+    await collect(guildOnPage, { startsAt: '2026-12-23T12:00:00.000Z' })
+
+    const weeks = await database.sql`
+      SELECT DISTINCT week_ending::text AS "weekEnding" FROM clans.leaderboard_ranks WHERE collected_on = '2026-12-23'
+    `
+
+    expect([...weeks]).toEqual([{ weekEnding }])
   })
 
   test('has no previous ranks when the week before was not stored', async () => {

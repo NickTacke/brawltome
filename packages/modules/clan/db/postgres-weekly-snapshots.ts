@@ -3,7 +3,7 @@ import type { HeldLease } from '@brawltome/queue'
 import { beginWeeklySnapshot } from './begin-weekly-snapshot'
 import { clearWeeklySnapshotSourceDown } from './clear-weekly-snapshot-source-down'
 import { completeWeeklySnapshot } from './complete-weekly-snapshot'
-import { listClansAfter } from './list-clans-after'
+import { listUncountedClans } from './list-uncounted-clans'
 import { markWeeklySnapshotSourceDown } from './mark-weekly-snapshot-source-down'
 import type { SkippedWeeklyGuild, StoredWeeklyGuild } from './save-weekly-guild'
 import { skipWeeklyGuild, storeWeeklyGuild } from './save-weekly-guild'
@@ -13,7 +13,7 @@ export function createPostgresWeeklySnapshots(database: Database) {
   return {
     begin: (weekStarting: string) => beginWeeklySnapshot(database, weekStarting),
 
-    listClansAfter: (lastClanId: number, limit: number) => listClansAfter(database, lastClanId, limit),
+    listUncountedClans: (weekStarting: string, limit: number) => listUncountedClans(database, { weekStarting, limit }),
 
     storeGuild: (lease: HeldLease, guild: StoredWeeklyGuild) => storeWeeklyGuild(database, lease, guild),
 

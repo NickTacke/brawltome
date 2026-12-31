@@ -13,7 +13,12 @@ export type ClanLeaderboard = {
 // weeks, so half is far from either
 const otherWeekShare = 0.5
 
-function isOfAnotherWeek(entries: ClanLeaderboardEntry[], earlierRanks: ReadonlyMap<number, number>): boolean {
+function ranksByClan({ entries }: ClanLeaderboard): Map<number, number> {
+  return new Map(entries.map(({ clanId, rank }) => [clanId, rank]))
+}
+
+export function isOfAnotherWeek(entries: ClanLeaderboardEntry[], earlierBoard: ClanLeaderboard): boolean {
+  const earlierRanks = ranksByClan(earlierBoard)
   const known = entries.filter(({ clanId }) => earlierRanks.has(clanId))
   const changed = known.filter(({ clanId, rank }) => earlierRanks.get(clanId) !== rank)
 
@@ -23,8 +28,8 @@ function isOfAnotherWeek(entries: ClanLeaderboardEntry[], earlierRanks: Readonly
 // gives each guild its rank of the week before: the one on the last of the earlier boards that belongs to another week.
 // the earlier boards come newest first
 export function addPreviousRanks(entries: ClanLeaderboardEntry[], earlierBoards: ClanLeaderboard[]): RankedClanEntry[] {
-  const earlierRanks = earlierBoards.map((board) => new Map(board.entries.map(({ clanId, rank }) => [clanId, rank])))
-  const previousRanks = earlierRanks.find((ranks) => isOfAnotherWeek(entries, ranks))
+  const lastBoard = earlierBoards.find((board) => isOfAnotherWeek(entries, board))
+  const previousRanks = lastBoard && ranksByClan(lastBoard)
 
   return entries.map((entry) => ({ ...entry, previousRank: previousRanks?.get(entry.clanId) ?? null }))
 }

@@ -94,7 +94,7 @@ function readProfile(payload: unknown, clanId: number): { profile: ClanProfileWr
   }
 }
 
-// records the failed check the way a refresh does and moves the run past the guild, which misses this week
+// records the failed check the way a refresh does. the guild misses this week
 async function skipGuild(slice: SnapshotSlice, clanId: number, error: unknown): Promise<void> {
   const { weekStarting, lease, dependencies } = slice
   const provenance = weeklySnapshotProvenance(failedCheckProvenance('profile', classifySourceFailure(error)))
@@ -285,7 +285,7 @@ async function completeOperation(lease: WeeklySnapshotLease, tools: JobTools): P
 }
 
 // the points fetched now belong to the next window, so filing them under this one would leave Last week near zero.
-// the week is left unfinished instead, which Last week reads as no figure, and the operation is done
+// the week is left unfinished instead, so no points of the next week start from it, and the operation is done
 async function abandonWeek(
   dependencies: ClanWeeklySnapshotJobDependencies,
   lease: WeeklySnapshotLease,
@@ -315,7 +315,7 @@ function createSlice(
   return { weekStarting, lease, dependencies, fetcher, tools }
 }
 
-// stores one slice of guilds per attempt and resumes after the last stored or skipped guild, so a yield, a failure
+// stores one slice of guilds per attempt and resumes with the guilds that have neither been stored nor skipped, so a yield, a failure
 // or a lost lease only costs the guilds not yet recorded
 async function runWeeklySnapshot(
   dependencies: ClanWeeklySnapshotJobDependencies,
@@ -335,7 +335,7 @@ async function runWeeklySnapshot(
     return completeOperation(lease, tools)
   }
 
-  const clanIds = await dependencies.snapshots.listClansAfter(run.lastClanId, dependencies.sliceGuilds)
+  const clanIds = await dependencies.snapshots.listUncountedClans(weekStarting, dependencies.sliceGuilds)
   const slice = createSlice(dependencies, lease, tools, weekStarting)
   const progress = await snapshotGuilds(slice, clanIds, run.isSourceDown)
 
