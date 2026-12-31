@@ -29,6 +29,7 @@ export function rankInWreath({ tier, weekRank }: RankedGuild): number | null {
 
 // one width for every row of an order, so all bars share a scale
 const phoneNumberWidths: Record<GuildOrder, string> = {
+  thisWeek: '4.75rem',
   lastWeek: '4.75rem',
   averageElo: '3.25rem',
   allTime: '7.25rem',
