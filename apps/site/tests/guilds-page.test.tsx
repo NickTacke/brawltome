@@ -79,10 +79,10 @@ describe('guilds page', () => {
     expect(html).toContain('>12,345<')
   })
 
-  test('says why this week is empty when it has just started', () => {
+  test('says that nobody has points when the week has just started', () => {
     const empty: GuildBoardPage = { guilds: 0, standings: [] }
 
-    expect(renderBoard(empty, { order: 'thisWeek' })).toContain('the week has just started')
+    expect(renderBoard(empty, { order: 'thisWeek' })).toContain('No points earned yet this week')
     expect(renderBoard(empty)).toContain('No guilds on this board yet')
   })
 

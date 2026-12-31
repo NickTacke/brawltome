@@ -79,10 +79,8 @@ function GuildTableBody({ board, order, page, found, isLoading }: GuildTableProp
   }
 
   if (board.guilds === 0) {
-    const isNewWeek = order === 'thisWeek'
-
     return (
-      <TableMessage text={isNewWeek ? 'No points yet, the week has just started' : 'No guilds on this board yet'} />
+      <TableMessage text={order === 'thisWeek' ? 'No points earned yet this week' : 'No guilds on this board yet'} />
     )
   }
 
