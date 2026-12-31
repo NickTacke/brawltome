@@ -20,7 +20,7 @@ function TableBody({ guilds }: { guilds: GuildStanding[] | null }) {
 // null when the ranking couldn't be read
 export function TopGuilds({ guilds }: { guilds: GuildStanding[] | null }) {
   const viewAll = (
-    <Link to="/leaderboard/guilds" className={viewAllStyle}>
+    <Link to="/leaderboard/guilds" search={{ by: 'allTime' }} className={viewAllStyle}>
       View all
     </Link>
   )

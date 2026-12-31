@@ -11,9 +11,9 @@ describe("home's view all links", () => {
     expect(html).toContain('href="/leaderboard?mode=2v2&amp;region=EU"')
   })
 
-  test('top guilds opens the guilds page', () => {
+  test('top guilds opens the all-time order it shows', () => {
     const html = renderWithRoutes(<TopGuilds guilds={[]} />)
 
-    expect(html).toContain('href="/leaderboard/guilds"')
+    expect(html).toContain('href="/leaderboard/guilds?by=allTime"')
   })
 })
