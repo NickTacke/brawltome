@@ -4,8 +4,7 @@ import { parsePage } from '../page-number'
 
 export type GuildOrder = ClanBoardOrder
 
-// most guilds have no points for last week until the weekly snapshot of 2026-12-31, last week opens the page from then on
-export const defaultGuildOrder: GuildOrder = 'allTime'
+export const defaultGuildOrder: GuildOrder = 'lastWeek'
 
 export const guildOrders: ReadonlyArray<FilterOption<GuildOrder>> = [
   { value: 'thisWeek', label: 'This week' },
