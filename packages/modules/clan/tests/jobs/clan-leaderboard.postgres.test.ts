@@ -516,13 +516,54 @@ describe('clan leaderboard refresh job', () => {
     expect(calls.filter((call) => call.startsWith('profile'))).toEqual(['profile 700', 'profile 1', 'profile 502'])
   })
 
-  test('refreshes a profile after 12 hours and a roster after a day', async () => {
+  test('refreshes a profile after 3 hours and a roster after a day', async () => {
     await saveGuilds([10])
     await refresh()
 
-    expect((await refresh(undefined, hoursAfterNoon(11))).calls).toEqual([])
-    expect((await refresh(undefined, hoursAfterNoon(13))).calls).toEqual(['profile 10'])
+    expect((await refresh(undefined, hoursAfterNoon(2.5))).calls).toEqual([])
+    expect((await refresh(undefined, hoursAfterNoon(3.5))).calls).toEqual(['profile 10'])
+    expect((await refresh(undefined, hoursAfterNoon(23))).calls).toEqual(['profile 10'])
     expect((await refresh(undefined, hoursAfterNoon(24.5))).calls).toEqual(['roster 10'])
+  })
+
+  test('takes the profile of a guild outside the rankings once a day, after those on them', async () => {
+    const lastRanked = allTimeLeaderboardGuilds
+    const quiet = lastRanked + 1
+    const gone = lastRanked + 2
+
+    await database.sql`INSERT INTO clans.clans (clan_id) SELECT generate_series(1, ${gone}::int)`
+
+    await database.sql`
+      INSERT INTO clans.profiles (clan_id, clan_name, clan_create_date, clan_xp, clan_lifetime_xp, guild_points)
+      SELECT id, 'Guild', now(), 0, 1000 - id, 1000 - id FROM generate_series(1, ${gone}::int) id
+    `
+
+    await database.sql`
+      INSERT INTO clans.roster_state (clan_id, checked_at, check_provenance, last_success_at, last_success_provenance)
+      SELECT id, ${hoursAfterNoon(26)}::timestamptz, '{}', ${hoursAfterNoon(26)}::timestamptz, '{}'
+      FROM generate_series(1, ${lastRanked}::int) id
+    `
+
+    await database.sql`
+      INSERT INTO clans.profile_state (clan_id, checked_at, check_provenance, last_success_at, last_success_provenance)
+      SELECT clan_id, seen_at, '{}', seen_at, '{}'
+      FROM clans.clans
+      CROSS JOIN LATERAL (
+        SELECT CASE clan_id
+          WHEN ${lastRanked} THEN ${hoursAfterNoon(22)}::timestamptz
+          WHEN ${quiet} THEN ${noon}::timestamptz
+          WHEN ${gone} THEN ${hoursAfterNoon(-9 * 24)}::timestamptz
+          ELSE ${hoursAfterNoon(26)}::timestamptz
+        END AS seen_at
+      ) AS state
+    `
+
+    expect((await refresh(undefined, hoursAfterNoon(23))).calls).toEqual([])
+
+    expect((await refresh(undefined, hoursAfterNoon(26.5))).calls).toEqual([
+      `profile ${lastRanked}`,
+      `profile ${quiet}`,
+    ])
   })
 
   test('lets a guild that failed rest for an hour and puts it behind the ones not checked yet', async () => {
